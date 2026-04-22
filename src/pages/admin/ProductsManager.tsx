@@ -233,6 +233,13 @@ const ProductsManager = () => {
           })),
         });
       }
+      // Save multi-category links — always include the primary category by slug
+      const primaryCat = categoryList.find(c => c.slug === form.category);
+      const finalCategoryIds = Array.from(new Set([
+        ...(primaryCat ? [primaryCat.id] : []),
+        ...extraCategoryIds,
+      ]));
+      await syncProductCategories.mutateAsync({ productId, categoryIds: finalCategoryIds });
       setShowForm(false);
     } catch { toast.error('Failed to save product'); }
   };
