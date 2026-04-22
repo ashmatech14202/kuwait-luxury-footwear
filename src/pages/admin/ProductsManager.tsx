@@ -93,6 +93,7 @@ const ProductsManager = () => {
     setEditing(null);
     setForm({ ...emptyForm });
     setVariations([]);
+    setExtraCategoryIds([]);
     setShowForm(true);
   };
 
