@@ -349,7 +349,7 @@ const ProductsManager = () => {
                     <Input value={form.sku} onChange={e => setForm({ ...form, sku: e.target.value })} placeholder="e.g. NKE-AM90-BLK" />
                   </div>
                   <div>
-                    <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">Category</label>
+                    <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">Primary Category</label>
                     <select value={form.category} onChange={e => setForm({ ...form, category: e.target.value })}
                       className="w-full h-10 px-3 border border-input bg-background rounded-md font-body text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                       {categoryList.length > 0
@@ -359,6 +359,35 @@ const ProductsManager = () => {
                     </select>
                   </div>
                 </div>
+                {/* Multi-category assignment */}
+                {categoryList.length > 0 && (
+                  <div>
+                    <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-2">
+                      Additional Categories
+                      <span className="ml-2 normal-case tracking-normal text-muted-foreground/70">(product appears in all selected)</span>
+                    </label>
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-2 p-3 bg-background border border-border rounded-md max-h-48 overflow-y-auto">
+                      {categoryList.map(c => {
+                        const isPrimary = c.slug === form.category;
+                        const checked = isPrimary || extraCategoryIds.includes(c.id);
+                        return (
+                          <label key={c.id} className={`flex items-center gap-2 font-body text-sm ${isPrimary ? 'opacity-60' : 'cursor-pointer'} text-foreground`}>
+                            <Checkbox
+                              checked={checked}
+                              disabled={isPrimary}
+                              onCheckedChange={(v) => {
+                                setExtraCategoryIds(prev =>
+                                  v ? Array.from(new Set([...prev, c.id])) : prev.filter(id => id !== c.id)
+                                );
+                              }}
+                            />
+                            <span className="truncate">{c.name}{isPrimary && ' (primary)'}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
                 <div>
                   <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">Description</label>
                   <textarea value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} rows={3} placeholder="Product description..."
