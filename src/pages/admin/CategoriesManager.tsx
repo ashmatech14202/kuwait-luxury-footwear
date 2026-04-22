@@ -260,6 +260,16 @@ const CategoriesManager = () => {
                     </td>
                     <td className="p-4 text-right">
                       <div className="flex items-center justify-end gap-1">
+                        <button
+                          onClick={() => { setProductPickerCat(cat); setProductPickerSearch(''); }}
+                          title="Manage products"
+                          className="p-2 hover:bg-secondary rounded-md transition-colors flex items-center gap-1"
+                        >
+                          <Package className="w-4 h-4 text-muted-foreground" />
+                          <span className="hidden md:inline font-body text-xs text-muted-foreground">
+                            {productCountByCategory[cat.id] || 0}
+                          </span>
+                        </button>
                         <button onClick={() => openEdit(cat)} className="p-2 hover:bg-secondary rounded-md transition-colors"><Pencil className="w-4 h-4 text-muted-foreground" /></button>
                         <button onClick={() => handleDelete(cat.id, cat.name)} className="p-2 hover:bg-destructive/10 rounded-md transition-colors"><Trash2 className="w-4 h-4 text-destructive" /></button>
                       </div>
