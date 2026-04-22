@@ -34,11 +34,13 @@ const ProductsManager = () => {
   const updateProduct = useUpdateProduct();
   const deleteProduct = useDeleteProduct();
   const saveVariations = useSaveVariations();
+  const syncProductCategories = useSyncProductCategories();
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<DbProduct | null>(null);
   const [search, setSearch] = useState('');
   const [form, setForm] = useState({ ...emptyForm });
   const [variations, setVariations] = useState<VariationRow[]>([]);
+  const [extraCategoryIds, setExtraCategoryIds] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const [galleryUploading, setGalleryUploading] = useState(false);
   const mainImageRef = useRef<HTMLInputElement>(null);
