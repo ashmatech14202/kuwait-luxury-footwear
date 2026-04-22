@@ -111,8 +111,9 @@ const ProductsManager = () => {
     setShowForm(true);
   };
 
-  // Load variations when editing
+  // Load variations + linked categories when editing
   const { data: existingVariations } = useProductVariations(editing?.id || '');
+  const { data: existingCategoryIds } = useProductCategoryIds(editing?.id || '');
   useEffect(() => {
     if (editing && existingVariations) {
       setVariations(existingVariations.map(v => ({
@@ -121,6 +122,11 @@ const ProductsManager = () => {
       })));
     }
   }, [existingVariations, editing?.id]);
+  useEffect(() => {
+    if (editing && existingCategoryIds) {
+      setExtraCategoryIds(existingCategoryIds);
+    }
+  }, [existingCategoryIds, editing?.id]);
 
   const handleMainImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
