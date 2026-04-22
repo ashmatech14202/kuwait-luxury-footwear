@@ -4,6 +4,7 @@ import { Search, SlidersHorizontal } from 'lucide-react';
 import { brands } from '@/data/products';
 import { useActiveProducts } from '@/hooks/useDatabase';
 import { useActiveCategories } from '@/hooks/useCategories';
+import { useAllProductCategories } from '@/hooks/useProductCategories';
 import { useLanguage } from '@/context/LanguageContext';
 import ProductCard from '@/components/ProductCard';
 import Navbar from '@/components/Navbar';
@@ -14,6 +15,7 @@ const ShopPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: dbProducts = [], isLoading } = useActiveProducts();
   const { data: dbCategories = [] } = useActiveCategories();
+  const { data: productCategoryLinks = [] } = useAllProductCategories();
   const { t } = useLanguage();
   const categoryFilter = searchParams.get('category') || '';
   const [search, setSearch] = useState('');
@@ -33,14 +35,23 @@ const ShopPage = () => {
   }, [dbProducts]);
 
   const filtered = useMemo(() => {
+    const activeCategory = dbCategories.find(c => c.slug === categoryFilter);
+    const productIdsInCategory = activeCategory
+      ? new Set(productCategoryLinks.filter(l => l.category_id === activeCategory.id).map(l => l.product_id))
+      : null;
     return products.filter(p => {
-      if (categoryFilter && p.category !== categoryFilter) return false;
+      if (categoryFilter) {
+        // Match either the legacy primary category or any link in product_categories
+        const inLegacy = p.category === categoryFilter;
+        const inLinks = productIdsInCategory?.has(p.id) ?? false;
+        if (!inLegacy && !inLinks) return false;
+      }
       if (brandFilter && p.brand !== brandFilter) return false;
       if (search && !p.name.toLowerCase().includes(search.toLowerCase()) && !p.brand.toLowerCase().includes(search.toLowerCase())) return false;
       if (p.price < priceRange[0] || p.price > priceRange[1]) return false;
       return true;
     });
-  }, [products, categoryFilter, brandFilter, search, priceRange]);
+  }, [products, categoryFilter, brandFilter, search, priceRange, dbCategories, productCategoryLinks]);
 
   const setCategory = (cat: string) => {
     if (cat) setSearchParams({ category: cat });

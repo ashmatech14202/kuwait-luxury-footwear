@@ -1,9 +1,12 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { useCategories, useAddCategory, useUpdateCategory, useDeleteCategory, type DbCategory } from '@/hooks/useCategories';
+import { useProducts } from '@/hooks/useDatabase';
+import { useCategoryProductIds, useSyncCategoryProducts, useAllProductCategories } from '@/hooks/useProductCategories';
 import { uploadProductImage, deleteProductImage } from '@/lib/image-upload';
-import { Plus, Pencil, Trash2, X, Search, Upload, ImageIcon, Loader2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, X, Search, Upload, ImageIcon, Loader2, Package } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 
@@ -24,9 +27,12 @@ const emptyForm = {
 
 const CategoriesManager = () => {
   const { data: categories = [], isLoading } = useCategories();
+  const { data: allProducts = [] } = useProducts();
+  const { data: allLinks = [] } = useAllProductCategories();
   const addCategory = useAddCategory();
   const updateCategory = useUpdateCategory();
   const deleteCategory = useDeleteCategory();
+  const syncCategoryProducts = useSyncCategoryProducts();
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<DbCategory | null>(null);
   const [search, setSearch] = useState('');
@@ -34,6 +40,49 @@ const CategoriesManager = () => {
   const [uploading, setUploading] = useState(false);
   const [page, setPage] = useState(1);
   const imageRef = useRef<HTMLInputElement>(null);
+
+  // Manage Products dialog state
+  const [productPickerCat, setProductPickerCat] = useState<DbCategory | null>(null);
+  const [productPickerSearch, setProductPickerSearch] = useState('');
+  const [pickedProductIds, setPickedProductIds] = useState<string[]>([]);
+  const { data: linkedProductIds } = useCategoryProductIds(productPickerCat?.id || '');
+  useEffect(() => {
+    if (productPickerCat && linkedProductIds) setPickedProductIds(linkedProductIds);
+  }, [productPickerCat?.id, linkedProductIds]);
+
+  const productCountByCategory = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const link of allLinks) {
+      map[link.category_id] = (map[link.category_id] || 0) + 1;
+    }
+    return map;
+  }, [allLinks]);
+
+  const filteredPickerProducts = useMemo(() => {
+    const q = productPickerSearch.toLowerCase();
+    return allProducts.filter(p =>
+      !q || p.name.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q)
+    );
+  }, [allProducts, productPickerSearch]);
+
+  const togglePickedProduct = (id: string) => {
+    setPickedProductIds(prev => prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id]);
+  };
+
+  const saveCategoryProducts = async () => {
+    if (!productPickerCat) return;
+    try {
+      await syncCategoryProducts.mutateAsync({
+        categoryId: productPickerCat.id,
+        productIds: pickedProductIds,
+      });
+      toast.success(`Updated products in "${productPickerCat.name}"`);
+      setProductPickerCat(null);
+      setProductPickerSearch('');
+    } catch {
+      toast.error('Failed to update products');
+    }
+  };
 
   const filtered = categories.filter(c =>
     c.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -211,6 +260,16 @@ const CategoriesManager = () => {
                     </td>
                     <td className="p-4 text-right">
                       <div className="flex items-center justify-end gap-1">
+                        <button
+                          onClick={() => { setProductPickerCat(cat); setProductPickerSearch(''); }}
+                          title="Manage products"
+                          className="p-2 hover:bg-secondary rounded-md transition-colors flex items-center gap-1"
+                        >
+                          <Package className="w-4 h-4 text-muted-foreground" />
+                          <span className="hidden md:inline font-body text-xs text-muted-foreground">
+                            {productCountByCategory[cat.id] || 0}
+                          </span>
+                        </button>
                         <button onClick={() => openEdit(cat)} className="p-2 hover:bg-secondary rounded-md transition-colors"><Pencil className="w-4 h-4 text-muted-foreground" /></button>
                         <button onClick={() => handleDelete(cat.id, cat.name)} className="p-2 hover:bg-destructive/10 rounded-md transition-colors"><Trash2 className="w-4 h-4 text-destructive" /></button>
                       </div>
@@ -310,6 +369,80 @@ const CategoriesManager = () => {
                 </Button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Manage Products in Category Modal */}
+      {productPickerCat && (
+        <div className="fixed inset-0 bg-background/80 backdrop-blur-sm z-50 flex items-start justify-center p-4 overflow-y-auto">
+          <div className="bg-card border border-border w-full max-w-2xl my-8 p-6 md:p-8 rounded-lg shadow-lg">
+            <div className="flex items-center justify-between mb-2">
+              <h2 className="font-heading text-2xl font-bold uppercase tracking-wider text-foreground">
+                Products in "{productPickerCat.name}"
+              </h2>
+              <button onClick={() => setProductPickerCat(null)} className="text-muted-foreground hover:text-foreground">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <p className="font-body text-sm text-muted-foreground mb-5">
+              Select all products that belong to this category. A product can be in multiple categories.
+            </p>
+
+            <div className="relative mb-4">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                value={productPickerSearch}
+                onChange={e => setProductPickerSearch(e.target.value)}
+                placeholder="Search products by name or brand..."
+                className="pl-9"
+              />
+            </div>
+
+            <div className="flex items-center justify-between mb-3 text-xs font-body text-muted-foreground uppercase tracking-wider">
+              <span>{pickedProductIds.length} selected</span>
+              <button
+                type="button"
+                onClick={() => setPickedProductIds([])}
+                className="hover:text-foreground transition-colors"
+              >
+                Clear all
+              </button>
+            </div>
+
+            <div className="border border-border rounded-md max-h-[50vh] overflow-y-auto divide-y divide-border">
+              {filteredPickerProducts.length === 0 ? (
+                <p className="p-6 text-center font-body text-sm text-muted-foreground">No products found</p>
+              ) : filteredPickerProducts.map(p => {
+                const checked = pickedProductIds.includes(p.id);
+                return (
+                  <label
+                    key={p.id}
+                    className="flex items-center gap-3 p-3 hover:bg-secondary/50 transition-colors cursor-pointer"
+                  >
+                    <Checkbox checked={checked} onCheckedChange={() => togglePickedProduct(p.id)} />
+                    <img src={p.image} alt={p.name} className="w-10 h-10 object-cover rounded bg-secondary" />
+                    <div className="flex-1 min-w-0">
+                      <p className="font-body text-sm font-semibold text-foreground truncate">{p.name}</p>
+                      <p className="font-body text-xs text-muted-foreground truncate">{p.brand} · {Number(p.price)} KWD</p>
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+
+            <div className="flex gap-3 pt-5">
+              <Button
+                onClick={saveCategoryProducts}
+                disabled={syncCategoryProducts.isPending}
+                className="flex-1 font-body font-bold tracking-wider uppercase"
+              >
+                {syncCategoryProducts.isPending ? 'Saving...' : 'Save Products'}
+              </Button>
+              <Button type="button" variant="outline" onClick={() => setProductPickerCat(null)} className="font-body tracking-wider uppercase">
+                Cancel
+              </Button>
+            </div>
           </div>
         </div>
       )}

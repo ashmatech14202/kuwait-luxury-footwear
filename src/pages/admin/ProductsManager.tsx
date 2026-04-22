@@ -3,10 +3,12 @@ import { useSearchParams } from 'react-router-dom';
 import { useProducts, useAddProduct, useUpdateProduct, useDeleteProduct, type DbProduct } from '@/hooks/useDatabase';
 import { useSaveVariations, useProductVariations } from '@/hooks/useProductVariations';
 import { useActiveCategories } from '@/hooks/useCategories';
+import { useProductCategoryIds, useSyncProductCategories } from '@/hooks/useProductCategories';
 import { uploadProductImage, deleteProductImage } from '@/lib/image-upload';
 import { Plus, Pencil, Trash2, X, Search, Upload, ImageIcon, Loader2 } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
 
 interface VariationRow {
@@ -32,11 +34,13 @@ const ProductsManager = () => {
   const updateProduct = useUpdateProduct();
   const deleteProduct = useDeleteProduct();
   const saveVariations = useSaveVariations();
+  const syncProductCategories = useSyncProductCategories();
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<DbProduct | null>(null);
   const [search, setSearch] = useState('');
   const [form, setForm] = useState({ ...emptyForm });
   const [variations, setVariations] = useState<VariationRow[]>([]);
+  const [extraCategoryIds, setExtraCategoryIds] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const [galleryUploading, setGalleryUploading] = useState(false);
   const mainImageRef = useRef<HTMLInputElement>(null);
@@ -89,6 +93,7 @@ const ProductsManager = () => {
     setEditing(null);
     setForm({ ...emptyForm });
     setVariations([]);
+    setExtraCategoryIds([]);
     setShowForm(true);
   };
 
@@ -106,8 +111,9 @@ const ProductsManager = () => {
     setShowForm(true);
   };
 
-  // Load variations when editing
+  // Load variations + linked categories when editing
   const { data: existingVariations } = useProductVariations(editing?.id || '');
+  const { data: existingCategoryIds } = useProductCategoryIds(editing?.id || '');
   useEffect(() => {
     if (editing && existingVariations) {
       setVariations(existingVariations.map(v => ({
@@ -116,6 +122,11 @@ const ProductsManager = () => {
       })));
     }
   }, [existingVariations, editing?.id]);
+  useEffect(() => {
+    if (editing && existingCategoryIds) {
+      setExtraCategoryIds(existingCategoryIds);
+    }
+  }, [existingCategoryIds, editing?.id]);
 
   const handleMainImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -222,6 +233,13 @@ const ProductsManager = () => {
           })),
         });
       }
+      // Save multi-category links — always include the primary category by slug
+      const primaryCat = categoryList.find(c => c.slug === form.category);
+      const finalCategoryIds = Array.from(new Set([
+        ...(primaryCat ? [primaryCat.id] : []),
+        ...extraCategoryIds,
+      ]));
+      await syncProductCategories.mutateAsync({ productId, categoryIds: finalCategoryIds });
       setShowForm(false);
     } catch { toast.error('Failed to save product'); }
   };
@@ -331,7 +349,7 @@ const ProductsManager = () => {
                     <Input value={form.sku} onChange={e => setForm({ ...form, sku: e.target.value })} placeholder="e.g. NKE-AM90-BLK" />
                   </div>
                   <div>
-                    <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">Category</label>
+                    <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">Primary Category</label>
                     <select value={form.category} onChange={e => setForm({ ...form, category: e.target.value })}
                       className="w-full h-10 px-3 border border-input bg-background rounded-md font-body text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                       {categoryList.length > 0
@@ -341,6 +359,35 @@ const ProductsManager = () => {
                     </select>
                   </div>
                 </div>
+                {/* Multi-category assignment */}
+                {categoryList.length > 0 && (
+                  <div>
+                    <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-2">
+                      Additional Categories
+                      <span className="ml-2 normal-case tracking-normal text-muted-foreground/70">(product appears in all selected)</span>
+                    </label>
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-2 p-3 bg-background border border-border rounded-md max-h-48 overflow-y-auto">
+                      {categoryList.map(c => {
+                        const isPrimary = c.slug === form.category;
+                        const checked = isPrimary || extraCategoryIds.includes(c.id);
+                        return (
+                          <label key={c.id} className={`flex items-center gap-2 font-body text-sm ${isPrimary ? 'opacity-60' : 'cursor-pointer'} text-foreground`}>
+                            <Checkbox
+                              checked={checked}
+                              disabled={isPrimary}
+                              onCheckedChange={(v) => {
+                                setExtraCategoryIds(prev =>
+                                  v ? Array.from(new Set([...prev, c.id])) : prev.filter(id => id !== c.id)
+                                );
+                              }}
+                            />
+                            <span className="truncate">{c.name}{isPrimary && ' (primary)'}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
                 <div>
                   <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">Description</label>
                   <textarea value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} rows={3} placeholder="Product description..."
