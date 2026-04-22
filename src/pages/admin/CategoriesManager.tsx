@@ -27,9 +27,12 @@ const emptyForm = {
 
 const CategoriesManager = () => {
   const { data: categories = [], isLoading } = useCategories();
+  const { data: allProducts = [] } = useProducts();
+  const { data: allLinks = [] } = useAllProductCategories();
   const addCategory = useAddCategory();
   const updateCategory = useUpdateCategory();
   const deleteCategory = useDeleteCategory();
+  const syncCategoryProducts = useSyncCategoryProducts();
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<DbCategory | null>(null);
   const [search, setSearch] = useState('');
@@ -37,6 +40,49 @@ const CategoriesManager = () => {
   const [uploading, setUploading] = useState(false);
   const [page, setPage] = useState(1);
   const imageRef = useRef<HTMLInputElement>(null);
+
+  // Manage Products dialog state
+  const [productPickerCat, setProductPickerCat] = useState<DbCategory | null>(null);
+  const [productPickerSearch, setProductPickerSearch] = useState('');
+  const [pickedProductIds, setPickedProductIds] = useState<string[]>([]);
+  const { data: linkedProductIds } = useCategoryProductIds(productPickerCat?.id || '');
+  useEffect(() => {
+    if (productPickerCat && linkedProductIds) setPickedProductIds(linkedProductIds);
+  }, [productPickerCat?.id, linkedProductIds]);
+
+  const productCountByCategory = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const link of allLinks) {
+      map[link.category_id] = (map[link.category_id] || 0) + 1;
+    }
+    return map;
+  }, [allLinks]);
+
+  const filteredPickerProducts = useMemo(() => {
+    const q = productPickerSearch.toLowerCase();
+    return allProducts.filter(p =>
+      !q || p.name.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q)
+    );
+  }, [allProducts, productPickerSearch]);
+
+  const togglePickedProduct = (id: string) => {
+    setPickedProductIds(prev => prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id]);
+  };
+
+  const saveCategoryProducts = async () => {
+    if (!productPickerCat) return;
+    try {
+      await syncCategoryProducts.mutateAsync({
+        categoryId: productPickerCat.id,
+        productIds: pickedProductIds,
+      });
+      toast.success(`Updated products in "${productPickerCat.name}"`);
+      setProductPickerCat(null);
+      setProductPickerSearch('');
+    } catch {
+      toast.error('Failed to update products');
+    }
+  };
 
   const filtered = categories.filter(c =>
     c.name.toLowerCase().includes(search.toLowerCase()) ||
