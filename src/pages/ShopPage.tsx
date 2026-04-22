@@ -15,6 +15,7 @@ const ShopPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: dbProducts = [], isLoading } = useActiveProducts();
   const { data: dbCategories = [] } = useActiveCategories();
+  const { data: productCategoryLinks = [] } = useAllProductCategories();
   const { t } = useLanguage();
   const categoryFilter = searchParams.get('category') || '';
   const [search, setSearch] = useState('');
