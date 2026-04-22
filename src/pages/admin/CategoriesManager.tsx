@@ -372,6 +372,80 @@ const CategoriesManager = () => {
           </div>
         </div>
       )}
+
+      {/* Manage Products in Category Modal */}
+      {productPickerCat && (
+        <div className="fixed inset-0 bg-background/80 backdrop-blur-sm z-50 flex items-start justify-center p-4 overflow-y-auto">
+          <div className="bg-card border border-border w-full max-w-2xl my-8 p-6 md:p-8 rounded-lg shadow-lg">
+            <div className="flex items-center justify-between mb-2">
+              <h2 className="font-heading text-2xl font-bold uppercase tracking-wider text-foreground">
+                Products in "{productPickerCat.name}"
+              </h2>
+              <button onClick={() => setProductPickerCat(null)} className="text-muted-foreground hover:text-foreground">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <p className="font-body text-sm text-muted-foreground mb-5">
+              Select all products that belong to this category. A product can be in multiple categories.
+            </p>
+
+            <div className="relative mb-4">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                value={productPickerSearch}
+                onChange={e => setProductPickerSearch(e.target.value)}
+                placeholder="Search products by name or brand..."
+                className="pl-9"
+              />
+            </div>
+
+            <div className="flex items-center justify-between mb-3 text-xs font-body text-muted-foreground uppercase tracking-wider">
+              <span>{pickedProductIds.length} selected</span>
+              <button
+                type="button"
+                onClick={() => setPickedProductIds([])}
+                className="hover:text-foreground transition-colors"
+              >
+                Clear all
+              </button>
+            </div>
+
+            <div className="border border-border rounded-md max-h-[50vh] overflow-y-auto divide-y divide-border">
+              {filteredPickerProducts.length === 0 ? (
+                <p className="p-6 text-center font-body text-sm text-muted-foreground">No products found</p>
+              ) : filteredPickerProducts.map(p => {
+                const checked = pickedProductIds.includes(p.id);
+                return (
+                  <label
+                    key={p.id}
+                    className="flex items-center gap-3 p-3 hover:bg-secondary/50 transition-colors cursor-pointer"
+                  >
+                    <Checkbox checked={checked} onCheckedChange={() => togglePickedProduct(p.id)} />
+                    <img src={p.image} alt={p.name} className="w-10 h-10 object-cover rounded bg-secondary" />
+                    <div className="flex-1 min-w-0">
+                      <p className="font-body text-sm font-semibold text-foreground truncate">{p.name}</p>
+                      <p className="font-body text-xs text-muted-foreground truncate">{p.brand} · {Number(p.price)} KWD</p>
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+
+            <div className="flex gap-3 pt-5">
+              <Button
+                onClick={saveCategoryProducts}
+                disabled={syncCategoryProducts.isPending}
+                className="flex-1 font-body font-bold tracking-wider uppercase"
+              >
+                {syncCategoryProducts.isPending ? 'Saving...' : 'Save Products'}
+              </Button>
+              <Button type="button" variant="outline" onClick={() => setProductPickerCat(null)} className="font-body tracking-wider uppercase">
+                Cancel
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
