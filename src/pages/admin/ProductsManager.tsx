@@ -170,18 +170,14 @@ const ProductsManager = () => {
 
   const generateVariations = () => {
     const sizes = form.sizes.split(',').map(s => s.trim()).filter(Boolean);
-    const colors = form.colors.split(',').map(c => c.trim()).filter(Boolean);
-    if (!sizes.length || !colors.length) {
-      toast.error('Add sizes and colors first');
+    if (!sizes.length) {
+      toast.error('Add sizes first');
       return;
     }
-    const newVars: VariationRow[] = [];
-    for (const size of sizes) {
-      for (const color of colors) {
-        const existing = variations.find(v => v.size === size && v.color === color);
-        newVars.push(existing || { size, color, sku: '', price: '', stock: 0 });
-      }
-    }
+    const newVars: VariationRow[] = sizes.map(size => {
+      const existing = variations.find(v => v.size === size);
+      return existing || { size, color: '', sku: '', price: '', stock: 0 };
+    });
     setVariations(newVars);
   };
 
