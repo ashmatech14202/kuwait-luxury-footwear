@@ -100,6 +100,48 @@ const Dashboard = () => {
         ))}
       </div>
 
+      {lowStockItems.length > 0 && (
+        <div className="mb-8 bg-card border-2 border-destructive/40 rounded-lg overflow-hidden">
+          <div className="flex items-center justify-between gap-3 p-4 bg-destructive/10 border-b border-destructive/20">
+            <div className="flex items-center gap-3">
+              <AlertTriangle className="w-5 h-5 text-destructive" />
+              <div>
+                <h3 className="font-heading text-base font-bold uppercase tracking-wider text-destructive">Low Stock Alert</h3>
+                <p className="font-body text-xs text-muted-foreground">
+                  {lowStockItems.length} item{lowStockItems.length > 1 ? 's' : ''} at or below {LOW_STOCK_THRESHOLD} units
+                </p>
+              </div>
+            </div>
+            <Link to="/admin/products" className="font-body text-xs font-bold uppercase tracking-wider text-primary hover:text-primary/80">
+              Manage →
+            </Link>
+          </div>
+          <div className="divide-y divide-border max-h-72 overflow-y-auto">
+            {lowStockItems.slice(0, 20).map(item => (
+              <Link
+                key={item.key}
+                to={`/admin/products?view=${item.productId}`}
+                className="flex items-center gap-3 p-3 hover:bg-secondary/50 transition-colors"
+              >
+                {item.image && (
+                  <img src={item.image} alt={item.name} className="w-10 h-10 object-cover rounded bg-secondary flex-shrink-0" />
+                )}
+                <div className="flex-1 min-w-0">
+                  <p className="font-body text-sm font-semibold text-foreground truncate">{item.name}</p>
+                  <p className="font-body text-xs text-muted-foreground">{item.label}</p>
+                </div>
+                <span className={`px-2.5 py-1 text-xs font-body font-bold rounded-full ${item.stock === 0 ? 'bg-destructive text-destructive-foreground' : 'bg-destructive/10 text-destructive'}`}>
+                  {item.stock} left
+                </span>
+              </Link>
+            ))}
+            {lowStockItems.length > 20 && (
+              <p className="p-3 text-center font-body text-xs text-muted-foreground">+{lowStockItems.length - 20} more</p>
+            )}
+          </div>
+        </div>
+      )}
+
       <div className="grid lg:grid-cols-3 gap-4 mb-8">
         <div className="lg:col-span-2 bg-card border border-border p-6 rounded-lg">
           <h3 className="font-heading text-lg font-bold uppercase tracking-wider mb-4 text-foreground">Revenue by Order</h3>
