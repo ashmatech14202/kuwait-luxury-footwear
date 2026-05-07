@@ -71,10 +71,10 @@ const CartPage = () => {
               <h2 className="font-heading text-xl font-bold uppercase tracking-wider mb-6 text-foreground">{t('cart.order_summary')}</h2>
               <div className="space-y-3 font-body text-sm border-b border-border pb-6 mb-6">
                 <div className="flex justify-between"><span className="text-muted-foreground">{t('cart.subtotal')}</span><span className="text-foreground">{cartTotal.toFixed(2)} KWD</span></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">{t('cart.shipping')}</span><span className="text-foreground">{shipping === 0 ? t('cart.free') : `${shipping.toFixed(2)} KWD`}</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">{t('cart.shipping')}</span><span className="text-foreground text-xs">Calculated at checkout</span></div>
               </div>
               <div className="flex justify-between font-heading text-xl font-bold mb-8 text-foreground">
-                <span>{t('cart.total')}</span><span className="text-neon">{(cartTotal + shipping).toFixed(2)} KWD</span>
+                <span>{t('cart.total')}</span><span className="text-neon">{cartTotal.toFixed(2)} KWD</span>
               </div>
               <Link to="/checkout" className="w-full block text-center bg-primary text-primary-foreground py-4 font-body text-sm font-bold tracking-wider uppercase hover:bg-primary/90 transition-all duration-300 rounded-md mb-3">
                 {t('cart.checkout')}
