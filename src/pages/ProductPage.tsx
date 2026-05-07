@@ -94,6 +94,10 @@ const ProductPage = () => {
     if (!selectedSize) { toast.error(t('product.select_size_error')); return false; }
     if (!selectedColor) { toast.error(t('product.select_color_error')); return false; }
     if (variationStock !== null && variationStock <= 0) { toast.error(t('product.out_of_stock_error')); return false; }
+    if (variationStock !== null && quantity > variationStock) {
+      toast.error(`Only ${variationStock} left in stock`);
+      return false;
+    }
     return true;
   };
 
