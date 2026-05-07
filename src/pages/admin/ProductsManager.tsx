@@ -485,13 +485,13 @@ const ProductsManager = () => {
                 </div>
               </div>
 
-              {/* Variations */}
+              {/* Stock per Size */}
               <div className="bg-secondary/30 border border-border rounded-lg p-5 space-y-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-heading text-sm font-bold uppercase tracking-wider text-muted-foreground">Variations</h3>
+                  <h3 className="font-heading text-sm font-bold uppercase tracking-wider text-muted-foreground">Stock per Size</h3>
                   <button type="button" onClick={generateVariations}
                     className="font-body text-xs font-bold uppercase tracking-wider text-primary hover:text-primary/80 transition-colors">
-                    Generate from Sizes & Colors
+                    Generate from Sizes
                   </button>
                 </div>
                 {variations.length > 0 ? (
@@ -500,9 +500,6 @@ const ProductsManager = () => {
                       <thead>
                         <tr className="border-b border-border">
                           <th className="text-left py-2 px-2 font-body text-xs uppercase tracking-wider text-muted-foreground">Size</th>
-                          <th className="text-left py-2 px-2 font-body text-xs uppercase tracking-wider text-muted-foreground">Color</th>
-                          <th className="text-left py-2 px-2 font-body text-xs uppercase tracking-wider text-muted-foreground">SKU</th>
-                          <th className="text-left py-2 px-2 font-body text-xs uppercase tracking-wider text-muted-foreground">Price</th>
                           <th className="text-left py-2 px-2 font-body text-xs uppercase tracking-wider text-muted-foreground">Stock</th>
                           <th className="py-2 px-2"></th>
                         </tr>
@@ -511,19 +508,10 @@ const ProductsManager = () => {
                         {variations.map((v, i) => (
                           <tr key={i} className="border-b border-border last:border-0">
                             <td className="py-2 px-2">
-                              <Input value={v.size} onChange={e => updateVariation(i, 'size', e.target.value)} className="h-8 text-xs" />
+                              <Input value={v.size} onChange={e => updateVariation(i, 'size', e.target.value)} className="h-8 text-xs w-24" placeholder="e.g. 42" />
                             </td>
                             <td className="py-2 px-2">
-                              <Input value={v.color} onChange={e => updateVariation(i, 'color', e.target.value)} className="h-8 text-xs" />
-                            </td>
-                            <td className="py-2 px-2">
-                              <Input value={v.sku} onChange={e => updateVariation(i, 'sku', e.target.value)} className="h-8 text-xs" placeholder="Optional" />
-                            </td>
-                            <td className="py-2 px-2">
-                              <Input type="number" step="0.01" value={v.price} onChange={e => updateVariation(i, 'price', e.target.value)} className="h-8 text-xs w-20" placeholder="Base" />
-                            </td>
-                            <td className="py-2 px-2">
-                              <Input type="number" value={v.stock} onChange={e => updateVariation(i, 'stock', +e.target.value)} className="h-8 text-xs w-16" />
+                              <Input type="number" value={v.stock} onChange={e => updateVariation(i, 'stock', +e.target.value)} className="h-8 text-xs w-24" />
                             </td>
                             <td className="py-2 px-2">
                               <button type="button" onClick={() => removeVariation(i)} className="text-destructive hover:text-destructive/80">
@@ -536,11 +524,11 @@ const ProductsManager = () => {
                     </table>
                   </div>
                 ) : (
-                  <p className="font-body text-xs text-muted-foreground">No variations. Click "Generate" after adding sizes and colors, or add them manually.</p>
+                  <p className="font-body text-xs text-muted-foreground">No sizes yet. Add sizes above and click "Generate from Sizes", or add rows manually.</p>
                 )}
                 <button type="button" onClick={() => setVariations([...variations, { size: '', color: '', sku: '', price: '', stock: 0 }])}
                   className="flex items-center gap-1 font-body text-xs font-bold text-muted-foreground hover:text-foreground transition-colors">
-                  <Plus className="w-3 h-3" /> Add Row
+                  <Plus className="w-3 h-3" /> Add Size
                 </button>
               </div>
 
