@@ -27,7 +27,7 @@ const CartPage = () => {
     );
   }
 
-  const shipping = cartTotal >= 30 ? 0 : 3;
+  
 
   return (
     <div className="min-h-screen bg-background">
