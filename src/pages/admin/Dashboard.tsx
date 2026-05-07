@@ -1,10 +1,42 @@
+import { Link } from 'react-router-dom';
 import { useOrders, useProducts } from '@/hooks/useDatabase';
-import { Package, ShoppingCart, DollarSign, Clock } from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from 'recharts';
+import { useAllVariationsForProducts } from '@/hooks/useProductVariations';
+import { Package, ShoppingCart, DollarSign, Clock, AlertTriangle } from 'lucide-react';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
+
+const LOW_STOCK_THRESHOLD = 5;
 
 const Dashboard = () => {
   const { data: orders = [] } = useOrders();
   const { data: products = [] } = useProducts();
+  const { data: allVariations = [] } = useAllVariationsForProducts(products.map(p => p.id));
+
+  // Build low-stock list: include variations under threshold, plus products with no variations whose own stock is low
+  const productsWithVariations = new Set(allVariations.map(v => v.product_id));
+  const lowStockVariations = allVariations
+    .filter(v => v.stock <= LOW_STOCK_THRESHOLD)
+    .map(v => {
+      const p = products.find(pr => pr.id === v.product_id);
+      return {
+        key: v.id,
+        productId: v.product_id,
+        name: p?.name || 'Unknown',
+        image: p?.image,
+        label: `Size ${v.size}${v.color ? ` · ${v.color}` : ''}`,
+        stock: v.stock,
+      };
+    });
+  const lowStockProducts = products
+    .filter(p => !productsWithVariations.has(p.id) && (p.stock ?? 0) <= LOW_STOCK_THRESHOLD)
+    .map(p => ({
+      key: p.id,
+      productId: p.id,
+      name: p.name,
+      image: p.image,
+      label: 'Total stock',
+      stock: p.stock ?? 0,
+    }));
+  const lowStockItems = [...lowStockVariations, ...lowStockProducts].sort((a, b) => a.stock - b.stock);
 
   const totalRevenue = orders.reduce((s, o) => s + Number(o.total), 0);
   const pendingOrders = orders.filter(o => o.status === 'pending').length;
@@ -67,6 +99,48 @@ const Dashboard = () => {
           </div>
         ))}
       </div>
+
+      {lowStockItems.length > 0 && (
+        <div className="mb-8 bg-card border-2 border-destructive/40 rounded-lg overflow-hidden">
+          <div className="flex items-center justify-between gap-3 p-4 bg-destructive/10 border-b border-destructive/20">
+            <div className="flex items-center gap-3">
+              <AlertTriangle className="w-5 h-5 text-destructive" />
+              <div>
+                <h3 className="font-heading text-base font-bold uppercase tracking-wider text-destructive">Low Stock Alert</h3>
+                <p className="font-body text-xs text-muted-foreground">
+                  {lowStockItems.length} item{lowStockItems.length > 1 ? 's' : ''} at or below {LOW_STOCK_THRESHOLD} units
+                </p>
+              </div>
+            </div>
+            <Link to="/admin/products" className="font-body text-xs font-bold uppercase tracking-wider text-primary hover:text-primary/80">
+              Manage →
+            </Link>
+          </div>
+          <div className="divide-y divide-border max-h-72 overflow-y-auto">
+            {lowStockItems.slice(0, 20).map(item => (
+              <Link
+                key={item.key}
+                to={`/admin/products?view=${item.productId}`}
+                className="flex items-center gap-3 p-3 hover:bg-secondary/50 transition-colors"
+              >
+                {item.image && (
+                  <img src={item.image} alt={item.name} className="w-10 h-10 object-cover rounded bg-secondary flex-shrink-0" />
+                )}
+                <div className="flex-1 min-w-0">
+                  <p className="font-body text-sm font-semibold text-foreground truncate">{item.name}</p>
+                  <p className="font-body text-xs text-muted-foreground">{item.label}</p>
+                </div>
+                <span className={`px-2.5 py-1 text-xs font-body font-bold rounded-full ${item.stock === 0 ? 'bg-destructive text-destructive-foreground' : 'bg-destructive/10 text-destructive'}`}>
+                  {item.stock} left
+                </span>
+              </Link>
+            ))}
+            {lowStockItems.length > 20 && (
+              <p className="p-3 text-center font-body text-xs text-muted-foreground">+{lowStockItems.length - 20} more</p>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="grid lg:grid-cols-3 gap-4 mb-8">
         <div className="lg:col-span-2 bg-card border border-border p-6 rounded-lg">
