@@ -9,6 +9,34 @@ const LOW_STOCK_THRESHOLD = 5;
 const Dashboard = () => {
   const { data: orders = [] } = useOrders();
   const { data: products = [] } = useProducts();
+  const { data: allVariations = [] } = useAllVariationsForProducts(products.map(p => p.id));
+
+  // Build low-stock list: include variations under threshold, plus products with no variations whose own stock is low
+  const productsWithVariations = new Set(allVariations.map(v => v.product_id));
+  const lowStockVariations = allVariations
+    .filter(v => v.stock <= LOW_STOCK_THRESHOLD)
+    .map(v => {
+      const p = products.find(pr => pr.id === v.product_id);
+      return {
+        key: v.id,
+        productId: v.product_id,
+        name: p?.name || 'Unknown',
+        image: p?.image,
+        label: `Size ${v.size}${v.color ? ` · ${v.color}` : ''}`,
+        stock: v.stock,
+      };
+    });
+  const lowStockProducts = products
+    .filter(p => !productsWithVariations.has(p.id) && (p.stock ?? 0) <= LOW_STOCK_THRESHOLD)
+    .map(p => ({
+      key: p.id,
+      productId: p.id,
+      name: p.name,
+      image: p.image,
+      label: 'Total stock',
+      stock: p.stock ?? 0,
+    }));
+  const lowStockItems = [...lowStockVariations, ...lowStockProducts].sort((a, b) => a.stock - b.stock);
 
   const totalRevenue = orders.reduce((s, o) => s + Number(o.total), 0);
   const pendingOrders = orders.filter(o => o.status === 'pending').length;
