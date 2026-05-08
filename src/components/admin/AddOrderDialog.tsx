@@ -22,6 +22,7 @@ const AddOrderDialog = () => {
   const [open, setOpen] = useState(false);
   const addOrder = useAddOrder();
   const { data: products = [] } = useProducts();
+  const queryClient = useQueryClient();
 
   const [customerName, setCustomerName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
