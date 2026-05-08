@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useProducts } from '@/hooks/useDatabase';
-import { TrendingUp, Package, Calendar, Search } from 'lucide-react';
+import { useAllVariationsForProducts } from '@/hooks/useProductVariations';
+import { TrendingUp, Package, Calendar, Search, ShoppingBag, AlertTriangle } from 'lucide-react';
 
 type OrderRow = {
   id: string;
@@ -36,7 +37,10 @@ const RANGE_OPTIONS = [
 const BestSellersPage = () => {
   const [rangeDays, setRangeDays] = useState('30');
   const [search, setSearch] = useState('');
+  const [coverDays, setCoverDays] = useState('30');
   const { data: products = [] } = useProducts();
+  const productIds = useMemo(() => products.map(p => p.id), [products]);
+  const { data: variations = [] } = useAllVariationsForProducts(productIds);
 
   const { data: orders = [], isLoading } = useQuery({
     queryKey: ['best-sellers-orders', rangeDays],
@@ -130,6 +134,78 @@ const BestSellersPage = () => {
   }, [aggregated]);
   const maxSizeQty = globalSizes[0]?.[1] || 1;
 
+  // Restock suggestions: per product+size, compute sales velocity vs current stock
+  const suggestions = useMemo(() => {
+    const days = rangeDays === 'all' ? 365 : Number(rangeDays);
+    const target = Number(coverDays) || 30;
+
+    // Build size-stock map: productId -> size -> stock
+    const stockMap = new Map<string, Map<string, number>>();
+    variations.forEach(v => {
+      const sz = String(v.size).trim();
+      if (!stockMap.has(v.product_id)) stockMap.set(v.product_id, new Map());
+      const m = stockMap.get(v.product_id)!;
+      m.set(sz, (m.get(sz) || 0) + (v.stock || 0));
+    });
+
+    type Sug = {
+      productId: string;
+      productName: string;
+      brand?: string;
+      image?: string;
+      size: string;
+      sold: number;
+      dailyRate: number;
+      currentStock: number;
+      daysOfCover: number;
+      suggestedQty: number;
+      priority: 'critical' | 'high' | 'medium';
+      revenue: number;
+    };
+    const out: Sug[] = [];
+
+    aggregated.forEach(a => {
+      if (!a.productId) return; // only products we can match
+      const sizes = stockMap.get(a.productId);
+      Object.entries(a.sizes).forEach(([size, sold]) => {
+        if (size === '—' || sold <= 0) return;
+        const currentStock = sizes?.get(size) ?? 0;
+        const dailyRate = sold / days;
+        const projectedDemand = dailyRate * target;
+        const suggestedQty = Math.max(0, Math.ceil(projectedDemand - currentStock));
+        if (suggestedQty <= 0) return;
+        const daysOfCover = dailyRate > 0 ? currentStock / dailyRate : 9999;
+        const priority: Sug['priority'] =
+          currentStock === 0 ? 'critical' : daysOfCover < 7 ? 'high' : 'medium';
+        const avgPrice = a.totalRevenue / a.totalQty || 0;
+        out.push({
+          productId: a.productId,
+          productName: a.productName,
+          brand: a.brand,
+          image: a.image,
+          size,
+          sold,
+          dailyRate,
+          currentStock,
+          daysOfCover,
+          suggestedQty,
+          priority,
+          revenue: sold * avgPrice,
+        });
+      });
+    });
+
+    // Sort: critical first, then by suggested qty
+    const order = { critical: 0, high: 1, medium: 2 };
+    return out.sort((x, y) => {
+      if (order[x.priority] !== order[y.priority]) return order[x.priority] - order[y.priority];
+      return y.suggestedQty - x.suggestedQty;
+    });
+  }, [aggregated, variations, rangeDays, coverDays]);
+
+  const totalSuggestedUnits = suggestions.reduce((s, x) => s + x.suggestedQty, 0);
+
+
   return (
     <div>
       <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
@@ -193,6 +269,137 @@ const BestSellersPage = () => {
               </div>
             ))}
           </div>
+        )}
+      </div>
+
+      {/* Restock Suggestions */}
+      <div className="bg-card border-2 border-primary/30 rounded-lg p-5 mb-6">
+        <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
+          <div>
+            <h2 className="font-heading text-lg font-bold uppercase tracking-wider text-foreground flex items-center gap-2">
+              <ShoppingBag className="w-5 h-5 text-primary" /> Smart Restock Suggestions
+            </h2>
+            <p className="font-body text-xs text-muted-foreground mt-1">
+              Based on sales velocity vs current stock — what to buy next
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="font-body text-xs uppercase tracking-wider text-muted-foreground">Cover for</label>
+            <select
+              value={coverDays}
+              onChange={e => setCoverDays(e.target.value)}
+              className="px-3 py-2 border border-border bg-card rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary"
+            >
+              <option value="14">14 days</option>
+              <option value="30">30 days</option>
+              <option value="60">60 days</option>
+              <option value="90">90 days</option>
+            </select>
+          </div>
+        </div>
+
+        {suggestions.length === 0 ? (
+          <p className="font-body text-sm text-muted-foreground py-4 text-center">
+            ✓ Stock looks good — no urgent restock needed for the selected period.
+          </p>
+        ) : (
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+              <div className="bg-destructive/10 border border-destructive/30 rounded-md p-3">
+                <p className="font-body text-xs uppercase tracking-wider text-destructive">Critical (Out of stock)</p>
+                <p className="font-heading text-2xl font-bold text-destructive mt-1">
+                  {suggestions.filter(s => s.priority === 'critical').length}
+                </p>
+              </div>
+              <div className="bg-orange-500/10 border border-orange-500/30 rounded-md p-3">
+                <p className="font-body text-xs uppercase tracking-wider text-orange-600">High priority (&lt;7d cover)</p>
+                <p className="font-heading text-2xl font-bold text-orange-600 mt-1">
+                  {suggestions.filter(s => s.priority === 'high').length}
+                </p>
+              </div>
+              <div className="bg-primary/10 border border-primary/30 rounded-md p-3">
+                <p className="font-body text-xs uppercase tracking-wider text-primary">Total units to order</p>
+                <p className="font-heading text-2xl font-bold text-primary mt-1">{totalSuggestedUnits}</p>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-border">
+                    <th className="text-left p-3 font-heading text-xs uppercase tracking-wider text-muted-foreground">Priority</th>
+                    <th className="text-left p-3 font-heading text-xs uppercase tracking-wider text-muted-foreground">Product</th>
+                    <th className="text-left p-3 font-heading text-xs uppercase tracking-wider text-muted-foreground">Size</th>
+                    <th className="text-left p-3 font-heading text-xs uppercase tracking-wider text-muted-foreground">Sold</th>
+                    <th className="text-left p-3 font-heading text-xs uppercase tracking-wider text-muted-foreground hidden md:table-cell">Stock</th>
+                    <th className="text-left p-3 font-heading text-xs uppercase tracking-wider text-muted-foreground hidden md:table-cell">Days Left</th>
+                    <th className="text-right p-3 font-heading text-xs uppercase tracking-wider text-primary">Buy Qty</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {suggestions.slice(0, 50).map((s, i) => (
+                    <tr key={`${s.productId}-${s.size}-${i}`} className="border-b border-border last:border-0 hover:bg-secondary/40 transition-colors">
+                      <td className="p-3">
+                        {s.priority === 'critical' ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-body font-bold uppercase bg-destructive/15 text-destructive border border-destructive/40">
+                            <AlertTriangle className="w-3 h-3" /> Critical
+                          </span>
+                        ) : s.priority === 'high' ? (
+                          <span className="px-2 py-0.5 rounded text-[10px] font-body font-bold uppercase bg-orange-500/15 text-orange-600 border border-orange-500/40">
+                            High
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded text-[10px] font-body font-bold uppercase bg-primary/10 text-primary border border-primary/30">
+                            Medium
+                          </span>
+                        )}
+                      </td>
+                      <td className="p-3">
+                        <div className="flex items-center gap-2">
+                          {s.image && <img src={s.image} alt={s.productName} className="w-8 h-8 object-cover rounded bg-secondary" />}
+                          <div>
+                            <p className="font-body text-sm font-semibold text-foreground">{s.productName}</p>
+                            {s.brand && <p className="font-body text-[10px] text-muted-foreground">{s.brand}</p>}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="p-3">
+                        <span className="px-2 py-1 rounded text-xs font-body font-bold border border-primary/30 bg-primary/10 text-primary">
+                          {s.size}
+                        </span>
+                      </td>
+                      <td className="p-3 font-body text-sm text-foreground">
+                        {s.sold} <span className="text-muted-foreground text-xs">({s.dailyRate.toFixed(2)}/day)</span>
+                      </td>
+                      <td className="p-3 hidden md:table-cell">
+                        <span className={`font-body text-sm font-bold ${s.currentStock === 0 ? 'text-destructive' : 'text-foreground'}`}>
+                          {s.currentStock}
+                        </span>
+                      </td>
+                      <td className="p-3 hidden md:table-cell">
+                        {s.daysOfCover === 0 || !isFinite(s.daysOfCover) ? (
+                          <span className="font-body text-sm text-destructive">0</span>
+                        ) : (
+                          <span className="font-body text-sm text-muted-foreground">
+                            {s.daysOfCover > 999 ? '∞' : Math.round(s.daysOfCover)}d
+                          </span>
+                        )}
+                      </td>
+                      <td className="p-3 text-right">
+                        <span className="font-heading text-lg font-bold text-primary">{s.suggestedQty}</span>
+                        <span className="font-body text-xs text-muted-foreground ml-1">pcs</span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {suggestions.length > 50 && (
+              <p className="text-center text-xs text-muted-foreground mt-3">
+                Showing top 50 of {suggestions.length} suggestions
+              </p>
+            )}
+          </>
         )}
       </div>
 
