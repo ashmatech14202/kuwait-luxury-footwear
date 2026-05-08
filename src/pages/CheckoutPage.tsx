@@ -27,6 +27,7 @@ const CheckoutPage = () => {
   const { save: saveCheckoutLead, markCompleted: markLeadCompleted } = useCheckoutLeadAutoSave();
   const { data: shippingMethods = [] } = useShippingMethods(true);
   const { t } = useLanguage();
+  const queryClient = useQueryClient();
 
   const [step, setStep] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
