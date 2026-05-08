@@ -6,11 +6,11 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Plus, Trash2, PackagePlus } from 'lucide-react';
 import { useAddOrder, useProducts } from '@/hooks/useDatabase';
-import { decrementStockForItems } from '@/lib/stock';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
 interface OrderItem {
+  productId: string;
   productName: string;
   size: number;
   color: string;
@@ -29,7 +29,7 @@ const AddOrderDialog = () => {
   const [customerPhone, setCustomerPhone] = useState('');
   const [shippingAddress, setShippingAddress] = useState('');
   const [notes, setNotes] = useState('');
-  const [items, setItems] = useState<OrderItem[]>([{ productName: '', size: 40, color: '', quantity: 1, price: 0 }]);
+  const [items, setItems] = useState<OrderItem[]>([{ productId: '', productName: '', size: 40, color: '', quantity: 1, price: 0 }]);
 
   const resetForm = () => {
     setCustomerName('');
@@ -37,11 +37,11 @@ const AddOrderDialog = () => {
     setCustomerPhone('');
     setShippingAddress('');
     setNotes('');
-    setItems([{ productName: '', size: 40, color: '', quantity: 1, price: 0 }]);
+    setItems([{ productId: '', productName: '', size: 40, color: '', quantity: 1, price: 0 }]);
   };
 
   const addItem = () => {
-    setItems(prev => [...prev, { productName: '', size: 40, color: '', quantity: 1, price: 0 }]);
+    setItems(prev => [...prev, { productId: '', productName: '', size: 40, color: '', quantity: 1, price: 0 }]);
   };
 
   const removeItem = (index: number) => {
@@ -57,13 +57,14 @@ const AddOrderDialog = () => {
     if (product) {
       setItems(prev => prev.map((item, i) => i === index ? {
         ...item,
+        productId: product.id,
         productName: product.name,
         price: product.price,
         color: product.colors?.[0] || '',
         size: product.sizes?.[0] || 40,
       } : item));
     } else {
-      updateItem(index, 'productName', productName);
+      setItems(prev => prev.map((item, i) => i === index ? { ...item, productId: '', productName } : item));
     }
   };
 
