@@ -134,6 +134,78 @@ const BestSellersPage = () => {
   }, [aggregated]);
   const maxSizeQty = globalSizes[0]?.[1] || 1;
 
+  // Restock suggestions: per product+size, compute sales velocity vs current stock
+  const suggestions = useMemo(() => {
+    const days = rangeDays === 'all' ? 365 : Number(rangeDays);
+    const target = Number(coverDays) || 30;
+
+    // Build size-stock map: productId -> size -> stock
+    const stockMap = new Map<string, Map<string, number>>();
+    variations.forEach(v => {
+      const sz = String(v.size).trim();
+      if (!stockMap.has(v.product_id)) stockMap.set(v.product_id, new Map());
+      const m = stockMap.get(v.product_id)!;
+      m.set(sz, (m.get(sz) || 0) + (v.stock || 0));
+    });
+
+    type Sug = {
+      productId: string;
+      productName: string;
+      brand?: string;
+      image?: string;
+      size: string;
+      sold: number;
+      dailyRate: number;
+      currentStock: number;
+      daysOfCover: number;
+      suggestedQty: number;
+      priority: 'critical' | 'high' | 'medium';
+      revenue: number;
+    };
+    const out: Sug[] = [];
+
+    aggregated.forEach(a => {
+      if (!a.productId) return; // only products we can match
+      const sizes = stockMap.get(a.productId);
+      Object.entries(a.sizes).forEach(([size, sold]) => {
+        if (size === '—' || sold <= 0) return;
+        const currentStock = sizes?.get(size) ?? 0;
+        const dailyRate = sold / days;
+        const projectedDemand = dailyRate * target;
+        const suggestedQty = Math.max(0, Math.ceil(projectedDemand - currentStock));
+        if (suggestedQty <= 0) return;
+        const daysOfCover = dailyRate > 0 ? currentStock / dailyRate : 9999;
+        const priority: Sug['priority'] =
+          currentStock === 0 ? 'critical' : daysOfCover < 7 ? 'high' : 'medium';
+        const avgPrice = a.totalRevenue / a.totalQty || 0;
+        out.push({
+          productId: a.productId,
+          productName: a.productName,
+          brand: a.brand,
+          image: a.image,
+          size,
+          sold,
+          dailyRate,
+          currentStock,
+          daysOfCover,
+          suggestedQty,
+          priority,
+          revenue: sold * avgPrice,
+        });
+      });
+    });
+
+    // Sort: critical first, then by suggested qty
+    const order = { critical: 0, high: 1, medium: 2 };
+    return out.sort((x, y) => {
+      if (order[x.priority] !== order[y.priority]) return order[x.priority] - order[y.priority];
+      return y.suggestedQty - x.suggestedQty;
+    });
+  }, [aggregated, variations, rangeDays, coverDays]);
+
+  const totalSuggestedUnits = suggestions.reduce((s, x) => s + x.suggestedQty, 0);
+
+
   return (
     <div>
       <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
