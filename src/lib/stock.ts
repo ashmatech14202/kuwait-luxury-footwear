@@ -33,11 +33,14 @@ async function adjustStockForItems(items: StockLineItem[], sign: 1 | -1): Promis
 
   for (const item of items) {
     const delta = sign * item.quantity;
-    const variation = (variations || []).find(v =>
+    const itemColor = (item.color || '').trim().toLowerCase();
+    const sameSizeVariations = (variations || []).filter(v =>
       v.product_id === item.productId &&
-      String(v.size).trim() === String(item.size).trim() &&
-      (v.color || '').trim().toLowerCase() === (item.color || '').trim().toLowerCase()
+      String(v.size).trim() === String(item.size).trim()
     );
+    const variation = sameSizeVariations.find(v =>
+      (v.color || '').trim().toLowerCase() === itemColor
+    ) || sameSizeVariations.find(v => !(v.color || '').trim());
     if (variation) {
       await supabase.from('product_variations')
         .update({ stock: Math.max(0, (variation.stock ?? 0) + delta) })
