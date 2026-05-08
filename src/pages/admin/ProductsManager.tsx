@@ -309,6 +309,7 @@ const ProductsManager = () => {
                   </td>
                   <td className="p-4 text-right">
                     <div className="flex items-center justify-end gap-1">
+                      <Link to={`/product/${p.id}`} target="_blank" rel="noopener noreferrer" className="p-2 hover:bg-secondary rounded-md transition-colors" title="View product"><Eye className="w-4 h-4 text-muted-foreground" /></Link>
                       <button onClick={() => openEdit(p)} className="p-2 hover:bg-secondary rounded-md transition-colors"><Pencil className="w-4 h-4 text-muted-foreground" /></button>
                       <button onClick={() => handleDelete(p.id)} className="p-2 hover:bg-destructive/10 rounded-md transition-colors"><Trash2 className="w-4 h-4 text-destructive" /></button>
                     </div>
