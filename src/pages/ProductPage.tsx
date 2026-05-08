@@ -47,10 +47,22 @@ const ProductPage = () => {
     }
   }, [product?.id]);
 
+  const selectedSizeVariations = useMemo(() => {
+    if (!selectedSize) return [];
+    return variations.filter(v => v.size === String(selectedSize));
+  }, [variations, selectedSize]);
+
+  const selectedSizeHasColorStock = useMemo(() => (
+    selectedSizeVariations.some(v => v.color.trim() !== '')
+  ), [selectedSizeVariations]);
+
   const selectedVariation = useMemo(() => {
-    if (!selectedSize || !selectedColor || variations.length === 0) return null;
-    return variations.find(v => v.size === String(selectedSize) && v.color === selectedColor) || null;
-  }, [selectedSize, selectedColor, variations]);
+    if (!selectedSize || variations.length === 0) return null;
+    const exactColorMatch = selectedColor
+      ? selectedSizeVariations.find(v => v.color.trim().toLowerCase() === selectedColor.trim().toLowerCase())
+      : null;
+    return exactColorMatch || selectedSizeVariations.find(v => v.color.trim() === '') || null;
+  }, [selectedSize, selectedColor, selectedSizeVariations, variations.length]);
 
   const stockBySize = useMemo(() => {
     const map: Record<string, number> = {};
@@ -60,18 +72,16 @@ const ProductPage = () => {
 
   const stockByColorForSize = useMemo(() => {
     const map: Record<string, number> = {};
-    if (selectedSize) {
-      variations
-        .filter(v => v.size === String(selectedSize))
-        .forEach(v => { map[v.color] = (map[v.color] || 0) + (v.stock || 0); });
-    }
+    selectedSizeVariations
+      .filter(v => v.color.trim() !== '')
+      .forEach(v => { map[v.color] = (map[v.color] || 0) + (v.stock || 0); });
     return map;
-  }, [variations, selectedSize]);
+  }, [selectedSizeVariations]);
 
   const displayPrice = selectedVariation?.price ? Number(selectedVariation.price) : product?.price || 0;
   // If variations exist but no matching one for the selection, treat as out of stock
   const variationStock = variations.length > 0
-    ? (selectedSize && selectedColor ? (selectedVariation?.stock ?? 0) : null)
+    ? (selectedSize && (!selectedSizeHasColorStock || selectedColor) ? (selectedVariation?.stock ?? 0) : null)
     : null;
 
   useEffect(() => {
