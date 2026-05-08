@@ -96,20 +96,8 @@ const AddOrderDialog = () => {
         payment_method: 'cod',
       });
 
-      // Decrement stock
-      try {
-        const stockItems = items
-          .map(it => {
-            const prod = products.find(p => p.name === it.productName);
-            return prod ? { productId: prod.id, size: it.size, color: it.color, quantity: it.quantity } : null;
-          })
-          .filter(Boolean) as { productId: string; size: number; color: string; quantity: number }[];
-        await decrementStockForItems(stockItems);
-        queryClient.invalidateQueries({ queryKey: ['products'] });
-        queryClient.invalidateQueries({ queryKey: ['product-variations'] });
-      } catch (e) {
-        console.error('Stock decrement failed', e);
-      }
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['product-variations'] });
 
       toast.success(`Order ${orderNumber} created successfully`);
       resetForm();
