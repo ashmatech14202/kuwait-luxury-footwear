@@ -84,6 +84,13 @@ const ProductsManager = () => {
     }
   }, [searchParams, products, autoOpened, setSearchParams]);
 
+  const productIds = products.map(p => p.id);
+  const { data: allVariations = [] } = useAllVariationsForProducts(productIds);
+  const stockByProduct = allVariations.reduce<Record<string, number>>((acc, v) => {
+    acc[v.product_id] = (acc[v.product_id] || 0) + (v.stock || 0);
+    return acc;
+  }, {});
+
   const filtered = products.filter(p =>
     p.name.toLowerCase().includes(search.toLowerCase()) ||
     p.brand.toLowerCase().includes(search.toLowerCase()) ||
