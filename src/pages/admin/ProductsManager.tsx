@@ -99,11 +99,18 @@ const ProductsManager = () => {
     return acc;
   }, {});
 
-  const filtered = products.filter(p =>
-    p.name.toLowerCase().includes(search.toLowerCase()) ||
-    p.brand.toLowerCase().includes(search.toLowerCase()) ||
-    (p.sku && (p.sku as string).toLowerCase().includes(search.toLowerCase()))
-  );
+  const brandList = Array.from(new Set(products.map(p => p.brand).filter(Boolean))).sort();
+
+  const filtered = products.filter(p => {
+    const q = search.toLowerCase();
+    const matchesSearch =
+      p.name.toLowerCase().includes(q) ||
+      p.brand.toLowerCase().includes(q) ||
+      (p.sku && (p.sku as string).toLowerCase().includes(q));
+    const matchesCategory = filterCategory === 'all' || p.category === filterCategory;
+    const matchesBrand = filterBrand === 'all' || p.brand === filterBrand;
+    return matchesSearch && matchesCategory && matchesBrand;
+  });
 
   const openAdd = () => {
     setEditing(null);
