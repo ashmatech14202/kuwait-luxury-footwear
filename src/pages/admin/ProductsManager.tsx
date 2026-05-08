@@ -39,6 +39,8 @@ const ProductsManager = () => {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<DbProduct | null>(null);
   const [search, setSearch] = useState('');
+  const [filterCategory, setFilterCategory] = useState('all');
+  const [filterBrand, setFilterBrand] = useState('all');
   const [form, setForm] = useState({ ...emptyForm });
   const [variations, setVariations] = useState<VariationRow[]>([]);
   const [extraCategoryIds, setExtraCategoryIds] = useState<string[]>([]);
@@ -97,11 +99,18 @@ const ProductsManager = () => {
     return acc;
   }, {});
 
-  const filtered = products.filter(p =>
-    p.name.toLowerCase().includes(search.toLowerCase()) ||
-    p.brand.toLowerCase().includes(search.toLowerCase()) ||
-    (p.sku && (p.sku as string).toLowerCase().includes(search.toLowerCase()))
-  );
+  const brandList = Array.from(new Set(products.map(p => p.brand).filter(Boolean))).sort();
+
+  const filtered = products.filter(p => {
+    const q = search.toLowerCase();
+    const matchesSearch =
+      p.name.toLowerCase().includes(q) ||
+      p.brand.toLowerCase().includes(q) ||
+      (p.sku && (p.sku as string).toLowerCase().includes(q));
+    const matchesCategory = filterCategory === 'all' || p.category === filterCategory;
+    const matchesBrand = filterBrand === 'all' || p.brand === filterBrand;
+    return matchesSearch && matchesCategory && matchesBrand;
+  });
 
   const openAdd = () => {
     setEditing(null);
@@ -274,10 +283,26 @@ const ProductsManager = () => {
         </button>
       </div>
 
-      <div className="relative mb-6">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <input type="text" placeholder="Search by name, brand, or SKU..." value={search} onChange={e => setSearch(e.target.value)}
-          className="w-full pl-11 pr-4 py-3 border border-border bg-card rounded-md font-body text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors" />
+      <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_auto] gap-3 mb-6">
+        <div className="relative">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <input type="text" placeholder="Search by name, brand, or SKU..." value={search} onChange={e => setSearch(e.target.value)}
+            className="w-full pl-11 pr-4 py-3 border border-border bg-card rounded-md font-body text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors" />
+        </div>
+        <select value={filterCategory} onChange={e => setFilterCategory(e.target.value)}
+          className="px-4 py-3 border border-border bg-card rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary transition-colors min-w-[160px]">
+          <option value="all">All Categories</option>
+          {categoryList.map(c => (
+            <option key={c.id} value={c.slug}>{c.name}</option>
+          ))}
+        </select>
+        <select value={filterBrand} onChange={e => setFilterBrand(e.target.value)}
+          className="px-4 py-3 border border-border bg-card rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary transition-colors min-w-[140px]">
+          <option value="all">All Brands</option>
+          {brandList.map(b => (
+            <option key={b} value={b}>{b}</option>
+          ))}
+        </select>
       </div>
 
       {isLoading ? (
