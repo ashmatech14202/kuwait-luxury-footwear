@@ -3,6 +3,7 @@ import { Heart } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { Product } from '@/data/products';
 import { useLanguage } from '@/context/LanguageContext';
+import { useProductVariations } from '@/hooks/useProductVariations';
 import { motion } from 'framer-motion';
 
 interface ProductCardProps {
@@ -12,7 +13,11 @@ interface ProductCardProps {
 const ProductCard = ({ product }: ProductCardProps) => {
   const { toggleWishlist, isInWishlist } = useCart();
   const { t } = useLanguage();
+  const { data: variations = [] } = useProductVariations(product.id);
   const wishlisted = isInWishlist(product.id);
+  const totalStock = variations.reduce((sum, v) => sum + (v.stock || 0), 0);
+  const outOfStock = variations.length > 0 && totalStock <= 0;
+  const inStock = variations.length > 0 && totalStock > 0;
 
   return (
     <motion.div
