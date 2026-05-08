@@ -15,6 +15,7 @@ const navItems = [
   { path: '/admin/banners', label: 'Banners', icon: Image },
   { path: '/admin/reviews', label: 'Reviews', icon: MessageSquare },
   { path: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
+  { path: '/admin/best-sellers', label: 'Best Sellers', icon: TrendingUp },
   { path: '/admin/visitor-analytics', label: 'Visitor Tracker', icon: Activity },
   { path: '/admin/customers', label: 'Customers', icon: Users },
   { path: '/admin/marketing', label: 'Marketing', icon: Megaphone },
