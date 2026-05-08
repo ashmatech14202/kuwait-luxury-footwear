@@ -414,8 +414,8 @@ const ProductsManager = () => {
                     <p className="font-body text-xs text-muted-foreground mt-1">Set original price here if on sale</p>
                   </div>
                   <div>
-                    <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">Stock Quantity</label>
-                    <Input type="number" value={form.stock} onChange={e => setForm({ ...form, stock: +e.target.value })} />
+                    <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">Stock</label>
+                    <p className="font-body text-sm text-muted-foreground py-2">Managed per size in the Variations section below.</p>
                   </div>
                 </div>
               </div>
