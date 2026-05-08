@@ -233,7 +233,7 @@ const ProductPage = () => {
                 <h3 className="font-heading font-bold uppercase tracking-wider text-sm mb-3 text-foreground">{t('product.color')}</h3>
                 <div className="flex flex-wrap gap-2">
                   {product.colors.map(color => {
-                    const colorOut = variations.length > 0 && selectedSize !== null && (stockByColorForSize[color] ?? 0) <= 0;
+                    const colorOut = variations.length > 0 && selectedSizeHasColorStock && selectedSize !== null && (stockByColorForSize[color] ?? 0) <= 0;
                     return (
                       <button key={color} onClick={() => !colorOut && setSelectedColor(color)}
                         disabled={colorOut}
