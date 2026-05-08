@@ -308,7 +308,7 @@ const ProductsManager = () => {
                     {p.original_price && <p className="font-body text-xs text-muted-foreground line-through">{Number(p.original_price)} KWD</p>}
                   </td>
                   <td className="p-4 font-body text-sm capitalize text-foreground hidden md:table-cell">{p.category}</td>
-                  <td className="p-4 font-body text-sm text-foreground">{p.stock}</td>
+                  <td className="p-4 font-body text-sm text-foreground">{stockByProduct[p.id] ?? 0}</td>
                   <td className="p-4">
                     <span className={`px-2 py-1 text-xs font-body font-bold rounded-full uppercase ${p.is_active ? 'bg-green-500/10 text-green-600' : 'bg-red-500/10 text-red-600'}`}>
                       {p.is_active ? 'Active' : 'Inactive'}
