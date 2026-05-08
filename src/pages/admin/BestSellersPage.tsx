@@ -37,7 +37,10 @@ const RANGE_OPTIONS = [
 const BestSellersPage = () => {
   const [rangeDays, setRangeDays] = useState('30');
   const [search, setSearch] = useState('');
+  const [coverDays, setCoverDays] = useState('30');
   const { data: products = [] } = useProducts();
+  const productIds = useMemo(() => products.map(p => p.id), [products]);
+  const { data: variations = [] } = useAllVariationsForProducts(productIds);
 
   const { data: orders = [], isLoading } = useQuery({
     queryKey: ['best-sellers-orders', rangeDays],
