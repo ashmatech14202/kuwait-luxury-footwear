@@ -52,8 +52,27 @@ const ProductPage = () => {
     return variations.find(v => v.size === String(selectedSize) && v.color === selectedColor) || null;
   }, [selectedSize, selectedColor, variations]);
 
+  const stockBySize = useMemo(() => {
+    const map: Record<string, number> = {};
+    variations.forEach(v => { map[v.size] = (map[v.size] || 0) + (v.stock || 0); });
+    return map;
+  }, [variations]);
+
+  const stockByColorForSize = useMemo(() => {
+    const map: Record<string, number> = {};
+    if (selectedSize) {
+      variations
+        .filter(v => v.size === String(selectedSize))
+        .forEach(v => { map[v.color] = (map[v.color] || 0) + (v.stock || 0); });
+    }
+    return map;
+  }, [variations, selectedSize]);
+
   const displayPrice = selectedVariation?.price ? Number(selectedVariation.price) : product?.price || 0;
-  const variationStock = selectedVariation ? selectedVariation.stock : null;
+  // If variations exist but no matching one for the selection, treat as out of stock
+  const variationStock = variations.length > 0
+    ? (selectedSize && selectedColor ? (selectedVariation?.stock ?? 0) : null)
+    : null;
 
   useEffect(() => {
     if (product) {
