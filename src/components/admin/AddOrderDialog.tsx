@@ -6,6 +6,8 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Plus, Trash2, PackagePlus } from 'lucide-react';
 import { useAddOrder, useProducts } from '@/hooks/useDatabase';
+import { decrementStockForItems } from '@/lib/stock';
+import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
 interface OrderItem {
@@ -20,6 +22,7 @@ const AddOrderDialog = () => {
   const [open, setOpen] = useState(false);
   const addOrder = useAddOrder();
   const { data: products = [] } = useProducts();
+  const queryClient = useQueryClient();
 
   const [customerName, setCustomerName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
@@ -91,6 +94,22 @@ const AddOrderDialog = () => {
         status: 'pending',
         payment_method: 'cod',
       });
+
+      // Decrement stock
+      try {
+        const stockItems = items
+          .map(it => {
+            const prod = products.find(p => p.name === it.productName);
+            return prod ? { productId: prod.id, size: it.size, color: it.color, quantity: it.quantity } : null;
+          })
+          .filter(Boolean) as { productId: string; size: number; color: string; quantity: number }[];
+        await decrementStockForItems(stockItems);
+        queryClient.invalidateQueries({ queryKey: ['products'] });
+        queryClient.invalidateQueries({ queryKey: ['product-variations'] });
+      } catch (e) {
+        console.error('Stock decrement failed', e);
+      }
+
       toast.success(`Order ${orderNumber} created successfully`);
       resetForm();
       setOpen(false);

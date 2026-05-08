@@ -4,6 +4,8 @@ import { ArrowLeft, CheckCircle, ShieldCheck, ArrowRight } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { useAddOrder } from '@/hooks/useDatabase';
 import { supabase } from '@/integrations/supabase/client';
+import { decrementStockForItems } from '@/lib/stock';
+import { useQueryClient } from '@tanstack/react-query';
 import { useCheckoutLeadAutoSave } from '@/hooks/useCheckoutLeads';
 import { useFacebookTracking } from '@/hooks/useFacebookTracking';
 import { useShippingMethods } from '@/hooks/useShippingMethods';
@@ -25,6 +27,7 @@ const CheckoutPage = () => {
   const { save: saveCheckoutLead, markCompleted: markLeadCompleted } = useCheckoutLeadAutoSave();
   const { data: shippingMethods = [] } = useShippingMethods(true);
   const { t } = useLanguage();
+  const queryClient = useQueryClient();
 
   const [step, setStep] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -144,30 +147,11 @@ const CheckoutPage = () => {
 
       // Decrement stock for each item
       try {
-        const productIds = Array.from(new Set(items.map(i => i.product.id)));
-        const { data: variations } = await supabase
-          .from('product_variations').select('id,product_id,size,color,stock').in('product_id', productIds);
-        const { data: prods } = await supabase
-          .from('products').select('id,stock').in('id', productIds);
-        for (const item of items) {
-          const variation = (variations || []).find(v =>
-            v.product_id === item.product.id &&
-            String(v.size) === String(item.size) &&
-            (v.color || '') === (item.color || '')
-          );
-          if (variation) {
-            await supabase.from('product_variations')
-              .update({ stock: Math.max(0, variation.stock - item.quantity) })
-              .eq('id', variation.id);
-          } else {
-            const prod = (prods || []).find(p => p.id === item.product.id);
-            if (prod) {
-              await supabase.from('products')
-                .update({ stock: Math.max(0, (prod.stock ?? 0) - item.quantity) })
-                .eq('id', item.product.id);
-            }
-          }
-        }
+        await decrementStockForItems(items.map(i => ({
+          productId: i.product.id, size: i.size, color: i.color, quantity: i.quantity,
+        })));
+        queryClient.invalidateQueries({ queryKey: ['products'] });
+        queryClient.invalidateQueries({ queryKey: ['product-variations'] });
       } catch (e) {
         console.error('Stock decrement failed', e);
       }
