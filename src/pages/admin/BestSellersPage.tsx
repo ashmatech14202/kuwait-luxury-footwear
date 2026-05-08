@@ -436,8 +436,14 @@ const BestSellersPage = () => {
             </thead>
             <tbody>
               {aggregated.map((a, idx) => {
+                const variationStock = a.productId
+                  ? variations.filter(v => v.product_id === a.productId).reduce((s, v) => s + (v.stock || 0), 0)
+                  : 0;
+                const hasVariations = a.productId
+                  ? variations.some(v => v.product_id === a.productId)
+                  : false;
                 const stockTotal = a.productId
-                  ? (productById.get(a.productId)?.stock ?? 0)
+                  ? (hasVariations ? variationStock : (productById.get(a.productId)?.stock ?? 0))
                   : null;
                 const sortedSizes = Object.entries(a.sizes).sort((x, y) => y[1] - x[1]);
                 const sortedColors = Object.entries(a.colors).sort((x, y) => y[1] - x[1]);
