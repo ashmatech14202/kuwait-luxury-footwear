@@ -2,6 +2,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useState, useMemo, useEffect } from 'react';
 import { Star, Heart, Minus, Plus, Truck, RefreshCw, Shield, Zap, MessageCircle } from 'lucide-react';
 import { useActiveProducts } from '@/hooks/useDatabase';
+import type { Product } from '@/data/products';
 import { useProductVariations } from '@/hooks/useProductVariations';
 import { useCart } from '@/context/CartContext';
 import { useFacebookTracking } from '@/hooks/useFacebookTracking';
@@ -31,7 +32,7 @@ const ProductPage = () => {
   const allProducts = useMemo(() => dbProducts.map(p => ({
     id: p.id, name: p.name, brand: p.brand, price: Number(p.price),
     originalPrice: p.original_price ? Number(p.original_price) : undefined,
-    category: p.category as any, image: p.image,
+    category: p.category as Product['category'], image: p.image,
     images: p.images || [p.image], sizes: p.sizes || [], colors: p.colors || [],
     description: p.description || '', rating: Number(p.rating) || 4.5,
     reviews: p.reviews || 0, isTrending: p.is_trending || false, isNew: p.is_new || false,
@@ -47,10 +48,22 @@ const ProductPage = () => {
     }
   }, [product?.id]);
 
+  const selectedSizeVariations = useMemo(() => {
+    if (!selectedSize) return [];
+    return variations.filter(v => v.size === String(selectedSize));
+  }, [variations, selectedSize]);
+
+  const selectedSizeHasColorStock = useMemo(() => (
+    selectedSizeVariations.some(v => v.color.trim() !== '')
+  ), [selectedSizeVariations]);
+
   const selectedVariation = useMemo(() => {
-    if (!selectedSize || !selectedColor || variations.length === 0) return null;
-    return variations.find(v => v.size === String(selectedSize) && v.color === selectedColor) || null;
-  }, [selectedSize, selectedColor, variations]);
+    if (!selectedSize || variations.length === 0) return null;
+    const exactColorMatch = selectedColor
+      ? selectedSizeVariations.find(v => v.color.trim().toLowerCase() === selectedColor.trim().toLowerCase())
+      : null;
+    return exactColorMatch || selectedSizeVariations.find(v => v.color.trim() === '') || null;
+  }, [selectedSize, selectedColor, selectedSizeVariations, variations.length]);
 
   const stockBySize = useMemo(() => {
     const map: Record<string, number> = {};
@@ -60,18 +73,16 @@ const ProductPage = () => {
 
   const stockByColorForSize = useMemo(() => {
     const map: Record<string, number> = {};
-    if (selectedSize) {
-      variations
-        .filter(v => v.size === String(selectedSize))
-        .forEach(v => { map[v.color] = (map[v.color] || 0) + (v.stock || 0); });
-    }
+    selectedSizeVariations
+      .filter(v => v.color.trim() !== '')
+      .forEach(v => { map[v.color] = (map[v.color] || 0) + (v.stock || 0); });
     return map;
-  }, [variations, selectedSize]);
+  }, [selectedSizeVariations]);
 
   const displayPrice = selectedVariation?.price ? Number(selectedVariation.price) : product?.price || 0;
   // If variations exist but no matching one for the selection, treat as out of stock
   const variationStock = variations.length > 0
-    ? (selectedSize && selectedColor ? (selectedVariation?.stock ?? 0) : null)
+    ? (selectedSize && (!selectedSizeHasColorStock || selectedColor) ? (selectedVariation?.stock ?? 0) : null)
     : null;
 
   useEffect(() => {
@@ -223,7 +234,7 @@ const ProductPage = () => {
                 <h3 className="font-heading font-bold uppercase tracking-wider text-sm mb-3 text-foreground">{t('product.color')}</h3>
                 <div className="flex flex-wrap gap-2">
                   {product.colors.map(color => {
-                    const colorOut = variations.length > 0 && selectedSize !== null && (stockByColorForSize[color] ?? 0) <= 0;
+                    const colorOut = variations.length > 0 && selectedSizeHasColorStock && selectedSize !== null && (stockByColorForSize[color] ?? 0) <= 0;
                     return (
                       <button key={color} onClick={() => !colorOut && setSelectedColor(color)}
                         disabled={colorOut}
