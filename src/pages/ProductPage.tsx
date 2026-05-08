@@ -205,24 +205,34 @@ const ProductPage = () => {
               <div className="mb-6">
                 <h3 className="font-heading font-bold uppercase tracking-wider text-sm mb-3 text-foreground">{t('product.select_size')}</h3>
                 <div className="flex flex-wrap gap-2">
-                  {product.sizes.map(size => (
-                    <button key={size} onClick={() => setSelectedSize(size)}
-                      className={`w-12 h-12 border font-body text-sm font-semibold rounded-sm transition-all ${selectedSize === size ? 'border-neon bg-neon text-accent-foreground glow-neon' : 'border-border text-foreground hover:border-neon/50'}`}>
-                      {size}
-                    </button>
-                  ))}
+                  {product.sizes.map(size => {
+                    const sizeOut = variations.length > 0 && (stockBySize[String(size)] ?? 0) <= 0;
+                    return (
+                      <button key={size} onClick={() => !sizeOut && setSelectedSize(size)}
+                        disabled={sizeOut}
+                        title={sizeOut ? 'Out of stock' : ''}
+                        className={`relative w-12 h-12 border font-body text-sm font-semibold rounded-sm transition-all ${selectedSize === size ? 'border-neon bg-neon text-accent-foreground glow-neon' : 'border-border text-foreground hover:border-neon/50'} ${sizeOut ? 'opacity-40 cursor-not-allowed line-through' : ''}`}>
+                        {size}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
               <div className="mb-8">
                 <h3 className="font-heading font-bold uppercase tracking-wider text-sm mb-3 text-foreground">{t('product.color')}</h3>
                 <div className="flex flex-wrap gap-2">
-                  {product.colors.map(color => (
-                    <button key={color} onClick={() => setSelectedColor(color)}
-                      className={`px-4 py-2 border font-body text-sm font-medium rounded-sm transition-all ${selectedColor === color ? 'border-neon bg-neon text-accent-foreground' : 'border-border text-foreground hover:border-neon/50'}`}>
-                      {color}
-                    </button>
-                  ))}
+                  {product.colors.map(color => {
+                    const colorOut = variations.length > 0 && selectedSize !== null && (stockByColorForSize[color] ?? 0) <= 0;
+                    return (
+                      <button key={color} onClick={() => !colorOut && setSelectedColor(color)}
+                        disabled={colorOut}
+                        title={colorOut ? 'Out of stock for selected size' : ''}
+                        className={`px-4 py-2 border font-body text-sm font-medium rounded-sm transition-all ${selectedColor === color ? 'border-neon bg-neon text-accent-foreground' : 'border-border text-foreground hover:border-neon/50'} ${colorOut ? 'opacity-40 cursor-not-allowed line-through' : ''}`}>
+                        {color}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
