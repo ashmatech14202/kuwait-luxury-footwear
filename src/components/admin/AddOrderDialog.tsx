@@ -6,6 +6,8 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Plus, Trash2, PackagePlus } from 'lucide-react';
 import { useAddOrder, useProducts } from '@/hooks/useDatabase';
+import { decrementStockForItems } from '@/lib/stock';
+import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
 interface OrderItem {
