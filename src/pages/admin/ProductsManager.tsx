@@ -5,7 +5,8 @@ import { useSaveVariations, useProductVariations } from '@/hooks/useProductVaria
 import { useActiveCategories } from '@/hooks/useCategories';
 import { useProductCategoryIds, useSyncProductCategories } from '@/hooks/useProductCategories';
 import { uploadProductImage, deleteProductImage } from '@/lib/image-upload';
-import { Plus, Pencil, Trash2, X, Search, Upload, ImageIcon, Loader2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, X, Search, Upload, ImageIcon, Loader2, Eye } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
