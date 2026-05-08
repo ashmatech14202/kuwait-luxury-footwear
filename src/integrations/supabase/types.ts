@@ -751,6 +751,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      apply_order_stock_delta: {
+        Args: { _items: Json; _sign: number }
+        Returns: undefined
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -758,6 +762,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      resolve_order_item_product_id: { Args: { _item: Json }; Returns: string }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user"
