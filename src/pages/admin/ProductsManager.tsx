@@ -39,6 +39,8 @@ const ProductsManager = () => {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<DbProduct | null>(null);
   const [search, setSearch] = useState('');
+  const [filterCategory, setFilterCategory] = useState('all');
+  const [filterBrand, setFilterBrand] = useState('all');
   const [form, setForm] = useState({ ...emptyForm });
   const [variations, setVariations] = useState<VariationRow[]>([]);
   const [extraCategoryIds, setExtraCategoryIds] = useState<string[]>([]);
