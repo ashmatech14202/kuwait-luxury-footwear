@@ -90,6 +90,12 @@ const ProductsManager = () => {
     acc[v.product_id] = (acc[v.product_id] || 0) + (v.stock || 0);
     return acc;
   }, {});
+  const sizeStockByProduct = allVariations.reduce<Record<string, Record<string, number>>>((acc, v) => {
+    if (!acc[v.product_id]) acc[v.product_id] = {};
+    const key = String(v.size);
+    acc[v.product_id][key] = (acc[v.product_id][key] || 0) + (v.stock || 0);
+    return acc;
+  }, {});
 
   const filtered = products.filter(p =>
     p.name.toLowerCase().includes(search.toLowerCase()) ||
