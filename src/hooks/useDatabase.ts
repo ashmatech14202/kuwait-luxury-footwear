@@ -102,20 +102,8 @@ export const useUpdateOrderStatus = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
-      // Fetch current order to detect cancellation transitions
-      const { data: existing } = await supabase
-        .from('orders').select('status,items').eq('id', id).single();
-
       const { error } = await supabase.from('orders').update({ status }).eq('id', id);
       if (error) throw error;
-
-      // If newly cancelled, restore stock
-      if (existing && existing.status !== 'cancelled' && status === 'cancelled') {
-        const { restoreStockForItems, orderItemsToStockItems } = await import('@/lib/stock');
-        try {
-          await restoreStockForItems(orderItemsToStockItems(existing.items));
-        } catch (e) { console.error('Stock restore failed', e); }
-      }
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['orders'] });
@@ -129,19 +117,8 @@ export const useDeleteOrder = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      // Fetch order so we can restore stock (only if not already cancelled)
-      const { data: existing } = await supabase
-        .from('orders').select('status,items').eq('id', id).single();
-
       const { error } = await supabase.from('orders').delete().eq('id', id);
       if (error) throw error;
-
-      if (existing && existing.status !== 'cancelled') {
-        const { restoreStockForItems, orderItemsToStockItems } = await import('@/lib/stock');
-        try {
-          await restoreStockForItems(orderItemsToStockItems(existing.items));
-        } catch (e) { console.error('Stock restore failed', e); }
-      }
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['orders'] });
