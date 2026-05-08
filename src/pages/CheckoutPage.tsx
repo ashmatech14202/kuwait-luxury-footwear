@@ -4,7 +4,6 @@ import { ArrowLeft, CheckCircle, ShieldCheck, ArrowRight } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { useAddOrder } from '@/hooks/useDatabase';
 import { supabase } from '@/integrations/supabase/client';
-import { decrementStockForItems } from '@/lib/stock';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCheckoutLeadAutoSave } from '@/hooks/useCheckoutLeads';
 import { useFacebookTracking } from '@/hooks/useFacebookTracking';
@@ -145,16 +144,8 @@ const CheckoutPage = () => {
         notes: `${form.notes}${selectedShipping ? `\nShipping: ${selectedShipping.name} (${shippingCharge === 0 ? 'Free' : shippingCharge + ' KWD'})` : ''}`,
       });
 
-      // Decrement stock for each item
-      try {
-        await decrementStockForItems(items.map(i => ({
-          productId: i.product.id, size: i.size, color: i.color, quantity: i.quantity,
-        })));
-        queryClient.invalidateQueries({ queryKey: ['products'] });
-        queryClient.invalidateQueries({ queryKey: ['product-variations'] });
-      } catch (e) {
-        console.error('Stock decrement failed', e);
-      }
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['product-variations'] });
 
       await markLeadCompleted();
       setOrderId(orderNumber);
