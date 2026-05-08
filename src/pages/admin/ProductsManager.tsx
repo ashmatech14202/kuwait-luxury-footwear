@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useProducts, useAddProduct, useUpdateProduct, useDeleteProduct, type DbProduct } from '@/hooks/useDatabase';
-import { useSaveVariations, useProductVariations } from '@/hooks/useProductVariations';
+import { useSaveVariations, useProductVariations, useAllVariationsForProducts } from '@/hooks/useProductVariations';
 import { useActiveCategories } from '@/hooks/useCategories';
 import { useProductCategoryIds, useSyncProductCategories } from '@/hooks/useProductCategories';
 import { uploadProductImage, deleteProductImage } from '@/lib/image-upload';
@@ -83,6 +83,13 @@ const ProductsManager = () => {
       setSearchParams({}, { replace: true });
     }
   }, [searchParams, products, autoOpened, setSearchParams]);
+
+  const productIds = products.map(p => p.id);
+  const { data: allVariations = [] } = useAllVariationsForProducts(productIds);
+  const stockByProduct = allVariations.reduce<Record<string, number>>((acc, v) => {
+    acc[v.product_id] = (acc[v.product_id] || 0) + (v.stock || 0);
+    return acc;
+  }, {});
 
   const filtered = products.filter(p =>
     p.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -301,7 +308,7 @@ const ProductsManager = () => {
                     {p.original_price && <p className="font-body text-xs text-muted-foreground line-through">{Number(p.original_price)} KWD</p>}
                   </td>
                   <td className="p-4 font-body text-sm capitalize text-foreground hidden md:table-cell">{p.category}</td>
-                  <td className="p-4 font-body text-sm text-foreground">{p.stock}</td>
+                  <td className="p-4 font-body text-sm text-foreground">{stockByProduct[p.id] ?? 0}</td>
                   <td className="p-4">
                     <span className={`px-2 py-1 text-xs font-body font-bold rounded-full uppercase ${p.is_active ? 'bg-green-500/10 text-green-600' : 'bg-red-500/10 text-red-600'}`}>
                       {p.is_active ? 'Active' : 'Inactive'}
@@ -407,8 +414,8 @@ const ProductsManager = () => {
                     <p className="font-body text-xs text-muted-foreground mt-1">Set original price here if on sale</p>
                   </div>
                   <div>
-                    <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">Stock Quantity</label>
-                    <Input type="number" value={form.stock} onChange={e => setForm({ ...form, stock: +e.target.value })} />
+                    <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">Stock</label>
+                    <p className="font-body text-sm text-muted-foreground py-2">Managed per size in the Variations section below.</p>
                   </div>
                 </div>
               </div>
