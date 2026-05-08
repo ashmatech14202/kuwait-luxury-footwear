@@ -12,6 +12,17 @@ export interface StockLineItem {
  * Prefers product_variations matching size+color; falls back to products.stock.
  */
 export async function decrementStockForItems(items: StockLineItem[]): Promise<void> {
+  await adjustStockForItems(items, -1);
+}
+
+/**
+ * Restore stock for a list of items (used on order cancel/delete).
+ */
+export async function restoreStockForItems(items: StockLineItem[]): Promise<void> {
+  await adjustStockForItems(items, 1);
+}
+
+async function adjustStockForItems(items: StockLineItem[], sign: 1 | -1): Promise<void> {
   if (items.length === 0) return;
   const productIds = Array.from(new Set(items.map(i => i.productId)));
 
@@ -21,6 +32,7 @@ export async function decrementStockForItems(items: StockLineItem[]): Promise<vo
   ]);
 
   for (const item of items) {
+    const delta = sign * item.quantity;
     const variation = (variations || []).find(v =>
       v.product_id === item.productId &&
       String(v.size).trim() === String(item.size).trim() &&
@@ -28,15 +40,28 @@ export async function decrementStockForItems(items: StockLineItem[]): Promise<vo
     );
     if (variation) {
       await supabase.from('product_variations')
-        .update({ stock: Math.max(0, (variation.stock ?? 0) - item.quantity) })
+        .update({ stock: Math.max(0, (variation.stock ?? 0) + delta) })
         .eq('id', variation.id);
     } else {
       const prod = (prods || []).find(p => p.id === item.productId);
       if (prod) {
         await supabase.from('products')
-          .update({ stock: Math.max(0, (prod.stock ?? 0) - item.quantity) })
+          .update({ stock: Math.max(0, (prod.stock ?? 0) + delta) })
           .eq('id', item.productId);
       }
     }
   }
+}
+
+/** Map order.items JSON to StockLineItem[] */
+export function orderItemsToStockItems(rawItems: any): StockLineItem[] {
+  if (!Array.isArray(rawItems)) return [];
+  return rawItems
+    .map((it: any) => ({
+      productId: it.productId || it.product_id || '',
+      size: it.size ?? '',
+      color: it.color ?? '',
+      quantity: Number(it.quantity) || 0,
+    }))
+    .filter(i => i.productId && i.quantity > 0);
 }
