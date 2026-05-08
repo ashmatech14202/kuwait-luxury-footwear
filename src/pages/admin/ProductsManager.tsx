@@ -314,7 +314,28 @@ const ProductsManager = () => {
                     {p.original_price && <p className="font-body text-xs text-muted-foreground line-through">{Number(p.original_price)} KWD</p>}
                   </td>
                   <td className="p-4 font-body text-sm capitalize text-foreground hidden md:table-cell">{p.category}</td>
-                  <td className="p-4 font-body text-sm text-foreground">{stockByProduct[p.id] ?? 0}</td>
+                  <td className="p-4 font-body text-sm text-foreground min-w-[180px]">
+                    <div className="flex flex-col gap-1">
+                      <span className="text-xs text-muted-foreground">Total: <span className={`font-bold ${(stockByProduct[p.id] ?? 0) === 0 ? 'text-destructive' : 'text-foreground'}`}>{stockByProduct[p.id] ?? 0}</span></span>
+                      {sizeStockByProduct[p.id] && Object.keys(sizeStockByProduct[p.id]).length > 0 ? (
+                        <div className="flex flex-wrap gap-1">
+                          {Object.entries(sizeStockByProduct[p.id])
+                            .sort(([a], [b]) => Number(a) - Number(b))
+                            .map(([size, qty]) => (
+                              <span
+                                key={size}
+                                className={`px-1.5 py-0.5 rounded text-[10px] font-body font-semibold border ${qty === 0 ? 'border-destructive/30 bg-destructive/10 text-destructive' : 'border-border bg-secondary text-foreground'}`}
+                                title={`Size ${size}: ${qty} in stock`}
+                              >
+                                {size}:{qty}
+                              </span>
+                            ))}
+                        </div>
+                      ) : (
+                        <span className="text-[10px] text-muted-foreground italic">No sizes</span>
+                      )}
+                    </div>
+                  </td>
                   <td className="p-4">
                     <span className={`px-2 py-1 text-xs font-body font-bold rounded-full uppercase ${p.is_active ? 'bg-green-500/10 text-green-600' : 'bg-red-500/10 text-red-600'}`}>
                       {p.is_active ? 'Active' : 'Inactive'}
