@@ -272,6 +272,137 @@ const BestSellersPage = () => {
         )}
       </div>
 
+      {/* Restock Suggestions */}
+      <div className="bg-card border-2 border-primary/30 rounded-lg p-5 mb-6">
+        <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
+          <div>
+            <h2 className="font-heading text-lg font-bold uppercase tracking-wider text-foreground flex items-center gap-2">
+              <ShoppingBag className="w-5 h-5 text-primary" /> Smart Restock Suggestions
+            </h2>
+            <p className="font-body text-xs text-muted-foreground mt-1">
+              Based on sales velocity vs current stock — what to buy next
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="font-body text-xs uppercase tracking-wider text-muted-foreground">Cover for</label>
+            <select
+              value={coverDays}
+              onChange={e => setCoverDays(e.target.value)}
+              className="px-3 py-2 border border-border bg-card rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary"
+            >
+              <option value="14">14 days</option>
+              <option value="30">30 days</option>
+              <option value="60">60 days</option>
+              <option value="90">90 days</option>
+            </select>
+          </div>
+        </div>
+
+        {suggestions.length === 0 ? (
+          <p className="font-body text-sm text-muted-foreground py-4 text-center">
+            ✓ Stock looks good — no urgent restock needed for the selected period.
+          </p>
+        ) : (
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+              <div className="bg-destructive/10 border border-destructive/30 rounded-md p-3">
+                <p className="font-body text-xs uppercase tracking-wider text-destructive">Critical (Out of stock)</p>
+                <p className="font-heading text-2xl font-bold text-destructive mt-1">
+                  {suggestions.filter(s => s.priority === 'critical').length}
+                </p>
+              </div>
+              <div className="bg-orange-500/10 border border-orange-500/30 rounded-md p-3">
+                <p className="font-body text-xs uppercase tracking-wider text-orange-600">High priority (&lt;7d cover)</p>
+                <p className="font-heading text-2xl font-bold text-orange-600 mt-1">
+                  {suggestions.filter(s => s.priority === 'high').length}
+                </p>
+              </div>
+              <div className="bg-primary/10 border border-primary/30 rounded-md p-3">
+                <p className="font-body text-xs uppercase tracking-wider text-primary">Total units to order</p>
+                <p className="font-heading text-2xl font-bold text-primary mt-1">{totalSuggestedUnits}</p>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-border">
+                    <th className="text-left p-3 font-heading text-xs uppercase tracking-wider text-muted-foreground">Priority</th>
+                    <th className="text-left p-3 font-heading text-xs uppercase tracking-wider text-muted-foreground">Product</th>
+                    <th className="text-left p-3 font-heading text-xs uppercase tracking-wider text-muted-foreground">Size</th>
+                    <th className="text-left p-3 font-heading text-xs uppercase tracking-wider text-muted-foreground">Sold</th>
+                    <th className="text-left p-3 font-heading text-xs uppercase tracking-wider text-muted-foreground hidden md:table-cell">Stock</th>
+                    <th className="text-left p-3 font-heading text-xs uppercase tracking-wider text-muted-foreground hidden md:table-cell">Days Left</th>
+                    <th className="text-right p-3 font-heading text-xs uppercase tracking-wider text-primary">Buy Qty</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {suggestions.slice(0, 50).map((s, i) => (
+                    <tr key={`${s.productId}-${s.size}-${i}`} className="border-b border-border last:border-0 hover:bg-secondary/40 transition-colors">
+                      <td className="p-3">
+                        {s.priority === 'critical' ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-body font-bold uppercase bg-destructive/15 text-destructive border border-destructive/40">
+                            <AlertTriangle className="w-3 h-3" /> Critical
+                          </span>
+                        ) : s.priority === 'high' ? (
+                          <span className="px-2 py-0.5 rounded text-[10px] font-body font-bold uppercase bg-orange-500/15 text-orange-600 border border-orange-500/40">
+                            High
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded text-[10px] font-body font-bold uppercase bg-primary/10 text-primary border border-primary/30">
+                            Medium
+                          </span>
+                        )}
+                      </td>
+                      <td className="p-3">
+                        <div className="flex items-center gap-2">
+                          {s.image && <img src={s.image} alt={s.productName} className="w-8 h-8 object-cover rounded bg-secondary" />}
+                          <div>
+                            <p className="font-body text-sm font-semibold text-foreground">{s.productName}</p>
+                            {s.brand && <p className="font-body text-[10px] text-muted-foreground">{s.brand}</p>}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="p-3">
+                        <span className="px-2 py-1 rounded text-xs font-body font-bold border border-primary/30 bg-primary/10 text-primary">
+                          {s.size}
+                        </span>
+                      </td>
+                      <td className="p-3 font-body text-sm text-foreground">
+                        {s.sold} <span className="text-muted-foreground text-xs">({s.dailyRate.toFixed(2)}/day)</span>
+                      </td>
+                      <td className="p-3 hidden md:table-cell">
+                        <span className={`font-body text-sm font-bold ${s.currentStock === 0 ? 'text-destructive' : 'text-foreground'}`}>
+                          {s.currentStock}
+                        </span>
+                      </td>
+                      <td className="p-3 hidden md:table-cell">
+                        {s.daysOfCover === 0 || !isFinite(s.daysOfCover) ? (
+                          <span className="font-body text-sm text-destructive">0</span>
+                        ) : (
+                          <span className="font-body text-sm text-muted-foreground">
+                            {s.daysOfCover > 999 ? '∞' : Math.round(s.daysOfCover)}d
+                          </span>
+                        )}
+                      </td>
+                      <td className="p-3 text-right">
+                        <span className="font-heading text-lg font-bold text-primary">{s.suggestedQty}</span>
+                        <span className="font-body text-xs text-muted-foreground ml-1">pcs</span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {suggestions.length > 50 && (
+              <p className="text-center text-xs text-muted-foreground mt-3">
+                Showing top 50 of {suggestions.length} suggestions
+              </p>
+            )}
+          </>
+        )}
+      </div>
+
       {/* Search */}
       <div className="relative mb-4">
         <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
