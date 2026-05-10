@@ -42,11 +42,63 @@ const Dashboard = () => {
   const pendingOrders = orders.filter(o => o.status === 'pending').length;
   const deliveredOrders = orders.filter(o => o.status === 'delivered').length;
 
+  // ===== Profit calculations (based on supplier_price vs selling price) =====
+  const productMap = new Map(products.map(p => [p.id, p]));
+  const productByName = new Map(products.map(p => [p.name?.toLowerCase().trim(), p]));
+
+  type ProfitAgg = { name: string; image?: string; units: number; revenue: number; cost: number; profit: number };
+  const profitByProduct = new Map<string, ProfitAgg>();
+  let totalCost = 0;
+  let totalProfit = 0;
+  let totalSoldRevenue = 0;
+  let unitsSold = 0;
+  let unknownCostUnits = 0;
+
+  for (const order of orders) {
+    if (order.status === 'cancelled') continue;
+    const items = Array.isArray(order.items) ? (order.items as any[]) : [];
+    for (const it of items) {
+      const qty = Number(it.quantity) || 0;
+      const price = Number(it.price) || 0;
+      const lineRevenue = price * qty;
+      const prod = (it.productId && productMap.get(it.productId)) ||
+        (it.productName && productByName.get(String(it.productName).toLowerCase().trim()));
+      const supplierPrice = prod ? Number((prod as any).supplier_price) || 0 : 0;
+      const lineCost = supplierPrice * qty;
+      const lineProfit = lineRevenue - lineCost;
+
+      totalSoldRevenue += lineRevenue;
+      totalCost += lineCost;
+      totalProfit += lineProfit;
+      unitsSold += qty;
+      if (!prod || !supplierPrice) unknownCostUnits += qty;
+
+      const key = prod?.id || it.productName || 'unknown';
+      const existing = profitByProduct.get(key) || {
+        name: prod?.name || it.productName || 'Unknown',
+        image: prod?.image,
+        units: 0, revenue: 0, cost: 0, profit: 0,
+      };
+      existing.units += qty;
+      existing.revenue += lineRevenue;
+      existing.cost += lineCost;
+      existing.profit += lineProfit;
+      profitByProduct.set(key, existing);
+    }
+  }
+
+  const topProfitProducts = Array.from(profitByProduct.values())
+    .sort((a, b) => b.profit - a.profit)
+    .slice(0, 8);
+  const profitMargin = totalSoldRevenue > 0 ? (totalProfit / totalSoldRevenue) * 100 : 0;
+
   const stats = [
-    { label: 'Total Revenue', value: `${totalRevenue} KWD`, icon: DollarSign, change: `${orders.length} orders` },
-    { label: 'Total Orders', value: orders.length, icon: ShoppingCart, change: `${pendingOrders} pending` },
-    { label: 'Products', value: products.length, icon: Package, change: `${products.filter(p => p.is_active).length} active` },
-    { label: 'Delivered', value: deliveredOrders, icon: Clock, change: `${Math.round((deliveredOrders / (orders.length || 1)) * 100)}% rate` },
+    { label: 'Total Revenue', value: `${totalRevenue.toFixed(3)} KWD`, icon: DollarSign, change: `${orders.length} orders`, tone: 'primary' as const },
+    { label: 'Net Profit', value: `${totalProfit.toFixed(3)} KWD`, icon: TrendingUp, change: `${profitMargin.toFixed(1)}% margin`, tone: 'profit' as const },
+    { label: 'Total Cost', value: `${totalCost.toFixed(3)} KWD`, icon: Wallet, change: `${unitsSold} units sold`, tone: 'cost' as const },
+    { label: 'Total Orders', value: orders.length, icon: ShoppingCart, change: `${pendingOrders} pending`, tone: 'primary' as const },
+    { label: 'Products', value: products.length, icon: Package, change: `${products.filter(p => p.is_active).length} active`, tone: 'primary' as const },
+    { label: 'Delivered', value: deliveredOrders, icon: Clock, change: `${Math.round((deliveredOrders / (orders.length || 1)) * 100)}% rate`, tone: 'primary' as const },
   ];
 
   // Build revenue by status
