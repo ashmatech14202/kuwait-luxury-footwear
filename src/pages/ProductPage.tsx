@@ -23,6 +23,7 @@ const ProductPage = () => {
   const { addToCart, toggleWishlist, isInWishlist } = useCart();
   const { fbTrackViewContent, fbTrackAddToCart } = useFacebookTracking();
   const { t } = useLanguage();
+  const { data: settings } = useSettings();
   const navigate = useNavigate();
   const [selectedSize, setSelectedSize] = useState<number | null>(null);
   const [selectedColor, setSelectedColor] = useState<string>('');
