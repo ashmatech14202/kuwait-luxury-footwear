@@ -467,9 +467,22 @@ const ProductsManager = () => {
                     <p className="font-body text-xs text-muted-foreground mt-1">Set original price here if on sale</p>
                   </div>
                   <div>
-                    <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">Stock</label>
-                    <p className="font-body text-sm text-muted-foreground py-2">Managed per size in the Variations section below.</p>
+                    <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">Supplier Price (KWD) <span className="text-primary">🔒 Admin only</span></label>
+                    <Input type="number" step="0.01" value={form.supplier_price || ''} onChange={e => setForm({ ...form, supplier_price: e.target.value ? +e.target.value : 0 })} placeholder="Your cost / buy price" />
+                    {form.price > 0 && form.supplier_price > 0 && (
+                      <p className="font-body text-xs mt-1">
+                        <span className="text-muted-foreground">Profit per sale: </span>
+                        <span className={`font-bold ${form.price - form.supplier_price >= 0 ? 'text-primary' : 'text-destructive'}`}>
+                          {(form.price - form.supplier_price).toFixed(3)} KWD
+                        </span>
+                        <span className="text-muted-foreground"> ({form.price > 0 ? (((form.price - form.supplier_price) / form.price) * 100).toFixed(1) : 0}% margin)</span>
+                      </p>
+                    )}
                   </div>
+                </div>
+                <div>
+                  <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">Stock</label>
+                  <p className="font-body text-sm text-muted-foreground">Managed per size in the Variations section below.</p>
                 </div>
               </div>
 
