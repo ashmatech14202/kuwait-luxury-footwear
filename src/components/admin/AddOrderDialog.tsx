@@ -229,11 +229,46 @@ const AddOrderDialog = () => {
             </div>
           </div>
 
+          {/* Delivery Charge */}
+          <div>
+            <h3 className="font-heading text-sm font-bold uppercase tracking-wider text-muted-foreground mb-3">Delivery Charge</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <Label className="font-body text-xs">Shipping Method</Label>
+                <select
+                  value={shippingMethodId}
+                  onChange={e => {
+                    const id = e.target.value;
+                    setShippingMethodId(id);
+                    const m = shippingMethods.find(s => s.id === id);
+                    if (m) setDeliveryCharge(Number(m.charge) || 0);
+                    else setDeliveryCharge(0);
+                  }}
+                  className="w-full px-3 py-2 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary"
+                >
+                  <option value="">Custom / None</option>
+                  {shippingMethods.map(m => (
+                    <option key={m.id} value={m.id}>{m.name} - {Number(m.charge) === 0 ? 'Free' : `${Number(m.charge).toFixed(3)} KWD`}{m.area_zone ? ` (${m.area_zone})` : ''}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <Label className="font-body text-xs">Charge (KWD)</Label>
+                <Input type="number" step="0.5" min={0} value={deliveryCharge} onChange={e => setDeliveryCharge(Math.max(0, Number(e.target.value)))} />
+              </div>
+            </div>
+          </div>
+
           {/* Total & Submit */}
           <div className="flex items-center justify-between pt-4 border-t border-border">
-            <div>
-              <span className="font-heading text-lg font-bold text-foreground">Total: </span>
-              <span className="font-heading text-lg font-bold text-primary">{total} KWD</span>
+            <div className="space-y-0.5">
+              <div className="font-body text-xs text-muted-foreground">
+                Subtotal: {itemsSubtotal.toFixed(3)} KWD · Delivery: {deliveryCharge === 0 ? 'Free' : `${Number(deliveryCharge).toFixed(3)} KWD`}
+              </div>
+              <div>
+                <span className="font-heading text-lg font-bold text-foreground">Total: </span>
+                <span className="font-heading text-lg font-bold text-primary">{total.toFixed(3)} KWD</span>
+              </div>
             </div>
             <Button onClick={handleSubmit} disabled={addOrder.isPending} className="gap-2">
               {addOrder.isPending ? 'Creating...' : 'Create Order'}
