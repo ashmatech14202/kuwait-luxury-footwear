@@ -338,6 +338,14 @@ const ProductsManager = () => {
                   <td className="p-4">
                     <p className="font-body text-sm font-bold text-primary">{Number(p.price)} KWD</p>
                     {p.original_price && <p className="font-body text-xs text-muted-foreground line-through">{Number(p.original_price)} KWD</p>}
+                    {(p as any).supplier_price > 0 && (
+                      <p className="font-body text-[11px] text-muted-foreground mt-0.5">
+                        Cost: {Number((p as any).supplier_price).toFixed(2)} ·{' '}
+                        <span className={`font-bold ${Number(p.price) - Number((p as any).supplier_price) >= 0 ? 'text-emerald-600' : 'text-destructive'}`}>
+                          +{(Number(p.price) - Number((p as any).supplier_price)).toFixed(2)}
+                        </span>
+                      </p>
+                    )}
                   </td>
                   <td className="p-4 font-body text-sm capitalize text-foreground hidden md:table-cell">{p.category}</td>
                   <td className="p-4 font-body text-sm text-foreground min-w-[180px]">
