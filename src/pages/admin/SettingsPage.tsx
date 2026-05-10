@@ -129,6 +129,13 @@ const SettingsPage = () => {
           <Field label="Instagram Handle (legacy)" field="instagram_handle" />
         </Section>
 
+        <Section title="Product Page Trust Badges">
+          <Field label="100% Authentic Text" field="badge_authentic" placeholder="100% Authentic - Verified by SRK Collection" />
+          <Field label="Free Delivery Text" field="badge_free_delivery" placeholder="Free delivery across Kuwait on orders over 30 KWD" />
+          <Field label="Return Policy Text" field="badge_return_policy" placeholder="30-day easy return policy" />
+          <Field label="Cash on Delivery Text" field="badge_cod" placeholder="Cash on Delivery available" />
+        </Section>
+
         <Section title="Footer Settings">
           <TextArea label="Footer Description" field="footer_description" />
           <Field label="Copyright Text" field="footer_copyright" placeholder="© 2026 Store Name. All rights reserved." />
