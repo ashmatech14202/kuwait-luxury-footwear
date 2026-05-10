@@ -402,6 +402,7 @@ export type Database = {
           sizes: number[] | null
           sku: string | null
           stock: number | null
+          supplier_price: number | null
           updated_at: string
         }
         Insert: {
@@ -424,6 +425,7 @@ export type Database = {
           sizes?: number[] | null
           sku?: string | null
           stock?: number | null
+          supplier_price?: number | null
           updated_at?: string
         }
         Update: {
@@ -446,6 +448,7 @@ export type Database = {
           sizes?: number[] | null
           sku?: string | null
           stock?: number | null
+          supplier_price?: number | null
           updated_at?: string
         }
         Relationships: []
