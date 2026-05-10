@@ -2,17 +2,62 @@ import { useSettings, useUpdateSettings } from '@/hooks/useDatabase';
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 
+type FormState = Record<string, any>;
+
+const Field = ({
+  label, field, type = 'text', placeholder = '', form, setForm,
+}: {
+  label: string; field: string; type?: string; placeholder?: string;
+  form: FormState; setForm: React.Dispatch<React.SetStateAction<FormState>>;
+}) => (
+  <div>
+    <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">{label}</label>
+    <input
+      type={type}
+      value={form[field] ?? ''}
+      onChange={e => setForm(prev => ({ ...prev, [field]: type === 'number' ? +e.target.value : e.target.value }))}
+      placeholder={placeholder}
+      className="w-full px-4 py-2.5 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary"
+    />
+  </div>
+);
+
+const TextArea = ({
+  label, field, rows = 2, form, setForm,
+}: {
+  label: string; field: string; rows?: number;
+  form: FormState; setForm: React.Dispatch<React.SetStateAction<FormState>>;
+}) => (
+  <div>
+    <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">{label}</label>
+    <textarea
+      value={form[field] ?? ''}
+      onChange={e => setForm(prev => ({ ...prev, [field]: e.target.value }))}
+      rows={rows}
+      className="w-full px-4 py-2.5 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary resize-none"
+    />
+  </div>
+);
+
+const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
+  <div className="bg-card border border-border p-6 rounded-lg">
+    <h3 className="font-heading text-lg font-bold uppercase tracking-wider mb-4 text-foreground">{title}</h3>
+    <div className="space-y-4">{children}</div>
+  </div>
+);
+
 const SettingsPage = () => {
   const { data: settings, isLoading } = useSettings();
   const updateSettings = useUpdateSettings();
   const s = settings as any;
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<FormState>({
     site_name: '', site_description: '', meta_title: '', meta_description: '',
     whatsapp_number: '', instagram_handle: '', free_shipping_threshold: 30, currency: 'KWD',
     language: 'en',
     logo_url: '', favicon_url: '', footer_description: '', footer_copyright: '', footer_tagline: '',
     contact_email: '', contact_phone: '', contact_address: '',
     facebook_url: '', twitter_url: '', youtube_url: '', instagram_url: '',
+    badge_authentic: '', badge_free_delivery: '', badge_return_policy: '', badge_cod: '',
   });
 
   useEffect(() => {
@@ -27,6 +72,10 @@ const SettingsPage = () => {
         footer_description: s.footer_description || '', footer_copyright: s.footer_copyright || '', footer_tagline: s.footer_tagline || '',
         contact_email: s.contact_email || '', contact_phone: s.contact_phone || '', contact_address: s.contact_address || '',
         facebook_url: s.facebook_url || '', twitter_url: s.twitter_url || '', youtube_url: s.youtube_url || '', instagram_url: s.instagram_url || '',
+        badge_authentic: s.badge_authentic || '',
+        badge_free_delivery: s.badge_free_delivery || '',
+        badge_return_policy: s.badge_return_policy || '',
+        badge_cod: s.badge_cod || '',
       });
     }
   }, [settings]);
@@ -41,29 +90,6 @@ const SettingsPage = () => {
 
   if (isLoading) return <p className="text-center py-10 text-muted-foreground">Loading...</p>;
 
-  const Field = ({ label, field, type = 'text', placeholder = '' }: { label: string; field: string; type?: string; placeholder?: string }) => (
-    <div>
-      <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">{label}</label>
-      <input type={type} value={(form as any)[field]} onChange={e => setForm({ ...form, [field]: type === 'number' ? +e.target.value : e.target.value })} placeholder={placeholder}
-        className="w-full px-4 py-2.5 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary" />
-    </div>
-  );
-
-  const TextArea = ({ label, field, rows = 2 }: { label: string; field: string; rows?: number }) => (
-    <div>
-      <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">{label}</label>
-      <textarea value={(form as any)[field]} onChange={e => setForm({ ...form, [field]: e.target.value })} rows={rows}
-        className="w-full px-4 py-2.5 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary resize-none" />
-    </div>
-  );
-
-  const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
-    <div className="bg-card border border-border p-6 rounded-lg">
-      <h3 className="font-heading text-lg font-bold uppercase tracking-wider mb-4 text-foreground">{title}</h3>
-      <div className="space-y-4">{children}</div>
-    </div>
-  );
-
   return (
     <div>
       <div className="mb-8">
@@ -72,11 +98,11 @@ const SettingsPage = () => {
       </div>
       <form onSubmit={handleSubmit} className="max-w-2xl space-y-8">
         <Section title="Store Identity">
-          <Field label="Site Name" field="site_name" />
-          <TextArea label="Site Description" field="site_description" />
+          <Field form={form} setForm={setForm} label="Site Name" field="site_name" />
+          <TextArea form={form} setForm={setForm} label="Site Description" field="site_description" />
           <div className="grid grid-cols-2 gap-4">
-            <Field label="Logo URL" field="logo_url" placeholder="/logo.png" />
-            <Field label="Favicon URL" field="favicon_url" placeholder="/favicon.ico" />
+            <Field form={form} setForm={setForm} label="Logo URL" field="logo_url" placeholder="/logo.png" />
+            <Field form={form} setForm={setForm} label="Favicon URL" field="favicon_url" placeholder="/favicon.ico" />
           </div>
           {form.logo_url && (
             <div className="flex items-center gap-4">
@@ -87,12 +113,12 @@ const SettingsPage = () => {
             </div>
           )}
           <div className="grid grid-cols-2 gap-4">
-            <Field label="Currency" field="currency" />
-            <Field label="Free Shipping Min" field="free_shipping_threshold" type="number" />
+            <Field form={form} setForm={setForm} label="Currency" field="currency" />
+            <Field form={form} setForm={setForm} label="Free Shipping Min" field="free_shipping_threshold" type="number" />
           </div>
           <div>
             <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">Website Language</label>
-            <select value={form.language} onChange={e => setForm({ ...form, language: e.target.value })}
+            <select value={form.language} onChange={e => setForm(prev => ({ ...prev, language: e.target.value }))}
               className="w-full px-4 py-2.5 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary">
               <option value="en">English</option>
               <option value="ar">العربية (Arabic)</option>
@@ -102,44 +128,44 @@ const SettingsPage = () => {
         </Section>
 
         <Section title="SEO Settings">
-          <Field label="Meta Title" field="meta_title" />
-          <p className="font-body text-xs text-muted-foreground -mt-3">{form.meta_title.length}/60 characters</p>
-          <TextArea label="Meta Description" field="meta_description" />
-          <p className="font-body text-xs text-muted-foreground -mt-3">{form.meta_description.length}/160 characters</p>
+          <Field form={form} setForm={setForm} label="Meta Title" field="meta_title" />
+          <p className="font-body text-xs text-muted-foreground -mt-3">{(form.meta_title || '').length}/60 characters</p>
+          <TextArea form={form} setForm={setForm} label="Meta Description" field="meta_description" />
+          <p className="font-body text-xs text-muted-foreground -mt-3">{(form.meta_description || '').length}/160 characters</p>
         </Section>
 
         <Section title="Contact Information">
           <div className="grid grid-cols-2 gap-4">
-            <Field label="Contact Email" field="contact_email" placeholder="info@example.com" />
-            <Field label="Contact Phone" field="contact_phone" placeholder="+965 1234 5678" />
+            <Field form={form} setForm={setForm} label="Contact Email" field="contact_email" placeholder="info@example.com" />
+            <Field form={form} setForm={setForm} label="Contact Phone" field="contact_phone" placeholder="+965 1234 5678" />
           </div>
-          <Field label="Address" field="contact_address" placeholder="Kuwait City, Kuwait" />
-          <Field label="WhatsApp Number" field="whatsapp_number" placeholder="+96512345678" />
+          <Field form={form} setForm={setForm} label="Address" field="contact_address" placeholder="Kuwait City, Kuwait" />
+          <Field form={form} setForm={setForm} label="WhatsApp Number" field="whatsapp_number" placeholder="+96512345678" />
         </Section>
 
         <Section title="Social Media Links">
           <div className="grid grid-cols-2 gap-4">
-            <Field label="Instagram URL" field="instagram_url" placeholder="https://instagram.com/..." />
-            <Field label="Facebook URL" field="facebook_url" placeholder="https://facebook.com/..." />
+            <Field form={form} setForm={setForm} label="Instagram URL" field="instagram_url" placeholder="https://instagram.com/..." />
+            <Field form={form} setForm={setForm} label="Facebook URL" field="facebook_url" placeholder="https://facebook.com/..." />
           </div>
           <div className="grid grid-cols-2 gap-4">
-            <Field label="Twitter URL" field="twitter_url" placeholder="https://twitter.com/..." />
-            <Field label="YouTube URL" field="youtube_url" placeholder="https://youtube.com/..." />
+            <Field form={form} setForm={setForm} label="Twitter URL" field="twitter_url" placeholder="https://twitter.com/..." />
+            <Field form={form} setForm={setForm} label="YouTube URL" field="youtube_url" placeholder="https://youtube.com/..." />
           </div>
-          <Field label="Instagram Handle (legacy)" field="instagram_handle" />
+          <Field form={form} setForm={setForm} label="Instagram Handle (legacy)" field="instagram_handle" />
         </Section>
 
         <Section title="Product Page Trust Badges">
-          <Field label="100% Authentic Text" field="badge_authentic" placeholder="100% Authentic - Verified by SRK Collection" />
-          <Field label="Free Delivery Text" field="badge_free_delivery" placeholder="Free delivery across Kuwait on orders over 30 KWD" />
-          <Field label="Return Policy Text" field="badge_return_policy" placeholder="30-day easy return policy" />
-          <Field label="Cash on Delivery Text" field="badge_cod" placeholder="Cash on Delivery available" />
+          <Field form={form} setForm={setForm} label="100% Authentic Text" field="badge_authentic" placeholder="100% Authentic - Verified by SRK Collection" />
+          <Field form={form} setForm={setForm} label="Free Delivery Text" field="badge_free_delivery" placeholder="Free delivery across Kuwait on orders over 30 KWD" />
+          <Field form={form} setForm={setForm} label="Return Policy Text" field="badge_return_policy" placeholder="30-day easy return policy" />
+          <Field form={form} setForm={setForm} label="Cash on Delivery Text" field="badge_cod" placeholder="Cash on Delivery available" />
         </Section>
 
         <Section title="Footer Settings">
-          <TextArea label="Footer Description" field="footer_description" />
-          <Field label="Copyright Text" field="footer_copyright" placeholder="© 2026 Store Name. All rights reserved." />
-          <Field label="Footer Tagline" field="footer_tagline" placeholder="🇰🇼 Free delivery across Kuwait" />
+          <TextArea form={form} setForm={setForm} label="Footer Description" field="footer_description" />
+          <Field form={form} setForm={setForm} label="Copyright Text" field="footer_copyright" placeholder="© 2026 Store Name. All rights reserved." />
+          <Field form={form} setForm={setForm} label="Footer Tagline" field="footer_tagline" placeholder="🇰🇼 Free delivery across Kuwait" />
         </Section>
 
         <button type="submit" disabled={updateSettings.isPending}
