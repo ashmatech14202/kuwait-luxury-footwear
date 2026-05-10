@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Plus, Trash2, PackagePlus } from 'lucide-react';
 import { useAddOrder, useProducts } from '@/hooks/useDatabase';
+import { useShippingMethods } from '@/hooks/useShippingMethods';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
@@ -22,6 +23,7 @@ const AddOrderDialog = () => {
   const [open, setOpen] = useState(false);
   const addOrder = useAddOrder();
   const { data: products = [] } = useProducts();
+  const { data: shippingMethods = [] } = useShippingMethods(true);
   const queryClient = useQueryClient();
 
   const [customerName, setCustomerName] = useState('');
@@ -30,6 +32,8 @@ const AddOrderDialog = () => {
   const [shippingAddress, setShippingAddress] = useState('');
   const [notes, setNotes] = useState('');
   const [items, setItems] = useState<OrderItem[]>([{ productId: '', productName: '', size: 40, color: '', quantity: 1, price: 0 }]);
+  const [shippingMethodId, setShippingMethodId] = useState<string>('');
+  const [deliveryCharge, setDeliveryCharge] = useState<number>(0);
 
   const resetForm = () => {
     setCustomerName('');
@@ -38,6 +42,8 @@ const AddOrderDialog = () => {
     setShippingAddress('');
     setNotes('');
     setItems([{ productId: '', productName: '', size: 40, color: '', quantity: 1, price: 0 }]);
+    setShippingMethodId('');
+    setDeliveryCharge(0);
   };
 
   const addItem = () => {
@@ -68,7 +74,9 @@ const AddOrderDialog = () => {
     }
   };
 
-  const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const itemsSubtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const total = itemsSubtotal + (Number(deliveryCharge) || 0);
+  const selectedShipping = shippingMethods.find(s => s.id === shippingMethodId);
 
   const handleSubmit = async () => {
     if (!customerName.trim() || !customerPhone.trim() || !shippingAddress.trim()) {
@@ -89,7 +97,7 @@ const AddOrderDialog = () => {
         customer_email: customerEmail || '',
         customer_phone: customerPhone,
         shipping_address: shippingAddress,
-        notes: notes || '',
+        notes: `${notes || ''}${selectedShipping ? `\nShipping: ${selectedShipping.name} (${deliveryCharge === 0 ? 'Free' : deliveryCharge + ' KWD'})` : (deliveryCharge > 0 ? `\nDelivery Charge: ${deliveryCharge} KWD` : '')}`.trim(),
         items: items as any,
         total,
         status: 'pending',
@@ -221,11 +229,46 @@ const AddOrderDialog = () => {
             </div>
           </div>
 
+          {/* Delivery Charge */}
+          <div>
+            <h3 className="font-heading text-sm font-bold uppercase tracking-wider text-muted-foreground mb-3">Delivery Charge</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <Label className="font-body text-xs">Shipping Method</Label>
+                <select
+                  value={shippingMethodId}
+                  onChange={e => {
+                    const id = e.target.value;
+                    setShippingMethodId(id);
+                    const m = shippingMethods.find(s => s.id === id);
+                    if (m) setDeliveryCharge(Number(m.charge) || 0);
+                    else setDeliveryCharge(0);
+                  }}
+                  className="w-full px-3 py-2 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary"
+                >
+                  <option value="">Custom / None</option>
+                  {shippingMethods.map(m => (
+                    <option key={m.id} value={m.id}>{m.name} - {Number(m.charge) === 0 ? 'Free' : `${Number(m.charge).toFixed(3)} KWD`}{m.area_zone ? ` (${m.area_zone})` : ''}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <Label className="font-body text-xs">Charge (KWD)</Label>
+                <Input type="number" step="0.5" min={0} value={deliveryCharge} onChange={e => setDeliveryCharge(Math.max(0, Number(e.target.value)))} />
+              </div>
+            </div>
+          </div>
+
           {/* Total & Submit */}
           <div className="flex items-center justify-between pt-4 border-t border-border">
-            <div>
-              <span className="font-heading text-lg font-bold text-foreground">Total: </span>
-              <span className="font-heading text-lg font-bold text-primary">{total} KWD</span>
+            <div className="space-y-0.5">
+              <div className="font-body text-xs text-muted-foreground">
+                Subtotal: {itemsSubtotal.toFixed(3)} KWD · Delivery: {deliveryCharge === 0 ? 'Free' : `${Number(deliveryCharge).toFixed(3)} KWD`}
+              </div>
+              <div>
+                <span className="font-heading text-lg font-bold text-foreground">Total: </span>
+                <span className="font-heading text-lg font-bold text-primary">{total.toFixed(3)} KWD</span>
+              </div>
             </div>
             <Button onClick={handleSubmit} disabled={addOrder.isPending} className="gap-2">
               {addOrder.isPending ? 'Creating...' : 'Create Order'}
