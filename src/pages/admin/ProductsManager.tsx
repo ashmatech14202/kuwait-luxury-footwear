@@ -221,7 +221,7 @@ const ProductsManager = () => {
     }
     const data: any = {
       name: form.name, brand: form.brand, price: form.price,
-      original_price: form.original_price, category: form.category,
+      original_price: form.original_price, supplier_price: form.supplier_price || 0, category: form.category,
       image: form.image || '/assets/shoe-runner-1.jpg',
       images: form.images.length > 0 ? form.images : [form.image || '/assets/shoe-runner-1.jpg'],
       sku: form.sku,
