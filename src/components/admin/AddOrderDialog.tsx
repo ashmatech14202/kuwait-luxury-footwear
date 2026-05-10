@@ -179,6 +179,24 @@ const AddOrderDialog = () => {
                         <option key={p.id} value={p.name}>{p.name} - {p.price} KWD</option>
                       ))}
                     </select>
+                    {item.productId && (() => {
+                      const p = products.find(pr => pr.id === item.productId);
+                      if (!p) return null;
+                      return (
+                        <div className="mt-2 flex items-center gap-3 p-2 border border-border rounded-md bg-muted/30">
+                          <img
+                            src={p.image}
+                            alt={p.name}
+                            className="w-14 h-14 object-cover rounded-md border border-border"
+                            loading="lazy"
+                          />
+                          <div className="flex-1 min-w-0">
+                            <p className="font-body text-sm font-semibold text-foreground truncate">{p.name}</p>
+                            <p className="font-body text-xs text-muted-foreground truncate">{p.brand} · {p.price} KWD</p>
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </div>
                   <div className="grid grid-cols-4 gap-2">
                     <div>
