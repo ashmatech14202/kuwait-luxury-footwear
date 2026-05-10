@@ -125,6 +125,7 @@ const ProductsManager = () => {
     setForm({
       name: p.name, brand: p.brand, price: Number(p.price),
       original_price: p.original_price ? Number(p.original_price) : null,
+      supplier_price: (p as any).supplier_price ? Number((p as any).supplier_price) : 0,
       category: p.category, image: p.image, images: p.images || [],
       sku: (p as any).sku || '',
       sizes: (p.sizes || []).join(', '), colors: (p.colors || []).join(', '),
