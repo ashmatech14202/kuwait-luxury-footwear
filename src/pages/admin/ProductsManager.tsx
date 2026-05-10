@@ -21,7 +21,7 @@ interface VariationRow {
 }
 
 const emptyForm = {
-  name: '', brand: '', price: 0, original_price: null as number | null, category: 'running',
+  name: '', brand: '', price: 0, original_price: null as number | null, supplier_price: 0, category: 'running',
   image: '', images: [] as string[], sku: '',
   sizes: '', colors: '', description: '', stock: 50,
   is_active: true, is_trending: false, is_new: false,
