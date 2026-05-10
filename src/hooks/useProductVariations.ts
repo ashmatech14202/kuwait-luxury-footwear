@@ -57,15 +57,32 @@ export const useSaveVariations = () => {
 };
 
 export const useAllVariationsForProducts = (productIds: string[]) => useQuery({
-  queryKey: ['product-variations', 'bulk', productIds],
+  queryKey: ['product-variations', 'bulk', [...productIds].sort().join(',')],
   queryFn: async () => {
     if (productIds.length === 0) return [];
-    const { data, error } = await supabase
-      .from('product_variations')
-      .select('*')
-      .in('product_id', productIds);
-    if (error) throw error;
-    return data as ProductVariation[];
+    // Chunk product IDs and paginate to bypass the default 1000-row Supabase limit
+    const chunkSize = 100;
+    const pageSize = 1000;
+    const all: ProductVariation[] = [];
+    for (let i = 0; i < productIds.length; i += chunkSize) {
+      const chunk = productIds.slice(i, i + chunkSize);
+      let from = 0;
+      // Loop pages until fewer than pageSize rows are returned
+      // (covers the case where a chunk has >1000 variations)
+      while (true) {
+        const { data, error } = await supabase
+          .from('product_variations')
+          .select('*')
+          .in('product_id', chunk)
+          .range(from, from + pageSize - 1);
+        if (error) throw error;
+        const rows = (data || []) as ProductVariation[];
+        all.push(...rows);
+        if (rows.length < pageSize) break;
+        from += pageSize;
+      }
+    }
+    return all;
   },
   enabled: productIds.length > 0,
 });
