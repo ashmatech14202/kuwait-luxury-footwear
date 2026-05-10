@@ -42,6 +42,8 @@ const AddOrderDialog = () => {
     setShippingAddress('');
     setNotes('');
     setItems([{ productId: '', productName: '', size: 40, color: '', quantity: 1, price: 0 }]);
+    setShippingMethodId('');
+    setDeliveryCharge(0);
   };
 
   const addItem = () => {
