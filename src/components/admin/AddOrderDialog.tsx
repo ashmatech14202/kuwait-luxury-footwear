@@ -95,7 +95,7 @@ const AddOrderDialog = () => {
         customer_email: customerEmail || '',
         customer_phone: customerPhone,
         shipping_address: shippingAddress,
-        notes: notes || '',
+        notes: `${notes || ''}${selectedShipping ? `\nShipping: ${selectedShipping.name} (${deliveryCharge === 0 ? 'Free' : deliveryCharge + ' KWD'})` : (deliveryCharge > 0 ? `\nDelivery Charge: ${deliveryCharge} KWD` : '')}`.trim(),
         items: items as any,
         total,
         status: 'pending',
