@@ -274,6 +274,55 @@ const Dashboard = () => {
           </div>
         </div>
       </div>
+
+      {/* Profit by Product */}
+      <div className="mt-4 bg-card border border-border p-6 rounded-lg">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="font-heading text-lg font-bold uppercase tracking-wider text-foreground flex items-center gap-2">
+            <TrendingUp className="w-5 h-5 text-emerald-600" /> Most Profitable Products
+          </h3>
+          <span className="font-body text-xs text-muted-foreground">Excluding cancelled orders</span>
+        </div>
+        {topProfitProducts.length === 0 ? (
+          <p className="font-body text-sm text-muted-foreground py-4 text-center">No sales data yet.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-border text-left">
+                  <th className="font-body text-xs uppercase tracking-wider text-muted-foreground py-2">Product</th>
+                  <th className="font-body text-xs uppercase tracking-wider text-muted-foreground py-2 text-right">Units</th>
+                  <th className="font-body text-xs uppercase tracking-wider text-muted-foreground py-2 text-right hidden sm:table-cell">Revenue</th>
+                  <th className="font-body text-xs uppercase tracking-wider text-muted-foreground py-2 text-right hidden sm:table-cell">Cost</th>
+                  <th className="font-body text-xs uppercase tracking-wider text-muted-foreground py-2 text-right">Profit</th>
+                  <th className="font-body text-xs uppercase tracking-wider text-muted-foreground py-2 text-right">Margin</th>
+                </tr>
+              </thead>
+              <tbody>
+                {topProfitProducts.map((p, i) => {
+                  const margin = p.revenue > 0 ? (p.profit / p.revenue) * 100 : 0;
+                  return (
+                    <tr key={i} className="border-b border-border last:border-0">
+                      <td className="py-3">
+                        <div className="flex items-center gap-3">
+                          {p.image && <img src={p.image} alt={p.name} className="w-10 h-10 object-cover rounded bg-secondary shrink-0" />}
+                          <span className="font-body text-sm font-semibold text-foreground truncate max-w-[200px]">{p.name}</span>
+                        </div>
+                      </td>
+                      <td className="py-3 text-right font-body text-sm text-foreground">{p.units}</td>
+                      <td className="py-3 text-right font-body text-sm text-foreground hidden sm:table-cell">{p.revenue.toFixed(3)}</td>
+                      <td className="py-3 text-right font-body text-sm text-muted-foreground hidden sm:table-cell">{p.cost.toFixed(3)}</td>
+                      <td className={`py-3 text-right font-body text-sm font-bold ${p.profit >= 0 ? 'text-emerald-600' : 'text-destructive'}`}>{p.profit.toFixed(3)}</td>
+                      <td className={`py-3 text-right font-body text-xs font-semibold ${margin >= 0 ? 'text-emerald-600' : 'text-destructive'}`}>{margin.toFixed(1)}%</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
     </div>
   );
 };
