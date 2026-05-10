@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useOrders, useProducts } from '@/hooks/useDatabase';
 import { useAllVariationsForProducts } from '@/hooks/useProductVariations';
-import { Package, ShoppingCart, DollarSign, Clock, AlertTriangle } from 'lucide-react';
+import { Package, ShoppingCart, DollarSign, Clock, AlertTriangle, TrendingUp, Wallet } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 
 const LOW_STOCK_THRESHOLD = 5;
@@ -42,11 +42,63 @@ const Dashboard = () => {
   const pendingOrders = orders.filter(o => o.status === 'pending').length;
   const deliveredOrders = orders.filter(o => o.status === 'delivered').length;
 
+  // ===== Profit calculations (based on supplier_price vs selling price) =====
+  const productMap = new Map(products.map(p => [p.id, p]));
+  const productByName = new Map(products.map(p => [p.name?.toLowerCase().trim(), p]));
+
+  type ProfitAgg = { name: string; image?: string; units: number; revenue: number; cost: number; profit: number };
+  const profitByProduct = new Map<string, ProfitAgg>();
+  let totalCost = 0;
+  let totalProfit = 0;
+  let totalSoldRevenue = 0;
+  let unitsSold = 0;
+  let unknownCostUnits = 0;
+
+  for (const order of orders) {
+    if (order.status === 'cancelled') continue;
+    const items = Array.isArray(order.items) ? (order.items as any[]) : [];
+    for (const it of items) {
+      const qty = Number(it.quantity) || 0;
+      const price = Number(it.price) || 0;
+      const lineRevenue = price * qty;
+      const prod = (it.productId && productMap.get(it.productId)) ||
+        (it.productName && productByName.get(String(it.productName).toLowerCase().trim()));
+      const supplierPrice = prod ? Number((prod as any).supplier_price) || 0 : 0;
+      const lineCost = supplierPrice * qty;
+      const lineProfit = lineRevenue - lineCost;
+
+      totalSoldRevenue += lineRevenue;
+      totalCost += lineCost;
+      totalProfit += lineProfit;
+      unitsSold += qty;
+      if (!prod || !supplierPrice) unknownCostUnits += qty;
+
+      const key = prod?.id || it.productName || 'unknown';
+      const existing = profitByProduct.get(key) || {
+        name: prod?.name || it.productName || 'Unknown',
+        image: prod?.image,
+        units: 0, revenue: 0, cost: 0, profit: 0,
+      };
+      existing.units += qty;
+      existing.revenue += lineRevenue;
+      existing.cost += lineCost;
+      existing.profit += lineProfit;
+      profitByProduct.set(key, existing);
+    }
+  }
+
+  const topProfitProducts = Array.from(profitByProduct.values())
+    .sort((a, b) => b.profit - a.profit)
+    .slice(0, 8);
+  const profitMargin = totalSoldRevenue > 0 ? (totalProfit / totalSoldRevenue) * 100 : 0;
+
   const stats = [
-    { label: 'Total Revenue', value: `${totalRevenue} KWD`, icon: DollarSign, change: `${orders.length} orders` },
-    { label: 'Total Orders', value: orders.length, icon: ShoppingCart, change: `${pendingOrders} pending` },
-    { label: 'Products', value: products.length, icon: Package, change: `${products.filter(p => p.is_active).length} active` },
-    { label: 'Delivered', value: deliveredOrders, icon: Clock, change: `${Math.round((deliveredOrders / (orders.length || 1)) * 100)}% rate` },
+    { label: 'Total Revenue', value: `${totalRevenue.toFixed(3)} KWD`, icon: DollarSign, change: `${orders.length} orders`, tone: 'primary' as const },
+    { label: 'Net Profit', value: `${totalProfit.toFixed(3)} KWD`, icon: TrendingUp, change: `${profitMargin.toFixed(1)}% margin`, tone: 'profit' as const },
+    { label: 'Total Cost', value: `${totalCost.toFixed(3)} KWD`, icon: Wallet, change: `${unitsSold} units sold`, tone: 'cost' as const },
+    { label: 'Total Orders', value: orders.length, icon: ShoppingCart, change: `${pendingOrders} pending`, tone: 'primary' as const },
+    { label: 'Products', value: products.length, icon: Package, change: `${products.filter(p => p.is_active).length} active`, tone: 'primary' as const },
+    { label: 'Delivered', value: deliveredOrders, icon: Clock, change: `${Math.round((deliveredOrders / (orders.length || 1)) * 100)}% rate`, tone: 'primary' as const },
   ];
 
   // Build revenue by status
@@ -87,18 +139,39 @@ const Dashboard = () => {
         <p className="font-body text-sm text-muted-foreground mt-1">Welcome back to SRK Collection admin</p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        {stats.map(stat => (
-          <div key={stat.label} className="bg-card border border-border p-6 rounded-lg hover:border-primary/30 transition-colors">
-            <div className="flex items-center justify-between mb-4">
-              <stat.icon className="w-5 h-5 text-primary" />
-              <span className="font-body text-xs text-primary font-semibold">{stat.change}</span>
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
+        {stats.map(stat => {
+          const iconColor = stat.tone === 'profit'
+            ? 'text-emerald-600'
+            : stat.tone === 'cost'
+              ? 'text-orange-600'
+              : 'text-primary';
+          const valueColor = stat.tone === 'profit'
+            ? 'text-emerald-600'
+            : stat.tone === 'cost'
+              ? 'text-orange-600'
+              : 'text-foreground';
+          return (
+            <div key={stat.label} className="bg-card border border-border p-5 rounded-lg hover:border-primary/30 transition-colors">
+              <div className="flex items-center justify-between mb-3">
+                <stat.icon className={`w-5 h-5 ${iconColor}`} />
+                <span className="font-body text-[11px] text-muted-foreground font-semibold">{stat.change}</span>
+              </div>
+              <p className={`font-heading text-xl font-bold ${valueColor}`}>{stat.value}</p>
+              <p className="font-body text-xs text-muted-foreground mt-1">{stat.label}</p>
             </div>
-            <p className="font-heading text-2xl font-bold text-foreground">{stat.value}</p>
-            <p className="font-body text-xs text-muted-foreground mt-1">{stat.label}</p>
-          </div>
-        ))}
+          );
+        })}
       </div>
+
+      {unknownCostUnits > 0 && (
+        <div className="mb-6 bg-yellow-50 border border-yellow-200 rounded-lg p-3 flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 text-yellow-700 shrink-0" />
+          <p className="font-body text-xs text-yellow-800">
+            <strong>{unknownCostUnits}</strong> sold unit(s) have no supplier price set — profit may be inaccurate. Add supplier price in Products to fix.
+          </p>
+        </div>
+      )}
 
       {lowStockItems.length > 0 && (
         <div className="mb-8 bg-card border-2 border-destructive/40 rounded-lg overflow-hidden">
@@ -200,6 +273,54 @@ const Dashboard = () => {
             ))}
           </div>
         </div>
+      </div>
+
+      {/* Profit by Product */}
+      <div className="mt-4 bg-card border border-border p-6 rounded-lg">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="font-heading text-lg font-bold uppercase tracking-wider text-foreground flex items-center gap-2">
+            <TrendingUp className="w-5 h-5 text-emerald-600" /> Most Profitable Products
+          </h3>
+          <span className="font-body text-xs text-muted-foreground">Excluding cancelled orders</span>
+        </div>
+        {topProfitProducts.length === 0 ? (
+          <p className="font-body text-sm text-muted-foreground py-4 text-center">No sales data yet.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-border text-left">
+                  <th className="font-body text-xs uppercase tracking-wider text-muted-foreground py-2">Product</th>
+                  <th className="font-body text-xs uppercase tracking-wider text-muted-foreground py-2 text-right">Units</th>
+                  <th className="font-body text-xs uppercase tracking-wider text-muted-foreground py-2 text-right hidden sm:table-cell">Revenue</th>
+                  <th className="font-body text-xs uppercase tracking-wider text-muted-foreground py-2 text-right hidden sm:table-cell">Cost</th>
+                  <th className="font-body text-xs uppercase tracking-wider text-muted-foreground py-2 text-right">Profit</th>
+                  <th className="font-body text-xs uppercase tracking-wider text-muted-foreground py-2 text-right">Margin</th>
+                </tr>
+              </thead>
+              <tbody>
+                {topProfitProducts.map((p, i) => {
+                  const margin = p.revenue > 0 ? (p.profit / p.revenue) * 100 : 0;
+                  return (
+                    <tr key={i} className="border-b border-border last:border-0">
+                      <td className="py-3">
+                        <div className="flex items-center gap-3">
+                          {p.image && <img src={p.image} alt={p.name} className="w-10 h-10 object-cover rounded bg-secondary shrink-0" />}
+                          <span className="font-body text-sm font-semibold text-foreground truncate max-w-[200px]">{p.name}</span>
+                        </div>
+                      </td>
+                      <td className="py-3 text-right font-body text-sm text-foreground">{p.units}</td>
+                      <td className="py-3 text-right font-body text-sm text-foreground hidden sm:table-cell">{p.revenue.toFixed(3)}</td>
+                      <td className="py-3 text-right font-body text-sm text-muted-foreground hidden sm:table-cell">{p.cost.toFixed(3)}</td>
+                      <td className={`py-3 text-right font-body text-sm font-bold ${p.profit >= 0 ? 'text-emerald-600' : 'text-destructive'}`}>{p.profit.toFixed(3)}</td>
+                      <td className={`py-3 text-right font-body text-xs font-semibold ${margin >= 0 ? 'text-emerald-600' : 'text-destructive'}`}>{margin.toFixed(1)}%</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );
