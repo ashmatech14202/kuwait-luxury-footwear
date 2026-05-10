@@ -72,7 +72,9 @@ const AddOrderDialog = () => {
     }
   };
 
-  const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const itemsSubtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const total = itemsSubtotal + (Number(deliveryCharge) || 0);
+  const selectedShipping = shippingMethods.find(s => s.id === shippingMethodId);
 
   const handleSubmit = async () => {
     if (!customerName.trim() || !customerPhone.trim() || !shippingAddress.trim()) {
