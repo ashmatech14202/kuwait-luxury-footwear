@@ -1,7 +1,7 @@
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useState, useMemo, useEffect } from 'react';
 import { Star, Heart, Minus, Plus, Truck, RefreshCw, Shield, Zap, MessageCircle } from 'lucide-react';
-import { useActiveProducts } from '@/hooks/useDatabase';
+import { useActiveProducts, useSettings } from '@/hooks/useDatabase';
 import type { Product } from '@/data/products';
 import { useProductVariations } from '@/hooks/useProductVariations';
 import { useCart } from '@/context/CartContext';
@@ -23,6 +23,7 @@ const ProductPage = () => {
   const { addToCart, toggleWishlist, isInWishlist } = useCart();
   const { fbTrackViewContent, fbTrackAddToCart } = useFacebookTracking();
   const { t } = useLanguage();
+  const { data: settings } = useSettings();
   const navigate = useNavigate();
   const [selectedSize, setSelectedSize] = useState<number | null>(null);
   const [selectedColor, setSelectedColor] = useState<string>('');
@@ -282,10 +283,10 @@ const ProductPage = () => {
 
               <div className="space-y-3 border-t border-border pt-6">
                 {[
-                  { icon: Shield, text: t('product.authentic') },
-                  { icon: Truck, text: t('product.free_delivery') },
-                  { icon: RefreshCw, text: t('product.return_policy') },
-                  { icon: Zap, text: t('product.cod') },
+                  { icon: Shield, text: (settings as any)?.badge_authentic || t('product.authentic') },
+                  { icon: Truck, text: (settings as any)?.badge_free_delivery || t('product.free_delivery') },
+                  { icon: RefreshCw, text: (settings as any)?.badge_return_policy || t('product.return_policy') },
+                  { icon: Zap, text: (settings as any)?.badge_cod || t('product.cod') },
                 ].map((item, i) => (
                   <div key={i} className="flex items-center gap-3 font-body text-sm text-muted-foreground">
                     <item.icon className="w-4 h-4 text-neon shrink-0" />{item.text}
