@@ -32,6 +32,8 @@ const AddOrderDialog = () => {
   const [shippingAddress, setShippingAddress] = useState('');
   const [notes, setNotes] = useState('');
   const [items, setItems] = useState<OrderItem[]>([{ productId: '', productName: '', size: 40, color: '', quantity: 1, price: 0 }]);
+  const [shippingMethodId, setShippingMethodId] = useState<string>('');
+  const [deliveryCharge, setDeliveryCharge] = useState<number>(0);
 
   const resetForm = () => {
     setCustomerName('');
