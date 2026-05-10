@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, CheckCircle, ShieldCheck, ArrowRight } from 'lucide-react';
+import { ArrowLeft, CheckCircle, ShieldCheck, Truck, Package } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { useAddOrder } from '@/hooks/useDatabase';
 import { supabase } from '@/integrations/supabase/client';
@@ -11,12 +11,10 @@ import { useShippingMethods } from '@/hooks/useShippingMethods';
 import { useLanguage } from '@/context/LanguageContext';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
-import CheckoutProgress from '@/components/checkout/CheckoutProgress';
 import StepContactInfo from '@/components/checkout/StepContactInfo';
 import StepShipping from '@/components/checkout/StepShipping';
-import StepReview from '@/components/checkout/StepReview';
 import { toast } from 'sonner';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 
 const CheckoutPage = () => {
   const { items, cartTotal, clearCart } = useCart();
@@ -28,7 +26,6 @@ const CheckoutPage = () => {
   const { t } = useLanguage();
   const queryClient = useQueryClient();
 
-  const [step, setStep] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [orderId, setOrderId] = useState('');
@@ -77,7 +74,7 @@ const CheckoutPage = () => {
     if (errors[name]) setErrors(prev => ({ ...prev, [name]: '' }));
   };
 
-  const validateStep0 = () => {
+  const validate = () => {
     const newErrors: Record<string, string> = {};
     if (!form.fullName.trim()) newErrors.fullName = t('checkout.name_required');
     if (!form.phone.trim()) newErrors.phone = t('checkout.phone_required');
@@ -87,17 +84,14 @@ const CheckoutPage = () => {
     return Object.keys(newErrors).length === 0;
   };
 
-  const nextStep = () => {
-    if (step === 0 && !validateStep0()) return;
-    setStep(prev => Math.min(prev + 1, 2));
-  };
-
-  const prevStep = () => setStep(prev => Math.max(prev - 1, 0));
-
   const handleSubmit = async () => {
+    if (!validate()) {
+      toast.error(t('checkout.fill_required') || 'Please fill required fields');
+      return;
+    }
     setIsSubmitting(true);
 
-    // Stock validation: check each item's variation stock & product stock
+    // Stock validation
     try {
       const productIds = Array.from(new Set(items.map(i => i.product.id)));
       const [{ data: variations }, { data: prods }] = await Promise.all([
@@ -192,22 +186,16 @@ const CheckoutPage = () => {
     );
   }
 
-  const stepVariants = {
-    enter: { opacity: 0, x: 30 },
-    center: { opacity: 1, x: 0 },
-    exit: { opacity: 0, x: -30 },
-  };
-
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
       <div className="pt-20 lg:pt-24">
-        <div className="container mx-auto px-4 lg:px-8 py-10 max-w-2xl">
-          <Link to="/cart" className="inline-flex items-center gap-2 font-body text-sm text-muted-foreground hover:text-primary transition-colors mb-6">
+        <div className="container mx-auto px-4 lg:px-8 py-8 max-w-6xl">
+          <Link to="/cart" className="inline-flex items-center gap-2 font-body text-sm text-muted-foreground hover:text-primary transition-colors mb-4">
             <ArrowLeft className="w-4 h-4" /> {t('checkout.back_to_cart')}
           </Link>
 
-          <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center justify-between mb-6">
             <h1 className="font-heading text-2xl md:text-3xl font-bold text-foreground">{t('checkout.title')}</h1>
             <div className="flex items-center gap-1.5 text-muted-foreground">
               <ShieldCheck className="w-4 h-4" />
@@ -215,83 +203,102 @@ const CheckoutPage = () => {
             </div>
           </div>
 
-          <CheckoutProgress currentStep={step} />
+          <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-6">
+            {/* Left: Form */}
+            <div className="space-y-6">
+              {/* Contact & Address */}
+              <section className="bg-card border border-border rounded-xl p-5 md:p-6 shadow-sm">
+                <h2 className="font-heading text-base font-bold uppercase tracking-wider text-foreground mb-4 flex items-center gap-2">
+                  <Package className="w-4 h-4 text-primary" />
+                  {t('checkout.contact_info') || 'Contact & Delivery Info'}
+                </h2>
+                <StepContactInfo form={form} errors={errors} onChange={handleChange} />
+              </section>
 
-          <div className="bg-card border border-border rounded-xl p-6 md:p-8 shadow-sm">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={step}
-                variants={stepVariants}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                transition={{ duration: 0.25 }}
-              >
-                {step === 0 && (
-                  <StepContactInfo form={form} errors={errors} onChange={handleChange} />
-                )}
-                {step === 1 && (
+              {/* Shipping */}
+              {shippingMethods.length > 0 && (
+                <section className="bg-card border border-border rounded-xl p-5 md:p-6 shadow-sm">
+                  <h2 className="font-heading text-base font-bold uppercase tracking-wider text-foreground mb-4 flex items-center gap-2">
+                    <Truck className="w-4 h-4 text-primary" />
+                    {t('checkout.shipping_method') || 'Shipping Method'}
+                  </h2>
                   <StepShipping
                     methods={shippingMethods}
                     selectedId={selectedShippingId}
                     onSelect={setSelectedShippingId}
                   />
-                )}
-                {step === 2 && (
-                  <StepReview
-                    form={form}
-                    items={items}
-                    cartTotal={cartTotal}
-                    shippingName={selectedShipping?.name || ''}
-                    shippingCharge={shippingCharge}
-                    total={total}
-                    onEditStep={setStep}
-                  />
-                )}
-              </motion.div>
-            </AnimatePresence>
-
-            {/* Navigation buttons */}
-            <div className="flex items-center justify-between mt-8 pt-6 border-t border-border">
-              {step > 0 ? (
-                <button
-                  type="button"
-                  onClick={prevStep}
-                  className="font-body text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
-                >
-                  <ArrowLeft className="w-4 h-4" /> {t('checkout.back')}
-                </button>
-              ) : (
-                <div />
+                </section>
               )}
+            </div>
 
-              {step < 2 ? (
-                <button
-                  type="button"
-                  onClick={nextStep}
-                  className="bg-primary text-primary-foreground px-8 py-3 font-body text-sm font-bold tracking-wider uppercase hover:bg-primary/90 transition-all rounded-md flex items-center gap-2"
-                >
-                  {t('checkout.next')} <ArrowRight className="w-4 h-4" />
-                </button>
-              ) : (
+            {/* Right: Summary + Place Order */}
+            <aside className="lg:sticky lg:top-24 lg:self-start">
+              <div className="bg-card border border-border rounded-xl p-5 md:p-6 shadow-sm space-y-4">
+                <h2 className="font-heading text-base font-bold uppercase tracking-wider text-foreground">
+                  {t('checkout.order_summary') || 'Order Summary'}
+                </h2>
+
+                {/* Items list */}
+                <div className="max-h-64 overflow-y-auto space-y-3 pr-1">
+                  {items.map((item, idx) => (
+                    <div key={`${item.product.id}-${item.size}-${item.color}-${idx}`} className="flex items-center gap-3">
+                      <div className="relative shrink-0">
+                        <img src={item.product.image} alt={item.product.name} className="w-14 h-14 object-cover rounded-md border border-border" />
+                        <span className="absolute -top-1.5 -right-1.5 bg-primary text-primary-foreground text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center">
+                          {item.quantity}
+                        </span>
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-body text-sm font-semibold text-foreground truncate">{item.product.name}</p>
+                        <p className="font-body text-xs text-muted-foreground truncate">
+                          {item.size && `Size ${item.size}`}{item.size && item.color && ' · '}{item.color}
+                        </p>
+                      </div>
+                      <p className="font-body text-sm font-bold text-foreground shrink-0">
+                        {(item.product.price * item.quantity).toFixed(3)}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="border-t border-border pt-3 space-y-2">
+                  <div className="flex items-center justify-between font-body text-sm">
+                    <span className="text-muted-foreground">{t('checkout.subtotal') || 'Subtotal'}</span>
+                    <span className="text-foreground">{cartTotal.toFixed(3)} KWD</span>
+                  </div>
+                  <div className="flex items-center justify-between font-body text-sm">
+                    <span className="text-muted-foreground">{t('checkout.shipping') || 'Shipping'}</span>
+                    <span className="text-foreground">
+                      {shippingCharge === 0 ? (t('cart.free') || 'Free') : `${shippingCharge.toFixed(3)} KWD`}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between pt-2 border-t border-border">
+                    <span className="font-heading text-base font-bold text-foreground">{t('checkout.total') || 'Total'}</span>
+                    <span className="font-heading text-lg font-bold text-primary">{total.toFixed(3)} KWD</span>
+                  </div>
+                </div>
+
+                {/* COD note */}
+                <div className="bg-primary/5 border border-primary/20 rounded-md p-3 text-center">
+                  <p className="font-body text-xs font-semibold text-foreground">💵 {t('checkout.cod') || 'Cash on Delivery'}</p>
+                  <p className="font-body text-[11px] text-muted-foreground mt-0.5">{t('checkout.cod_desc') || 'Pay when you receive your order'}</p>
+                </div>
+
                 <button
                   type="button"
                   onClick={handleSubmit}
                   disabled={isSubmitting}
-                  className="bg-primary text-primary-foreground px-8 py-3 font-body text-sm font-bold tracking-wider uppercase hover:bg-primary/90 transition-all rounded-md disabled:opacity-50"
+                  className="w-full bg-primary text-primary-foreground px-6 py-4 font-body text-sm font-bold tracking-wider uppercase hover:bg-primary/90 transition-all rounded-md disabled:opacity-50 shadow-md"
                 >
-                  {isSubmitting ? t('checkout.placing') : t('checkout.place_order')}
+                  {isSubmitting ? (t('checkout.placing') || 'Placing...') : `${t('checkout.place_order') || 'Place Order'} · ${total.toFixed(3)} KWD`}
                 </button>
-              )}
-            </div>
-          </div>
 
-          {/* Mini order summary below on mobile */}
-          <div className="mt-4 bg-muted/50 rounded-lg p-4 flex items-center justify-between font-body text-sm">
-            <span className="text-muted-foreground">
-              {items.reduce((s, i) => s + i.quantity, 0)} {t('checkout.items_count')}
-            </span>
-            <span className="font-bold text-foreground">{total.toFixed(3)} KWD</span>
+                <p className="font-body text-[11px] text-muted-foreground text-center">
+                  <ShieldCheck className="w-3 h-3 inline -mt-0.5 mr-1" />
+                  {t('checkout.secure_checkout') || 'Secure checkout'}
+                </p>
+              </div>
+            </aside>
           </div>
         </div>
       </div>
