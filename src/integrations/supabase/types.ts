@@ -542,6 +542,10 @@ export type Database = {
       site_settings: {
         Row: {
           about_short: string | null
+          badge_authentic: string | null
+          badge_cod: string | null
+          badge_free_delivery: string | null
+          badge_return_policy: string | null
           contact_address: string | null
           contact_email: string | null
           contact_phone: string | null
@@ -586,6 +590,10 @@ export type Database = {
         }
         Insert: {
           about_short?: string | null
+          badge_authentic?: string | null
+          badge_cod?: string | null
+          badge_free_delivery?: string | null
+          badge_return_policy?: string | null
           contact_address?: string | null
           contact_email?: string | null
           contact_phone?: string | null
@@ -630,6 +638,10 @@ export type Database = {
         }
         Update: {
           about_short?: string | null
+          badge_authentic?: string | null
+          badge_cod?: string | null
+          badge_free_delivery?: string | null
+          badge_return_policy?: string | null
           contact_address?: string | null
           contact_email?: string | null
           contact_phone?: string | null
