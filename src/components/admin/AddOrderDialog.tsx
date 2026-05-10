@@ -52,8 +52,8 @@ const AddOrderDialog = () => {
     setItems(prev => prev.map((item, i) => i === index ? { ...item, [field]: value } : item));
   };
 
-  const selectProduct = (index: number, productName: string) => {
-    const product = products.find(p => p.name === productName);
+  const selectProduct = (index: number, productId: string) => {
+    const product = products.find(p => p.id === productId);
     if (product) {
       setItems(prev => prev.map((item, i) => i === index ? {
         ...item,
@@ -64,7 +64,7 @@ const AddOrderDialog = () => {
         size: product.sizes?.[0] || 40,
       } : item));
     } else {
-      setItems(prev => prev.map((item, i) => i === index ? { ...item, productId: '', productName } : item));
+      setItems(prev => prev.map((item, i) => i === index ? { ...item, productId: '', productName: '' } : item));
     }
   };
 
@@ -170,13 +170,13 @@ const AddOrderDialog = () => {
                   <div>
                     <Label className="font-body text-xs">Product *</Label>
                     <select
-                      value={item.productName}
+                      value={item.productId}
                       onChange={e => selectProduct(index, e.target.value)}
                       className="w-full px-3 py-2 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary"
                     >
                       <option value="">Select a product...</option>
                       {products.filter(p => p.is_active).map(p => (
-                        <option key={p.id} value={p.name}>{p.name} - {p.price} KWD</option>
+                        <option key={p.id} value={p.id}>{p.name} - {p.price} KWD {p.brand ? `(${p.brand})` : ''}</option>
                       ))}
                     </select>
                     {item.productId && (() => {
