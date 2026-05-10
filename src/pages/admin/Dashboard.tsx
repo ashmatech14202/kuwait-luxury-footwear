@@ -139,18 +139,39 @@ const Dashboard = () => {
         <p className="font-body text-sm text-muted-foreground mt-1">Welcome back to SRK Collection admin</p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        {stats.map(stat => (
-          <div key={stat.label} className="bg-card border border-border p-6 rounded-lg hover:border-primary/30 transition-colors">
-            <div className="flex items-center justify-between mb-4">
-              <stat.icon className="w-5 h-5 text-primary" />
-              <span className="font-body text-xs text-primary font-semibold">{stat.change}</span>
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
+        {stats.map(stat => {
+          const iconColor = stat.tone === 'profit'
+            ? 'text-emerald-600'
+            : stat.tone === 'cost'
+              ? 'text-orange-600'
+              : 'text-primary';
+          const valueColor = stat.tone === 'profit'
+            ? 'text-emerald-600'
+            : stat.tone === 'cost'
+              ? 'text-orange-600'
+              : 'text-foreground';
+          return (
+            <div key={stat.label} className="bg-card border border-border p-5 rounded-lg hover:border-primary/30 transition-colors">
+              <div className="flex items-center justify-between mb-3">
+                <stat.icon className={`w-5 h-5 ${iconColor}`} />
+                <span className="font-body text-[11px] text-muted-foreground font-semibold">{stat.change}</span>
+              </div>
+              <p className={`font-heading text-xl font-bold ${valueColor}`}>{stat.value}</p>
+              <p className="font-body text-xs text-muted-foreground mt-1">{stat.label}</p>
             </div>
-            <p className="font-heading text-2xl font-bold text-foreground">{stat.value}</p>
-            <p className="font-body text-xs text-muted-foreground mt-1">{stat.label}</p>
-          </div>
-        ))}
+          );
+        })}
       </div>
+
+      {unknownCostUnits > 0 && (
+        <div className="mb-6 bg-yellow-50 border border-yellow-200 rounded-lg p-3 flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 text-yellow-700 shrink-0" />
+          <p className="font-body text-xs text-yellow-800">
+            <strong>{unknownCostUnits}</strong> sold unit(s) have no supplier price set — profit may be inaccurate. Add supplier price in Products to fix.
+          </p>
+        </div>
+      )}
 
       {lowStockItems.length > 0 && (
         <div className="mb-8 bg-card border-2 border-destructive/40 rounded-lg overflow-hidden">
