@@ -21,7 +21,7 @@ interface VariationRow {
 }
 
 const emptyForm = {
-  name: '', brand: '', price: 0, original_price: null as number | null, category: 'running',
+  name: '', brand: '', price: 0, original_price: null as number | null, supplier_price: 0, category: 'running',
   image: '', images: [] as string[], sku: '',
   sizes: '', colors: '', description: '', stock: 50,
   is_active: true, is_trending: false, is_new: false,
@@ -125,6 +125,7 @@ const ProductsManager = () => {
     setForm({
       name: p.name, brand: p.brand, price: Number(p.price),
       original_price: p.original_price ? Number(p.original_price) : null,
+      supplier_price: (p as any).supplier_price ? Number((p as any).supplier_price) : 0,
       category: p.category, image: p.image, images: p.images || [],
       sku: (p as any).sku || '',
       sizes: (p.sizes || []).join(', '), colors: (p.colors || []).join(', '),
@@ -220,7 +221,7 @@ const ProductsManager = () => {
     }
     const data: any = {
       name: form.name, brand: form.brand, price: form.price,
-      original_price: form.original_price, category: form.category,
+      original_price: form.original_price, supplier_price: form.supplier_price || 0, category: form.category,
       image: form.image || '/assets/shoe-runner-1.jpg',
       images: form.images.length > 0 ? form.images : [form.image || '/assets/shoe-runner-1.jpg'],
       sku: form.sku,
@@ -337,6 +338,14 @@ const ProductsManager = () => {
                   <td className="p-4">
                     <p className="font-body text-sm font-bold text-primary">{Number(p.price)} KWD</p>
                     {p.original_price && <p className="font-body text-xs text-muted-foreground line-through">{Number(p.original_price)} KWD</p>}
+                    {(p as any).supplier_price > 0 && (
+                      <p className="font-body text-[11px] text-muted-foreground mt-0.5">
+                        Cost: {Number((p as any).supplier_price).toFixed(2)} ·{' '}
+                        <span className={`font-bold ${Number(p.price) - Number((p as any).supplier_price) >= 0 ? 'text-emerald-600' : 'text-destructive'}`}>
+                          +{(Number(p.price) - Number((p as any).supplier_price)).toFixed(2)}
+                        </span>
+                      </p>
+                    )}
                   </td>
                   <td className="p-4 font-body text-sm capitalize text-foreground hidden md:table-cell">{p.category}</td>
                   <td className="p-4 font-body text-sm text-foreground min-w-[180px]">
@@ -466,9 +475,22 @@ const ProductsManager = () => {
                     <p className="font-body text-xs text-muted-foreground mt-1">Set original price here if on sale</p>
                   </div>
                   <div>
-                    <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">Stock</label>
-                    <p className="font-body text-sm text-muted-foreground py-2">Managed per size in the Variations section below.</p>
+                    <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">Supplier Price (KWD) <span className="text-primary">🔒 Admin only</span></label>
+                    <Input type="number" step="0.01" value={form.supplier_price || ''} onChange={e => setForm({ ...form, supplier_price: e.target.value ? +e.target.value : 0 })} placeholder="Your cost / buy price" />
+                    {form.price > 0 && form.supplier_price > 0 && (
+                      <p className="font-body text-xs mt-1">
+                        <span className="text-muted-foreground">Profit per sale: </span>
+                        <span className={`font-bold ${form.price - form.supplier_price >= 0 ? 'text-primary' : 'text-destructive'}`}>
+                          {(form.price - form.supplier_price).toFixed(3)} KWD
+                        </span>
+                        <span className="text-muted-foreground"> ({form.price > 0 ? (((form.price - form.supplier_price) / form.price) * 100).toFixed(1) : 0}% margin)</span>
+                      </p>
+                    )}
                   </div>
+                </div>
+                <div>
+                  <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">Stock</label>
+                  <p className="font-body text-sm text-muted-foreground">Managed per size in the Variations section below.</p>
                 </div>
               </div>
 
