@@ -280,6 +280,7 @@ const Index = () => {
           </div>
         </section>
       )}
+      {/* New Arrivals */}
       <section className="py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">
           <div className="flex items-end justify-between mb-12">
