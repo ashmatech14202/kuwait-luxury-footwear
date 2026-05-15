@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, Star, Zap, Truck, RefreshCw, Shield, ChevronRight, ChevronLeft } from 'lucide-react';
+import { ArrowRight, Star, Zap, Truck, RefreshCw, Shield, ChevronRight, ChevronLeft, Flame } from 'lucide-react';
 import { brands } from '@/data/products';
 import { useActiveProducts, useActiveBanners } from '@/hooks/useDatabase';
 import { useActiveCategories } from '@/hooks/useCategories';
+import { useBestSellerIds } from '@/hooks/useBestSellers';
 import { useLanguage } from '@/context/LanguageContext';
 import ProductCard from '@/components/ProductCard';
 import Navbar from '@/components/Navbar';
@@ -46,6 +47,22 @@ const Index = () => {
   }));
   const trendingProducts = products.filter(p => p.isTrending);
   const newProducts = products.filter(p => p.isNew);
+
+  const { data: bestSellerData } = useBestSellerIds(90, 8);
+  const bestSellers = (() => {
+    if (!bestSellerData) return [] as typeof products;
+    const byId = new Map(products.map(p => [p.id, p]));
+    const byName = new Map(products.map(p => [p.name.trim().toLowerCase(), p]));
+    const ordered: typeof products = [];
+    bestSellerData.ids.forEach(id => { const p = byId.get(id); if (p) ordered.push(p); });
+    bestSellerData.names.forEach(n => { const p = byName.get(n); if (p && !ordered.find(x => x.id === p.id)) ordered.push(p); });
+    // Fill up to 8 with trending/new if not enough order data yet
+    if (ordered.length < 8) {
+      const fillers = [...trendingProducts, ...newProducts, ...products].filter(p => !ordered.find(x => x.id === p.id));
+      ordered.push(...fillers.slice(0, 8 - ordered.length));
+    }
+    return ordered.slice(0, 8);
+  })();
   const [email, setEmail] = useState('');
 
   const heroBanners = banners.filter(b => b.position === 'hero');
@@ -240,6 +257,29 @@ const Index = () => {
         </div>
       </section>
 
+      {/* Best Sellers (auto from orders) */}
+      {bestSellers.length > 0 && (
+        <section className="py-20 lg:py-28">
+          <div className="container mx-auto px-4 lg:px-8">
+            <div className="flex items-end justify-between mb-12">
+              <div>
+                <span className="text-neon font-body text-sm font-bold tracking-[0.3em] uppercase flex items-center gap-2">
+                  <Flame className="w-4 h-4" /> Best Sellers
+                </span>
+                <h2 className="heading-display text-4xl md:text-6xl font-bold mt-2 text-foreground">Top Selling</h2>
+              </div>
+              <Link to="/shop" className="hidden md:flex items-center gap-2 font-body text-sm font-semibold tracking-wider uppercase text-foreground hover-neon transition-colors">
+                Shop All <ChevronRight className="w-4 h-4" />
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
+              {bestSellers.map(product => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
       {/* New Arrivals */}
       <section className="py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">
