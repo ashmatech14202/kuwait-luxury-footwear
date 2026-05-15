@@ -47,6 +47,22 @@ const Index = () => {
   }));
   const trendingProducts = products.filter(p => p.isTrending);
   const newProducts = products.filter(p => p.isNew);
+
+  const { data: bestSellerData } = useBestSellerIds(90, 8);
+  const bestSellers = (() => {
+    if (!bestSellerData) return [] as typeof products;
+    const byId = new Map(products.map(p => [p.id, p]));
+    const byName = new Map(products.map(p => [p.name.trim().toLowerCase(), p]));
+    const ordered: typeof products = [];
+    bestSellerData.ids.forEach(id => { const p = byId.get(id); if (p) ordered.push(p); });
+    bestSellerData.names.forEach(n => { const p = byName.get(n); if (p && !ordered.find(x => x.id === p.id)) ordered.push(p); });
+    // Fill up to 8 with trending/new if not enough order data yet
+    if (ordered.length < 8) {
+      const fillers = [...trendingProducts, ...newProducts, ...products].filter(p => !ordered.find(x => x.id === p.id));
+      ordered.push(...fillers.slice(0, 8 - ordered.length));
+    }
+    return ordered.slice(0, 8);
+  })();
   const [email, setEmail] = useState('');
 
   const heroBanners = banners.filter(b => b.position === 'hero');
