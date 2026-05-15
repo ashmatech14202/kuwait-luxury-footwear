@@ -257,7 +257,29 @@ const Index = () => {
         </div>
       </section>
 
-      {/* New Arrivals */}
+      {/* Best Sellers (auto from orders) */}
+      {bestSellers.length > 0 && (
+        <section className="py-20 lg:py-28">
+          <div className="container mx-auto px-4 lg:px-8">
+            <div className="flex items-end justify-between mb-12">
+              <div>
+                <span className="text-neon font-body text-sm font-bold tracking-[0.3em] uppercase flex items-center gap-2">
+                  <Flame className="w-4 h-4" /> Best Sellers
+                </span>
+                <h2 className="heading-display text-4xl md:text-6xl font-bold mt-2 text-foreground">Top Selling</h2>
+              </div>
+              <Link to="/shop" className="hidden md:flex items-center gap-2 font-body text-sm font-semibold tracking-wider uppercase text-foreground hover-neon transition-colors">
+                Shop All <ChevronRight className="w-4 h-4" />
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
+              {bestSellers.map(product => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
       <section className="py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">
           <div className="flex items-end justify-between mb-12">
