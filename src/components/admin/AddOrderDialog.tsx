@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Plus, Trash2, PackagePlus } from 'lucide-react';
-import { useAddOrder, useProducts } from '@/hooks/useDatabase';
+import { useAddOrder, useUpdateOrder, useProducts, type DbOrder } from '@/hooks/useDatabase';
 import { useShippingMethods } from '@/hooks/useShippingMethods';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -19,9 +19,24 @@ interface OrderItem {
   price: number;
 }
 
-const AddOrderDialog = () => {
-  const [open, setOpen] = useState(false);
+const statuses = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled'];
+const paymentMethods = ['cod', 'card', 'knet', 'bank_transfer'];
+
+interface AddOrderDialogProps {
+  order?: DbOrder;
+  trigger?: ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}
+
+const AddOrderDialog = ({ order, trigger, open: controlledOpen, onOpenChange }: AddOrderDialogProps) => {
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = controlledOpen ?? internalOpen;
+  const setOpen = (v: boolean) => { onOpenChange ? onOpenChange(v) : setInternalOpen(v); };
+
+  const isEdit = !!order;
   const addOrder = useAddOrder();
+  const updateOrder = useUpdateOrder();
   const { data: products = [] } = useProducts();
   const { data: shippingMethods = [] } = useShippingMethods(true);
   const queryClient = useQueryClient();
@@ -34,6 +49,8 @@ const AddOrderDialog = () => {
   const [items, setItems] = useState<OrderItem[]>([{ productId: '', productName: '', size: 40, color: '', quantity: 1, price: 0 }]);
   const [shippingMethodId, setShippingMethodId] = useState<string>('');
   const [deliveryCharge, setDeliveryCharge] = useState<number>(0);
+  const [status, setStatus] = useState<string>('pending');
+  const [paymentMethod, setPaymentMethod] = useState<string>('cod');
 
   const resetForm = () => {
     setCustomerName('');
@@ -44,7 +61,38 @@ const AddOrderDialog = () => {
     setItems([{ productId: '', productName: '', size: 40, color: '', quantity: 1, price: 0 }]);
     setShippingMethodId('');
     setDeliveryCharge(0);
+    setStatus('pending');
+    setPaymentMethod('cod');
   };
+
+  // Hydrate when editing
+  useEffect(() => {
+    if (!open) return;
+    if (order) {
+      setCustomerName(order.customer_name || '');
+      setCustomerEmail(order.customer_email || '');
+      setCustomerPhone(order.customer_phone || '');
+      setShippingAddress(order.shipping_address || '');
+      setNotes(order.notes || '');
+      setStatus(order.status || 'pending');
+      setPaymentMethod(order.payment_method || 'cod');
+      const orderItems = ((order.items as any[]) || []).map(i => ({
+        productId: i.productId || '',
+        productName: i.productName || i.product_name || i.name || '',
+        size: Number(i.size) || 40,
+        color: i.color || '',
+        quantity: Number(i.quantity) || 1,
+        price: Number(i.price) || 0,
+      }));
+      setItems(orderItems.length ? orderItems : [{ productId: '', productName: '', size: 40, color: '', quantity: 1, price: 0 }]);
+      const subtotal = orderItems.reduce((s, i) => s + i.price * i.quantity, 0);
+      setDeliveryCharge(Math.max(0, Number(order.total) - subtotal));
+      setShippingMethodId('');
+    } else {
+      resetForm();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, order?.id]);
 
   const addItem = () => {
     setItems(prev => [...prev, { productId: '', productName: '', size: 40, color: '', quantity: 1, price: 0 }]);
@@ -88,43 +136,67 @@ const AddOrderDialog = () => {
       return;
     }
 
-    const orderNumber = `ORD-${Date.now().toString(36).toUpperCase()}`;
+    const composedNotes = `${notes || ''}${selectedShipping ? `\nShipping: ${selectedShipping.name} (${deliveryCharge === 0 ? 'Free' : deliveryCharge + ' KWD'})` : (deliveryCharge > 0 && !isEdit ? `\nDelivery Charge: ${deliveryCharge} KWD` : '')}`.trim();
 
     try {
-      await addOrder.mutateAsync({
-        order_number: orderNumber,
-        customer_name: customerName,
-        customer_email: customerEmail || '',
-        customer_phone: customerPhone,
-        shipping_address: shippingAddress,
-        notes: `${notes || ''}${selectedShipping ? `\nShipping: ${selectedShipping.name} (${deliveryCharge === 0 ? 'Free' : deliveryCharge + ' KWD'})` : (deliveryCharge > 0 ? `\nDelivery Charge: ${deliveryCharge} KWD` : '')}`.trim(),
-        items: items as any,
-        total,
-        status: 'pending',
-        payment_method: 'cod',
-      });
-
-      queryClient.invalidateQueries({ queryKey: ['products'] });
-      queryClient.invalidateQueries({ queryKey: ['product-variations'] });
-
-      toast.success(`Order ${orderNumber} created successfully`);
-      resetForm();
+      if (isEdit && order) {
+        await updateOrder.mutateAsync({
+          id: order.id,
+          customer_name: customerName,
+          customer_email: customerEmail || '',
+          customer_phone: customerPhone,
+          shipping_address: shippingAddress,
+          notes: composedNotes,
+          items: items as any,
+          total,
+          status,
+          payment_method: paymentMethod,
+        });
+        queryClient.invalidateQueries({ queryKey: ['orders'] });
+        toast.success(`Order ${order.order_number} updated`);
+      } else {
+        const orderNumber = `ORD-${Date.now().toString(36).toUpperCase()}`;
+        await addOrder.mutateAsync({
+          order_number: orderNumber,
+          customer_name: customerName,
+          customer_email: customerEmail || '',
+          customer_phone: customerPhone,
+          shipping_address: shippingAddress,
+          notes: composedNotes,
+          items: items as any,
+          total,
+          status,
+          payment_method: paymentMethod,
+        });
+        queryClient.invalidateQueries({ queryKey: ['products'] });
+        queryClient.invalidateQueries({ queryKey: ['product-variations'] });
+        toast.success(`Order ${orderNumber} created successfully`);
+        resetForm();
+      }
       setOpen(false);
     } catch {
-      toast.error('Failed to create order');
+      toast.error(isEdit ? 'Failed to update order' : 'Failed to create order');
     }
   };
 
+  const isPending = addOrder.isPending || updateOrder.isPending;
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button className="gap-2">
-          <PackagePlus className="h-4 w-4" /> Add Order
-        </Button>
-      </DialogTrigger>
+      {trigger !== undefined ? (
+        <DialogTrigger asChild>{trigger}</DialogTrigger>
+      ) : !isEdit && controlledOpen === undefined ? (
+        <DialogTrigger asChild>
+          <Button className="gap-2">
+            <PackagePlus className="h-4 w-4" /> Add Order
+          </Button>
+        </DialogTrigger>
+      ) : null}
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="font-heading text-xl font-bold uppercase tracking-wider">Create New Order</DialogTitle>
+          <DialogTitle className="font-heading text-xl font-bold uppercase tracking-wider">
+            {isEdit ? `Edit Order ${order?.order_number}` : 'Create New Order'}
+          </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-6 mt-4">
@@ -152,6 +224,33 @@ const AddOrderDialog = () => {
             <div className="mt-3">
               <Label className="font-body text-xs">Notes</Label>
               <Textarea value={notes} onChange={e => setNotes(e.target.value)} placeholder="Order notes..." rows={2} />
+            </div>
+          </div>
+
+          {/* Status & Payment */}
+          <div>
+            <h3 className="font-heading text-sm font-bold uppercase tracking-wider text-muted-foreground mb-3">Status & Payment</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <Label className="font-body text-xs">Status</Label>
+                <select
+                  value={status}
+                  onChange={e => setStatus(e.target.value)}
+                  className="w-full px-3 py-2 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary"
+                >
+                  {statuses.map(s => <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>)}
+                </select>
+              </div>
+              <div>
+                <Label className="font-body text-xs">Payment Method</Label>
+                <select
+                  value={paymentMethod}
+                  onChange={e => setPaymentMethod(e.target.value)}
+                  className="w-full px-3 py-2 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary"
+                >
+                  {paymentMethods.map(p => <option key={p} value={p}>{p.toUpperCase()}</option>)}
+                </select>
+              </div>
             </div>
           </div>
 
@@ -187,17 +286,15 @@ const AddOrderDialog = () => {
                         <option key={p.id} value={p.id}>{p.name} - {p.price} KWD {p.brand ? `(${p.brand})` : ''}</option>
                       ))}
                     </select>
+                    {item.productName && !item.productId && (
+                      <p className="font-body text-xs text-muted-foreground mt-1">Current: {item.productName}</p>
+                    )}
                     {item.productId && (() => {
                       const p = products.find(pr => pr.id === item.productId);
                       if (!p) return null;
                       return (
                         <div className="mt-2 flex items-center gap-3 p-2 border border-border rounded-md bg-muted/30">
-                          <img
-                            src={p.image}
-                            alt={p.name}
-                            className="w-14 h-14 object-cover rounded-md border border-border"
-                            loading="lazy"
-                          />
+                          <img src={p.image} alt={p.name} className="w-14 h-14 object-cover rounded-md border border-border" loading="lazy" />
                           <div className="flex-1 min-w-0">
                             <p className="font-body text-sm font-semibold text-foreground truncate">{p.name}</p>
                             <p className="font-body text-xs text-muted-foreground truncate">{p.brand} · {p.price} KWD</p>
@@ -270,8 +367,8 @@ const AddOrderDialog = () => {
                 <span className="font-heading text-lg font-bold text-primary">{total.toFixed(3)} KWD</span>
               </div>
             </div>
-            <Button onClick={handleSubmit} disabled={addOrder.isPending} className="gap-2">
-              {addOrder.isPending ? 'Creating...' : 'Create Order'}
+            <Button onClick={handleSubmit} disabled={isPending} className="gap-2">
+              {isPending ? (isEdit ? 'Saving...' : 'Creating...') : (isEdit ? 'Save Changes' : 'Create Order')}
             </Button>
           </div>
         </div>
