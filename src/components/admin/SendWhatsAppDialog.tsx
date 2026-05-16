@@ -1,0 +1,148 @@
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { MessageCircle, Send } from 'lucide-react';
+import type { DbOrder } from '@/hooks/useDatabase';
+import { useSettings } from '@/hooks/useDatabase';
+
+interface Props {
+  order: DbOrder;
+  trigger?: ReactNode;
+}
+
+const sanitizePhone = (phone: string) => phone.replace(/[^\d]/g, '');
+
+const buildTemplates = (order: DbOrder, siteName: string) => {
+  const name = order.customer_name || 'Customer';
+  const num = order.order_number;
+  const total = `${Number(order.total).toFixed(3)} KWD`;
+  return {
+    pending: `Hi ${name},\n\nThank you for your order ${num} at ${siteName}!\nTotal: ${total}\n\nWe have received your order and will confirm it shortly.\n\n— ${siteName}`,
+    confirmed: `Hi ${name},\n\nGreat news! Your order ${num} has been confirmed.\nTotal: ${total}\n\nWe will prepare it for shipping soon.\n\n— ${siteName}`,
+    shipped: `Hi ${name},\n\nYour order ${num} has been shipped and is on the way! 🚚\nTotal: ${total}\n\nOur courier will contact you before delivery.\n\n— ${siteName}`,
+    delivered: `Hi ${name},\n\nYour order ${num} has been delivered. ✅\nWe hope you love it!\n\nPlease share your feedback with us.\n\n— ${siteName}`,
+    cancelled: `Hi ${name},\n\nYour order ${num} has been cancelled.\nIf this was a mistake or you need help, please reply to this message.\n\n— ${siteName}`,
+    custom: `Hi ${name},\n\nRegarding your order ${num}:\n\n`,
+  } as const;
+};
+
+type TemplateKey = keyof ReturnType<typeof buildTemplates>;
+
+const templateLabels: Record<TemplateKey, string> = {
+  pending: 'Order Received',
+  confirmed: 'Order Confirmed',
+  shipped: 'Order Shipped',
+  delivered: 'Order Delivered',
+  cancelled: 'Order Cancelled',
+  custom: 'Custom Message',
+};
+
+const SendWhatsAppDialog = ({ order, trigger }: Props) => {
+  const [open, setOpen] = useState(false);
+  const { data: settings } = useSettings();
+  const siteName = settings?.site_name || 'SRK Collection';
+
+  const templates = useMemo(() => buildTemplates(order, siteName), [order, siteName]);
+  const initialKey: TemplateKey = (Object.keys(templates) as TemplateKey[]).includes(order.status as TemplateKey)
+    ? (order.status as TemplateKey)
+    : 'custom';
+
+  const [templateKey, setTemplateKey] = useState<TemplateKey>(initialKey);
+  const [message, setMessage] = useState<string>(templates[initialKey]);
+
+  useEffect(() => {
+    if (open) {
+      setTemplateKey(initialKey);
+      setMessage(templates[initialKey]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, order.id]);
+
+  const handleTemplateChange = (key: TemplateKey) => {
+    setTemplateKey(key);
+    setMessage(templates[key]);
+  };
+
+  const handleSend = () => {
+    const phone = sanitizePhone(order.customer_phone || '');
+    if (!phone) return;
+    const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+    setOpen(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        {trigger ?? (
+          <Button variant="outline" size="sm" className="gap-1.5">
+            <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
+          </Button>
+        )}
+      </DialogTrigger>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="font-heading text-lg font-bold uppercase tracking-wider">
+            Send WhatsApp to {order.customer_name}
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-4 mt-2">
+          <div>
+            <Label className="font-body text-xs">Recipient</Label>
+            <p className="font-body text-sm text-foreground">{order.customer_phone || '— no phone —'}</p>
+          </div>
+
+          <div>
+            <Label className="font-body text-xs">Template</Label>
+            <div className="flex flex-wrap gap-1.5 mt-1.5">
+              {(Object.keys(templates) as TemplateKey[]).map(key => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => handleTemplateChange(key)}
+                  className={`px-3 py-1.5 rounded-md font-body text-xs font-medium transition-colors border ${
+                    templateKey === key
+                      ? 'bg-primary text-primary-foreground border-primary'
+                      : 'bg-card text-muted-foreground border-border hover:border-primary/30 hover:text-foreground'
+                  }`}
+                >
+                  {templateLabels[key]}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <Label className="font-body text-xs">Message</Label>
+            <Textarea
+              value={message}
+              onChange={e => setMessage(e.target.value)}
+              rows={9}
+              className="font-body text-sm"
+            />
+            <p className="font-body text-xs text-muted-foreground mt-1">
+              Opens WhatsApp with this message pre-filled. Tap "Send" inside WhatsApp to deliver.
+            </p>
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
+            <Button variant="outline" size="sm" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button
+              size="sm"
+              onClick={handleSend}
+              disabled={!order.customer_phone || !message.trim()}
+              className="gap-1.5 bg-green-600 hover:bg-green-700 text-white"
+            >
+              <Send className="h-3.5 w-3.5" /> Open WhatsApp
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+export default SendWhatsAppDialog;
