@@ -36,6 +36,7 @@ import CustomersPage from "./pages/admin/CustomersPage.tsx";
 import SettingsPage from "./pages/admin/SettingsPage.tsx";
 import MarketingTrackingPage from "./pages/admin/MarketingTrackingPage.tsx";
 import PagesManager from "./pages/admin/PagesManager.tsx";
+import ReplyMakerPage from "./pages/admin/ReplyMakerPage.tsx";
 import AboutPage from "./pages/AboutPage.tsx";
 import ContactPage from "./pages/ContactPage.tsx";
 import NotFound from "./pages/NotFound.tsx";
@@ -84,6 +85,7 @@ const App = () => (
                 <Route path="shipping" element={<ShippingMethodsManager />} />
                 <Route path="reviews" element={<ReviewsManager />} />
                 <Route path="pages" element={<PagesManager />} />
+                <Route path="reply-maker" element={<ReplyMakerPage />} />
               </Route>
               <Route path="*" element={<NotFound />} />
             </Routes>
