@@ -96,6 +96,14 @@ const OrdersManager = () => {
                       <Eye className="h-3.5 w-3.5" /> View
                     </Button>
                   </Link>
+                  <AddOrderDialog
+                    order={order}
+                    trigger={
+                      <Button variant="outline" size="sm" className="gap-1.5">
+                        <Pencil className="h-3.5 w-3.5" /> Edit
+                      </Button>
+                    }
+                  />
                   <Button variant="outline" size="sm" onClick={() => printInvoice(order)} className="gap-1.5">
                     <Printer className="h-3.5 w-3.5" /> Invoice
                   </Button>
