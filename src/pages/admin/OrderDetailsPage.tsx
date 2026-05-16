@@ -80,6 +80,14 @@ const OrderDetailsPage = () => {
           <Button variant="outline" size="sm" onClick={() => printInvoice(order)} className="gap-1.5">
             <Printer className="h-3.5 w-3.5" /> Print Invoice
           </Button>
+          <SendWhatsAppDialog
+            order={order}
+            trigger={
+              <Button variant="outline" size="sm" className="gap-1.5 text-green-700 border-green-600/40 hover:bg-green-50">
+                <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
+              </Button>
+            }
+          />
           <Button variant="outline" size="sm" onClick={() => printCourierSlip(order)} className="gap-1.5">
             <Truck className="h-3.5 w-3.5" /> Courier Slip
           </Button>
