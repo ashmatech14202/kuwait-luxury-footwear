@@ -111,6 +111,14 @@ const OrdersManager = () => {
                   <Button variant="outline" size="sm" onClick={() => printCourierSlip(order)} className="gap-1.5">
                     <Truck className="h-3.5 w-3.5" /> Courier Slip
                   </Button>
+                  <SendWhatsAppDialog
+                    order={order}
+                    trigger={
+                      <Button variant="outline" size="sm" className="gap-1.5 text-green-700 border-green-600/40 hover:bg-green-50">
+                        <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
+                      </Button>
+                    }
+                  />
                   <select value={order.status} onChange={e => handleStatusChange(order.id, e.target.value)}
                     className="px-4 py-2 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary">
                     {statuses.map(s => <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>)}
