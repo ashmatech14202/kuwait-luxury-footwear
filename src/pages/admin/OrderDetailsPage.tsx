@@ -1,10 +1,11 @@
 import { useParams, Link } from 'react-router-dom';
 import { useOrders, useUpdateOrderStatus } from '@/hooks/useDatabase';
 import { printInvoice, printCourierSlip } from '@/components/admin/InvoicePrint';
-import { Printer, Truck, ArrowLeft, Package, User, MapPin, CreditCard, Clock, Pencil } from 'lucide-react';
+import { Printer, Truck, ArrowLeft, Package, User, MapPin, CreditCard, Clock, Pencil, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import AddOrderDialog from '@/components/admin/AddOrderDialog';
+import SendWhatsAppDialog from '@/components/admin/SendWhatsAppDialog';
 
 const statusColors: Record<string, string> = {
   pending: 'bg-yellow-100 text-yellow-700 border-yellow-200',
@@ -79,6 +80,14 @@ const OrderDetailsPage = () => {
           <Button variant="outline" size="sm" onClick={() => printInvoice(order)} className="gap-1.5">
             <Printer className="h-3.5 w-3.5" /> Print Invoice
           </Button>
+          <SendWhatsAppDialog
+            order={order}
+            trigger={
+              <Button variant="outline" size="sm" className="gap-1.5 text-green-700 border-green-600/40 hover:bg-green-50">
+                <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
+              </Button>
+            }
+          />
           <Button variant="outline" size="sm" onClick={() => printCourierSlip(order)} className="gap-1.5">
             <Truck className="h-3.5 w-3.5" /> Courier Slip
           </Button>
