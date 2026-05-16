@@ -1,0 +1,113 @@
+// Edge function: generates English + Bangla customer-reply drafts from a customer message
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+interface RequestBody {
+  customerMessage: string;
+  tone?: string; // friendly | professional | apologetic | promotional
+  context?: string; // optional extra (order #, status, product info)
+  brandName?: string;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  try {
+    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    if (!LOVABLE_API_KEY) {
+      return new Response(JSON.stringify({ error: "LOVABLE_API_KEY not configured" }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const body = (await req.json()) as RequestBody;
+    const customerMessage = (body.customerMessage || "").trim();
+    if (!customerMessage) {
+      return new Response(JSON.stringify({ error: "customerMessage is required" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const tone = body.tone || "friendly";
+    const brandName = body.brandName || "SRK Collection";
+    const context = body.context ? `\nAdditional context:\n${body.context}` : "";
+
+    const systemPrompt = `You are a customer support assistant for ${brandName}, a sports e-commerce store in Kuwait. Write short, helpful replies to customer messages. Be warm, clear, and professional. Tone: ${tone}. Never invent order details, prices, or shipping dates that are not given. If information is missing, politely ask for it. Always end with a friendly sign-off from ${brandName}.
+
+You will respond with a single JSON object having exactly two keys:
+- "english": the reply in natural English
+- "bangla": the SAME reply written naturally in Bangla (Bengali script). Keep brand names and order numbers in English.
+
+Do not include any text outside the JSON.`;
+
+    const userPrompt = `Customer message:\n"""\n${customerMessage}\n"""${context}\n\nWrite the reply now as the JSON object.`;
+
+    const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${LOVABLE_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "google/gemini-2.5-flash",
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt },
+        ],
+        response_format: { type: "json_object" },
+      }),
+    });
+
+    if (!aiResponse.ok) {
+      const text = await aiResponse.text();
+      if (aiResponse.status === 429) {
+        return new Response(JSON.stringify({ error: "Rate limit exceeded. Please try again shortly." }), {
+          status: 429,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (aiResponse.status === 402) {
+        return new Response(JSON.stringify({ error: "AI credits exhausted. Add credits in Workspace Settings." }), {
+          status: 402,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      return new Response(JSON.stringify({ error: `AI gateway error [${aiResponse.status}]: ${text}` }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const aiData = await aiResponse.json();
+    const raw = aiData?.choices?.[0]?.message?.content || "{}";
+    let parsed: { english?: string; bangla?: string } = {};
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      // Try to extract JSON from a fenced block
+      const match = raw.match(/\{[\s\S]*\}/);
+      if (match) {
+        try { parsed = JSON.parse(match[0]); } catch { /* ignore */ }
+      }
+    }
+
+    return new Response(
+      JSON.stringify({
+        english: parsed.english || "",
+        bangla: parsed.bangla || "",
+      }),
+      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+    );
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "Unknown error";
+    return new Response(JSON.stringify({ error: msg }), {
+      status: 500,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+});
