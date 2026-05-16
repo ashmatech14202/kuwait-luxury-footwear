@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useOrders, useUpdateOrderStatus, useDeleteOrder } from '@/hooks/useDatabase';
 import { toast } from 'sonner';
 import { printInvoice, printCourierSlip } from '@/components/admin/InvoicePrint';
-import { Printer, Truck, Trash2, Eye } from 'lucide-react';
+import { Printer, Truck, Trash2, Eye, Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import AddOrderDialog from '@/components/admin/AddOrderDialog';
 const statusColors: Record<string, string> = {
@@ -96,6 +96,14 @@ const OrdersManager = () => {
                       <Eye className="h-3.5 w-3.5" /> View
                     </Button>
                   </Link>
+                  <AddOrderDialog
+                    order={order}
+                    trigger={
+                      <Button variant="outline" size="sm" className="gap-1.5">
+                        <Pencil className="h-3.5 w-3.5" /> Edit
+                      </Button>
+                    }
+                  />
                   <Button variant="outline" size="sm" onClick={() => printInvoice(order)} className="gap-1.5">
                     <Printer className="h-3.5 w-3.5" /> Invoice
                   </Button>
