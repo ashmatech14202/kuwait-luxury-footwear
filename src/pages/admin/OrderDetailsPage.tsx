@@ -1,10 +1,11 @@
 import { useParams, Link } from 'react-router-dom';
 import { useOrders, useUpdateOrderStatus } from '@/hooks/useDatabase';
 import { printInvoice, printCourierSlip } from '@/components/admin/InvoicePrint';
-import { Printer, Truck, ArrowLeft, Package, User, MapPin, CreditCard, Clock, Pencil } from 'lucide-react';
+import { Printer, Truck, ArrowLeft, Package, User, MapPin, CreditCard, Clock, Pencil, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import AddOrderDialog from '@/components/admin/AddOrderDialog';
+import SendWhatsAppDialog from '@/components/admin/SendWhatsAppDialog';
 
 const statusColors: Record<string, string> = {
   pending: 'bg-yellow-100 text-yellow-700 border-yellow-200',
