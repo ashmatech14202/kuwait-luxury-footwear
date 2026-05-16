@@ -68,6 +68,14 @@ const OrderDetailsPage = () => {
           </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
+          <AddOrderDialog
+            order={order}
+            trigger={
+              <Button variant="default" size="sm" className="gap-1.5">
+                <Pencil className="h-3.5 w-3.5" /> Edit Order
+              </Button>
+            }
+          />
           <Button variant="outline" size="sm" onClick={() => printInvoice(order)} className="gap-1.5">
             <Printer className="h-3.5 w-3.5" /> Print Invoice
           </Button>
