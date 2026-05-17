@@ -21,10 +21,45 @@ const ShopPage = () => {
   const categoryFilter = searchParams.get('category') || '';
   const [search, setSearch] = useState('');
   const [brandFilter, setBrandFilter] = useState('');
+  const [sizeFilter, setSizeFilter] = useState<string>('');
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 100]);
   const [showFilters, setShowFilters] = useState(false);
 
-  const products = useMemo(() => {
+  const productIds = useMemo(() => dbProducts.map(p => p.id), [dbProducts]);
+  const { data: allVariations = [] } = useAllVariationsForProducts(productIds);
+
+  // Build a map: productId -> Set of in-stock sizes (from variations + fallback to product.sizes if product.stock>0)
+  const inStockSizesByProduct = useMemo(() => {
+    const map = new Map<string, Set<string>>();
+    allVariations.forEach(v => {
+      if (v.stock > 0 && v.size) {
+        const key = String(v.size).trim();
+        if (!key) return;
+        if (!map.has(v.product_id)) map.set(v.product_id, new Set());
+        map.get(v.product_id)!.add(key);
+      }
+    });
+    // Fallback: for products with no variations but stock > 0, treat their listed sizes as in stock
+    dbProducts.forEach(p => {
+      const hasAnyVariation = allVariations.some(v => v.product_id === p.id);
+      if (!hasAnyVariation && (p.stock ?? 0) > 0) {
+        const sizes = (p.sizes || []).map(s => String(s).trim()).filter(Boolean);
+        if (sizes.length) map.set(p.id, new Set(sizes));
+      }
+    });
+    return map;
+  }, [allVariations, dbProducts]);
+
+  const availableSizes = useMemo(() => {
+    const set = new Set<string>();
+    inStockSizesByProduct.forEach(sizes => sizes.forEach(s => set.add(s)));
+    return Array.from(set).sort((a, b) => {
+      const na = Number(a), nb = Number(b);
+      if (!isNaN(na) && !isNaN(nb)) return na - nb;
+      return a.localeCompare(b);
+    });
+  }, [inStockSizesByProduct]);
+
     return dbProducts.map(p => ({
       id: p.id, name: p.name, brand: p.brand, price: Number(p.price),
       originalPrice: p.original_price ? Number(p.original_price) : undefined,
