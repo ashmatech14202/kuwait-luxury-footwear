@@ -115,7 +115,7 @@ const ReplyMakerPage = () => {
           <Sparkles className="w-6 h-6 text-primary" /> AI Reply Maker
         </h1>
         <p className="font-body text-sm text-muted-foreground mt-1">
-          Paste a customer message — get a ready-to-send reply in English & Bangla.
+          Paste a customer message — get a ready-to-send reply in English, Bangla & Arabic.
         </p>
       </div>
 
