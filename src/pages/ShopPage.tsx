@@ -86,7 +86,7 @@ const ShopPage = () => {
       if (p.price < priceRange[0] || p.price > priceRange[1]) return false;
       if (sizeFilter) {
         const sizes = inStockSizesByProduct.get(p.id);
-        if (!sizes || !sizes.has(sizeFilter)) return false;
+        if (!sizes || !sizes.has(sizeFilter.toUpperCase())) return false;
       }
       return true;
     });
