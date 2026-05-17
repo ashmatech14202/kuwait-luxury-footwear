@@ -21,6 +21,7 @@ const ReplyMakerPage = () => {
   const [customerPhone, setCustomerPhone] = useState('');
   const [englishReply, setEnglishReply] = useState('');
   const [banglaReply, setBanglaReply] = useState('');
+  const [arabicReply, setArabicReply] = useState('');
   const [loading, setLoading] = useState(false);
 
   const handleGenerate = async () => {
