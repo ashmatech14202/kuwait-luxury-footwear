@@ -1,7 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, SlidersHorizontal } from 'lucide-react';
-import { brands } from '@/data/products';
 import { useActiveProducts } from '@/hooks/useDatabase';
 import { useActiveCategories } from '@/hooks/useCategories';
 import { useAllProductCategories } from '@/hooks/useProductCategories';
@@ -20,7 +19,6 @@ const ShopPage = () => {
   const { t } = useLanguage();
   const categoryFilter = searchParams.get('category') || '';
   const [search, setSearch] = useState('');
-  const [brandFilter, setBrandFilter] = useState('');
   const [sizeFilter, setSizeFilter] = useState<string>('');
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 100]);
   const [showFilters, setShowFilters] = useState(false);
@@ -81,8 +79,7 @@ const ShopPage = () => {
         const inLinks = productIdsInCategory?.has(p.id) ?? false;
         if (!inLegacy && !inLinks) return false;
       }
-      if (brandFilter && p.brand !== brandFilter) return false;
-      if (search && !p.name.toLowerCase().includes(search.toLowerCase()) && !p.brand.toLowerCase().includes(search.toLowerCase())) return false;
+      if (search && !p.name.toLowerCase().includes(search.toLowerCase())) return false;
       if (p.price < priceRange[0] || p.price > priceRange[1]) return false;
       if (sizeFilter) {
         const sizes = inStockSizesByProduct.get(p.id);
@@ -90,11 +87,12 @@ const ShopPage = () => {
       }
       return true;
     });
-  }, [products, categoryFilter, brandFilter, search, priceRange, sizeFilter, inStockSizesByProduct, dbCategories, productCategoryLinks]);
+    }, [products, categoryFilter, search, priceRange, sizeFilter, inStockSizesByProduct, dbCategories, productCategoryLinks]);
 
   const setCategory = (cat: string) => {
     if (cat) setSearchParams({ category: cat });
     else setSearchParams({});
+    setShowFilters(false);
   };
 
   const activeCategoryName = dbCategories.find(c => c.slug === categoryFilter)?.name;
@@ -142,21 +140,6 @@ const ShopPage = () => {
                         className={`block w-full text-left font-body text-sm py-1.5 transition-colors ${categoryFilter === cat.slug ? 'text-neon font-semibold' : 'text-muted-foreground hover:text-foreground'}`}>
                         {cat.image_url && <img src={cat.image_url} alt="" className="w-4 h-4 inline-block mr-2 rounded object-cover" />}
                         {cat.name}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <h3 className="font-heading font-bold uppercase tracking-wider text-sm mb-4 text-foreground">{t('shop.brands')}</h3>
-                  <div className="space-y-2">
-                    <button onClick={() => setBrandFilter('')}
-                      className={`block w-full text-left font-body text-sm py-1.5 transition-colors ${!brandFilter ? 'text-neon font-semibold' : 'text-muted-foreground hover:text-foreground'}`}>
-                      {t('shop.all_brands')}
-                    </button>
-                    {brands.map(brand => (
-                      <button key={brand} onClick={() => setBrandFilter(brand)}
-                        className={`block w-full text-left font-body text-sm py-1.5 transition-colors ${brandFilter === brand ? 'text-neon font-semibold' : 'text-muted-foreground hover:text-foreground'}`}>
-                        {brand}
                       </button>
                     ))}
                   </div>

@@ -180,7 +180,7 @@ const ProductPage = () => {
             </div>
 
             <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 }}>
-              <span className="font-body text-sm text-neon font-bold tracking-wider uppercase">{product.brand}</span>
+              
               <h1 className="heading-display text-3xl md:text-5xl font-bold mt-1 mb-4 text-foreground">{product.name}</h1>
 
               <div className="flex items-center gap-3 mb-6">
