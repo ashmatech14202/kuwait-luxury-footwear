@@ -144,7 +144,6 @@ const ShopPage = () => {
                     ))}
                   </div>
                 </div>
-                </div>
                 <div>
                   <h3 className="font-heading font-bold uppercase tracking-wider text-sm mb-4 text-foreground">{t('shop.price')}</h3>
                   <div className="flex gap-3 items-center font-body text-sm">
