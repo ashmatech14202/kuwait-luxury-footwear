@@ -10,7 +10,9 @@ const DRIVER_COST_PER_DELIVERED_ORDER = 1; // KWD paid to driver per delivered o
 const Dashboard = () => {
   const { data: orders = [] } = useOrders();
   const { data: products = [] } = useProducts();
+  const { data: settings } = useSettings();
   const { data: allVariations = [] } = useAllVariationsForProducts(products.map(p => p.id));
+  const promotionCostUsd = Number((settings as any)?.promotion_cost_usd) || 0;
 
   // Build low-stock list: include variations under threshold, plus products with no variations whose own stock is low
   const productsWithVariations = new Set(allVariations.map(v => v.product_id));
