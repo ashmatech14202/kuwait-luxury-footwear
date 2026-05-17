@@ -32,6 +32,7 @@ const ReplyMakerPage = () => {
     setLoading(true);
     setEnglishReply('');
     setBanglaReply('');
+    setArabicReply('');
     try {
       const { data, error } = await supabase.functions.invoke('generate-reply', {
         body: { customerMessage, tone, context },
@@ -40,7 +41,8 @@ const ReplyMakerPage = () => {
       if (data?.error) throw new Error(data.error);
       setEnglishReply(data?.english || '');
       setBanglaReply(data?.bangla || '');
-      if (!data?.english && !data?.bangla) {
+      setArabicReply(data?.arabic || '');
+      if (!data?.english && !data?.bangla && !data?.arabic) {
         toast.error('AI returned an empty reply. Try again.');
       } else {
         toast.success('Reply generated');
