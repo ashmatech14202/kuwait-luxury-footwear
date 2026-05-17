@@ -31,20 +31,19 @@ const ShopPage = () => {
   // Build a map: productId -> Set of in-stock sizes (from variations + fallback to product.sizes if product.stock>0)
   const inStockSizesByProduct = useMemo(() => {
     const map = new Map<string, Set<string>>();
+    const add = (pid: string, raw: any) => {
+      const key = String(raw ?? '').trim().toUpperCase();
+      if (!key) return;
+      if (!map.has(pid)) map.set(pid, new Set());
+      map.get(pid)!.add(key);
+    };
     allVariations.forEach(v => {
-      if (v.stock > 0 && v.size) {
-        const key = String(v.size).trim();
-        if (!key) return;
-        if (!map.has(v.product_id)) map.set(v.product_id, new Set());
-        map.get(v.product_id)!.add(key);
-      }
+      if (v.stock > 0) add(v.product_id, v.size);
     });
-    // Fallback: for products with no variations but stock > 0, treat their listed sizes as in stock
     dbProducts.forEach(p => {
       const hasAnyVariation = allVariations.some(v => v.product_id === p.id);
       if (!hasAnyVariation && (p.stock ?? 0) > 0) {
-        const sizes = (p.sizes || []).map(s => String(s).trim()).filter(Boolean);
-        if (sizes.length) map.set(p.id, new Set(sizes));
+        (p.sizes || []).forEach(s => add(p.id, s));
       }
     });
     return map;
@@ -87,7 +86,7 @@ const ShopPage = () => {
       if (p.price < priceRange[0] || p.price > priceRange[1]) return false;
       if (sizeFilter) {
         const sizes = inStockSizesByProduct.get(p.id);
-        if (!sizes || !sizes.has(sizeFilter)) return false;
+        if (!sizes || !sizes.has(sizeFilter.toUpperCase())) return false;
       }
       return true;
     });
@@ -162,34 +161,6 @@ const ShopPage = () => {
                     ))}
                   </div>
                 </div>
-                {availableSizes.length > 0 && (
-                  <div>
-                    <h3 className="font-heading font-bold uppercase tracking-wider text-sm mb-4 text-foreground">
-                      Size <span className="text-muted-foreground font-body normal-case text-xs">(in stock)</span>
-                    </h3>
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        onClick={() => setSizeFilter('')}
-                        className={`px-3 py-1.5 border rounded-sm font-body text-xs transition-colors ${
-                          !sizeFilter ? 'border-neon text-neon font-semibold' : 'border-border text-muted-foreground hover:border-foreground hover:text-foreground'
-                        }`}
-                      >
-                        All
-                      </button>
-                      {availableSizes.map(sz => (
-                        <button
-                          key={sz}
-                          onClick={() => setSizeFilter(sz === sizeFilter ? '' : sz)}
-                          className={`min-w-[42px] px-3 py-1.5 border rounded-sm font-body text-xs transition-colors ${
-                            sizeFilter === sz ? 'border-neon text-neon font-semibold bg-neon/5' : 'border-border text-foreground hover:border-neon'
-                          }`}
-                        >
-                          {sz}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
                 <div>
                   <h3 className="font-heading font-bold uppercase tracking-wider text-sm mb-4 text-foreground">{t('shop.price')}</h3>
                   <div className="flex gap-3 items-center font-body text-sm">
@@ -204,6 +175,39 @@ const ShopPage = () => {
             </aside>
 
             <div className="flex-1">
+              {availableSizes.length > 0 && (
+                <div className="mb-6 border border-border rounded-sm bg-card p-3 md:p-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <h3 className="font-heading font-bold uppercase tracking-wider text-xs md:text-sm text-foreground">
+                      Size <span className="text-muted-foreground font-body normal-case text-[10px] md:text-xs">(in stock)</span>
+                    </h3>
+                    {sizeFilter && (
+                      <button onClick={() => setSizeFilter('')} className="text-xs font-body text-neon underline">Clear</button>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      onClick={() => setSizeFilter('')}
+                      className={`px-3 py-1.5 border rounded-sm font-body text-xs transition-colors ${
+                        !sizeFilter ? 'border-neon text-neon font-semibold bg-neon/5' : 'border-border text-muted-foreground hover:border-foreground hover:text-foreground'
+                      }`}
+                    >
+                      All
+                    </button>
+                    {availableSizes.map(sz => (
+                      <button
+                        key={sz}
+                        onClick={() => setSizeFilter(sz === sizeFilter ? '' : sz)}
+                        className={`min-w-[44px] px-3 py-1.5 border rounded-sm font-body text-xs transition-colors ${
+                          sizeFilter === sz ? 'border-neon text-neon font-semibold bg-neon/5' : 'border-border text-foreground hover:border-neon'
+                        }`}
+                      >
+                        {sz}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <p className="font-body text-sm text-muted-foreground mb-6">{filtered.length} {t('shop.products_found')}</p>
               {isLoading ? (
                 <div className="text-center py-20">
