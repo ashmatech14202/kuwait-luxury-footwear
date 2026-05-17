@@ -175,6 +175,39 @@ const ShopPage = () => {
             </aside>
 
             <div className="flex-1">
+              {availableSizes.length > 0 && (
+                <div className="mb-6 border border-border rounded-sm bg-card p-3 md:p-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <h3 className="font-heading font-bold uppercase tracking-wider text-xs md:text-sm text-foreground">
+                      Size <span className="text-muted-foreground font-body normal-case text-[10px] md:text-xs">(in stock)</span>
+                    </h3>
+                    {sizeFilter && (
+                      <button onClick={() => setSizeFilter('')} className="text-xs font-body text-neon underline">Clear</button>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      onClick={() => setSizeFilter('')}
+                      className={`px-3 py-1.5 border rounded-sm font-body text-xs transition-colors ${
+                        !sizeFilter ? 'border-neon text-neon font-semibold bg-neon/5' : 'border-border text-muted-foreground hover:border-foreground hover:text-foreground'
+                      }`}
+                    >
+                      All
+                    </button>
+                    {availableSizes.map(sz => (
+                      <button
+                        key={sz}
+                        onClick={() => setSizeFilter(sz === sizeFilter ? '' : sz)}
+                        className={`min-w-[44px] px-3 py-1.5 border rounded-sm font-body text-xs transition-colors ${
+                          sizeFilter === sz ? 'border-neon text-neon font-semibold bg-neon/5' : 'border-border text-foreground hover:border-neon'
+                        }`}
+                      >
+                        {sz}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <p className="font-body text-sm text-muted-foreground mb-6">{filtered.length} {t('shop.products_found')}</p>
               {isLoading ? (
                 <div className="text-center py-20">
