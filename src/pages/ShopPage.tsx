@@ -5,6 +5,7 @@ import { brands } from '@/data/products';
 import { useActiveProducts } from '@/hooks/useDatabase';
 import { useActiveCategories } from '@/hooks/useCategories';
 import { useAllProductCategories } from '@/hooks/useProductCategories';
+import { useAllVariationsForProducts } from '@/hooks/useProductVariations';
 import { useLanguage } from '@/context/LanguageContext';
 import ProductCard from '@/components/ProductCard';
 import Navbar from '@/components/Navbar';
@@ -20,8 +21,44 @@ const ShopPage = () => {
   const categoryFilter = searchParams.get('category') || '';
   const [search, setSearch] = useState('');
   const [brandFilter, setBrandFilter] = useState('');
+  const [sizeFilter, setSizeFilter] = useState<string>('');
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 100]);
   const [showFilters, setShowFilters] = useState(false);
+
+  const productIds = useMemo(() => dbProducts.map(p => p.id), [dbProducts]);
+  const { data: allVariations = [] } = useAllVariationsForProducts(productIds);
+
+  // Build a map: productId -> Set of in-stock sizes (from variations + fallback to product.sizes if product.stock>0)
+  const inStockSizesByProduct = useMemo(() => {
+    const map = new Map<string, Set<string>>();
+    allVariations.forEach(v => {
+      if (v.stock > 0 && v.size) {
+        const key = String(v.size).trim();
+        if (!key) return;
+        if (!map.has(v.product_id)) map.set(v.product_id, new Set());
+        map.get(v.product_id)!.add(key);
+      }
+    });
+    // Fallback: for products with no variations but stock > 0, treat their listed sizes as in stock
+    dbProducts.forEach(p => {
+      const hasAnyVariation = allVariations.some(v => v.product_id === p.id);
+      if (!hasAnyVariation && (p.stock ?? 0) > 0) {
+        const sizes = (p.sizes || []).map(s => String(s).trim()).filter(Boolean);
+        if (sizes.length) map.set(p.id, new Set(sizes));
+      }
+    });
+    return map;
+  }, [allVariations, dbProducts]);
+
+  const availableSizes = useMemo(() => {
+    const set = new Set<string>();
+    inStockSizesByProduct.forEach(sizes => sizes.forEach(s => set.add(s)));
+    return Array.from(set).sort((a, b) => {
+      const na = Number(a), nb = Number(b);
+      if (!isNaN(na) && !isNaN(nb)) return na - nb;
+      return a.localeCompare(b);
+    });
+  }, [inStockSizesByProduct]);
 
   const products = useMemo(() => {
     return dbProducts.map(p => ({
@@ -41,7 +78,6 @@ const ShopPage = () => {
       : null;
     return products.filter(p => {
       if (categoryFilter) {
-        // Match either the legacy primary category or any link in product_categories
         const inLegacy = p.category === categoryFilter;
         const inLinks = productIdsInCategory?.has(p.id) ?? false;
         if (!inLegacy && !inLinks) return false;
@@ -49,9 +85,13 @@ const ShopPage = () => {
       if (brandFilter && p.brand !== brandFilter) return false;
       if (search && !p.name.toLowerCase().includes(search.toLowerCase()) && !p.brand.toLowerCase().includes(search.toLowerCase())) return false;
       if (p.price < priceRange[0] || p.price > priceRange[1]) return false;
+      if (sizeFilter) {
+        const sizes = inStockSizesByProduct.get(p.id);
+        if (!sizes || !sizes.has(sizeFilter)) return false;
+      }
       return true;
     });
-  }, [products, categoryFilter, brandFilter, search, priceRange, dbCategories, productCategoryLinks]);
+  }, [products, categoryFilter, brandFilter, search, priceRange, sizeFilter, inStockSizesByProduct, dbCategories, productCategoryLinks]);
 
   const setCategory = (cat: string) => {
     if (cat) setSearchParams({ category: cat });
@@ -122,6 +162,34 @@ const ShopPage = () => {
                     ))}
                   </div>
                 </div>
+                {availableSizes.length > 0 && (
+                  <div>
+                    <h3 className="font-heading font-bold uppercase tracking-wider text-sm mb-4 text-foreground">
+                      Size <span className="text-muted-foreground font-body normal-case text-xs">(in stock)</span>
+                    </h3>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        onClick={() => setSizeFilter('')}
+                        className={`px-3 py-1.5 border rounded-sm font-body text-xs transition-colors ${
+                          !sizeFilter ? 'border-neon text-neon font-semibold' : 'border-border text-muted-foreground hover:border-foreground hover:text-foreground'
+                        }`}
+                      >
+                        All
+                      </button>
+                      {availableSizes.map(sz => (
+                        <button
+                          key={sz}
+                          onClick={() => setSizeFilter(sz === sizeFilter ? '' : sz)}
+                          className={`min-w-[42px] px-3 py-1.5 border rounded-sm font-body text-xs transition-colors ${
+                            sizeFilter === sz ? 'border-neon text-neon font-semibold bg-neon/5' : 'border-border text-foreground hover:border-neon'
+                          }`}
+                        >
+                          {sz}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <div>
                   <h3 className="font-heading font-bold uppercase tracking-wider text-sm mb-4 text-foreground">{t('shop.price')}</h3>
                   <div className="flex gap-3 items-center font-body text-sm">
