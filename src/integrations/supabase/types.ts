@@ -571,6 +571,7 @@ export type Database = {
           logo_url: string | null
           meta_description: string | null
           meta_title: string | null
+          promotion_cost_usd: number
           site_description: string | null
           site_name: string | null
           tiktok_access_token: string | null
@@ -619,6 +620,7 @@ export type Database = {
           logo_url?: string | null
           meta_description?: string | null
           meta_title?: string | null
+          promotion_cost_usd?: number
           site_description?: string | null
           site_name?: string | null
           tiktok_access_token?: string | null
@@ -667,6 +669,7 @@ export type Database = {
           logo_url?: string | null
           meta_description?: string | null
           meta_title?: string | null
+          promotion_cost_usd?: number
           site_description?: string | null
           site_name?: string | null
           tiktok_access_token?: string | null
