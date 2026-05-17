@@ -94,11 +94,10 @@ Do not include any text outside the JSON.`;
 
     const aiData = await aiResponse.json();
     const raw = aiData?.choices?.[0]?.message?.content || "{}";
-    let parsed: { english?: string; bangla?: string } = {};
+    let parsed: { english?: string; bangla?: string; arabic?: string } = {};
     try {
       parsed = JSON.parse(raw);
     } catch {
-      // Try to extract JSON from a fenced block
       const match = raw.match(/\{[\s\S]*\}/);
       if (match) {
         try { parsed = JSON.parse(match[0]); } catch { /* ignore */ }
@@ -109,6 +108,7 @@ Do not include any text outside the JSON.`;
       JSON.stringify({
         english: parsed.english || "",
         bangla: parsed.bangla || "",
+        arabic: parsed.arabic || "",
       }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
