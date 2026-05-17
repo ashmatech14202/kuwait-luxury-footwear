@@ -1,7 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, SlidersHorizontal } from 'lucide-react';
-import { brands } from '@/data/products';
 import { useActiveProducts } from '@/hooks/useDatabase';
 import { useActiveCategories } from '@/hooks/useCategories';
 import { useAllProductCategories } from '@/hooks/useProductCategories';
@@ -20,7 +19,6 @@ const ShopPage = () => {
   const { t } = useLanguage();
   const categoryFilter = searchParams.get('category') || '';
   const [search, setSearch] = useState('');
-  const [brandFilter, setBrandFilter] = useState('');
   const [sizeFilter, setSizeFilter] = useState<string>('');
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 100]);
   const [showFilters, setShowFilters] = useState(false);
@@ -90,11 +88,12 @@ const ShopPage = () => {
       }
       return true;
     });
-  }, [products, categoryFilter, brandFilter, search, priceRange, sizeFilter, inStockSizesByProduct, dbCategories, productCategoryLinks]);
+    }, [products, categoryFilter, search, priceRange, sizeFilter, inStockSizesByProduct, dbCategories, productCategoryLinks]);
 
   const setCategory = (cat: string) => {
     if (cat) setSearchParams({ category: cat });
     else setSearchParams({});
+    setShowFilters(false);
   };
 
   const activeCategoryName = dbCategories.find(c => c.slug === categoryFilter)?.name;
