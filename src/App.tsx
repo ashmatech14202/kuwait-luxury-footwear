@@ -11,6 +11,7 @@ import FacebookPixelProvider from "@/components/FacebookPixelProvider";
 import ProtectedAdminRoute from "@/components/ProtectedAdminRoute";
 import VisitorTracker from "@/components/VisitorTracker";
 import ScrollToTop from "@/components/ScrollToTop";
+import LanguageSelectModal from "@/components/LanguageSelectModal";
 import Index from "./pages/Index.tsx";
 import ShopPage from "./pages/ShopPage.tsx";
 import ProductPage from "./pages/ProductPage.tsx";
@@ -53,6 +54,7 @@ const App = () => (
           <BrowserRouter>
             <LanguageProvider>
             <ScrollToTop />
+            <LanguageSelectModal />
             <Routes>
               <Route path="/" element={<Index />} />
               <Route path="/shop" element={<ShopPage />} />
