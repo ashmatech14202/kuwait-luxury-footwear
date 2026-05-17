@@ -94,7 +94,12 @@ const ReplyMakerPage = () => {
       </div>
       <Textarea
         value={text}
-        onChange={(e) => (title.toLowerCase().includes('bangla') ? setBanglaReply(e.target.value) : setEnglishReply(e.target.value))}
+        onChange={(e) => {
+          const t = title.toLowerCase();
+          if (t.includes('bangla')) setBanglaReply(e.target.value);
+          else if (t.includes('arabic')) setArabicReply(e.target.value);
+          else setEnglishReply(e.target.value);
+        }}
         rows={8}
         dir={dir}
         placeholder={loading ? 'Generating…' : 'Reply will appear here'}
