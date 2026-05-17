@@ -179,6 +179,7 @@ const ReplyMakerPage = () => {
         <div className="space-y-4">
           <ReplyCard title="English Reply" text={englishReply} dir="ltr" />
           <ReplyCard title="Bangla Reply (বাংলা)" text={banglaReply} dir="ltr" />
+          <ReplyCard title="Arabic Reply (العربية)" text={arabicReply} dir="rtl" />
         </div>
       </div>
     </div>
