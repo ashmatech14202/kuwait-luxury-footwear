@@ -79,8 +79,7 @@ const ShopPage = () => {
         const inLinks = productIdsInCategory?.has(p.id) ?? false;
         if (!inLegacy && !inLinks) return false;
       }
-      if (brandFilter && p.brand !== brandFilter) return false;
-      if (search && !p.name.toLowerCase().includes(search.toLowerCase()) && !p.brand.toLowerCase().includes(search.toLowerCase())) return false;
+      if (search && !p.name.toLowerCase().includes(search.toLowerCase())) return false;
       if (p.price < priceRange[0] || p.price > priceRange[1]) return false;
       if (sizeFilter) {
         const sizes = inStockSizesByProduct.get(p.id);
@@ -145,20 +144,6 @@ const ShopPage = () => {
                     ))}
                   </div>
                 </div>
-                <div>
-                  <h3 className="font-heading font-bold uppercase tracking-wider text-sm mb-4 text-foreground">{t('shop.brands')}</h3>
-                  <div className="space-y-2">
-                    <button onClick={() => setBrandFilter('')}
-                      className={`block w-full text-left font-body text-sm py-1.5 transition-colors ${!brandFilter ? 'text-neon font-semibold' : 'text-muted-foreground hover:text-foreground'}`}>
-                      {t('shop.all_brands')}
-                    </button>
-                    {brands.map(brand => (
-                      <button key={brand} onClick={() => setBrandFilter(brand)}
-                        className={`block w-full text-left font-body text-sm py-1.5 transition-colors ${brandFilter === brand ? 'text-neon font-semibold' : 'text-muted-foreground hover:text-foreground'}`}>
-                        {brand}
-                      </button>
-                    ))}
-                  </div>
                 </div>
                 <div>
                   <h3 className="font-heading font-bold uppercase tracking-wider text-sm mb-4 text-foreground">{t('shop.price')}</h3>
