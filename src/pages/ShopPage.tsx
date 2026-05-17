@@ -31,20 +31,19 @@ const ShopPage = () => {
   // Build a map: productId -> Set of in-stock sizes (from variations + fallback to product.sizes if product.stock>0)
   const inStockSizesByProduct = useMemo(() => {
     const map = new Map<string, Set<string>>();
+    const add = (pid: string, raw: any) => {
+      const key = String(raw ?? '').trim().toUpperCase();
+      if (!key) return;
+      if (!map.has(pid)) map.set(pid, new Set());
+      map.get(pid)!.add(key);
+    };
     allVariations.forEach(v => {
-      if (v.stock > 0 && v.size) {
-        const key = String(v.size).trim();
-        if (!key) return;
-        if (!map.has(v.product_id)) map.set(v.product_id, new Set());
-        map.get(v.product_id)!.add(key);
-      }
+      if (v.stock > 0) add(v.product_id, v.size);
     });
-    // Fallback: for products with no variations but stock > 0, treat their listed sizes as in stock
     dbProducts.forEach(p => {
       const hasAnyVariation = allVariations.some(v => v.product_id === p.id);
       if (!hasAnyVariation && (p.stock ?? 0) > 0) {
-        const sizes = (p.sizes || []).map(s => String(s).trim()).filter(Boolean);
-        if (sizes.length) map.set(p.id, new Set(sizes));
+        (p.sizes || []).forEach(s => add(p.id, s));
       }
     });
     return map;
