@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, Star, Zap, Truck, RefreshCw, Shield, ChevronRight, ChevronLeft, Flame } from 'lucide-react';
-import { brands } from '@/data/products';
+
 import { useActiveProducts, useActiveBanners } from '@/hooks/useDatabase';
 import { useActiveCategories } from '@/hooks/useCategories';
 import { useBestSellerIds } from '@/hooks/useBestSellers';
@@ -181,14 +181,6 @@ const Index = () => {
         </section>
       )}
 
-      {/* Brand Ticker */}
-      <section className="py-5 border-b border-border bg-card overflow-hidden">
-        <div className="flex items-center gap-12 animate-marquee whitespace-nowrap">
-          {[...brands, ...brands, ...brands].map((brand, i) => (
-            <span key={i} className="font-heading text-2xl font-bold text-muted-foreground/30 uppercase tracking-wider">{brand}</span>
-          ))}
-        </div>
-      </section>
 
       {/* Categories Grid */}
       <section className="py-12 md:py-20 lg:py-28">
