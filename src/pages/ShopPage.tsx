@@ -162,34 +162,6 @@ const ShopPage = () => {
                     ))}
                   </div>
                 </div>
-                {availableSizes.length > 0 && (
-                  <div>
-                    <h3 className="font-heading font-bold uppercase tracking-wider text-sm mb-4 text-foreground">
-                      Size <span className="text-muted-foreground font-body normal-case text-xs">(in stock)</span>
-                    </h3>
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        onClick={() => setSizeFilter('')}
-                        className={`px-3 py-1.5 border rounded-sm font-body text-xs transition-colors ${
-                          !sizeFilter ? 'border-neon text-neon font-semibold' : 'border-border text-muted-foreground hover:border-foreground hover:text-foreground'
-                        }`}
-                      >
-                        All
-                      </button>
-                      {availableSizes.map(sz => (
-                        <button
-                          key={sz}
-                          onClick={() => setSizeFilter(sz === sizeFilter ? '' : sz)}
-                          className={`min-w-[42px] px-3 py-1.5 border rounded-sm font-body text-xs transition-colors ${
-                            sizeFilter === sz ? 'border-neon text-neon font-semibold bg-neon/5' : 'border-border text-foreground hover:border-neon'
-                          }`}
-                        >
-                          {sz}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
                 <div>
                   <h3 className="font-heading font-bold uppercase tracking-wider text-sm mb-4 text-foreground">{t('shop.price')}</h3>
                   <div className="flex gap-3 items-center font-body text-sm">
