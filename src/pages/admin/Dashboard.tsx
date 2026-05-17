@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
-import { useOrders, useProducts } from '@/hooks/useDatabase';
+import { useOrders, useProducts, useSettings } from '@/hooks/useDatabase';
 import { useAllVariationsForProducts } from '@/hooks/useProductVariations';
-import { Package, ShoppingCart, DollarSign, Clock, AlertTriangle, TrendingUp, Wallet, Truck } from 'lucide-react';
+import { Package, ShoppingCart, DollarSign, Clock, AlertTriangle, TrendingUp, Wallet, Truck, Megaphone } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 
 const LOW_STOCK_THRESHOLD = 5;
@@ -10,7 +10,9 @@ const DRIVER_COST_PER_DELIVERED_ORDER = 1; // KWD paid to driver per delivered o
 const Dashboard = () => {
   const { data: orders = [] } = useOrders();
   const { data: products = [] } = useProducts();
+  const { data: settings } = useSettings();
   const { data: allVariations = [] } = useAllVariationsForProducts(products.map(p => p.id));
+  const promotionCostUsd = Number((settings as any)?.promotion_cost_usd) || 0;
 
   // Build low-stock list: include variations under threshold, plus products with no variations whose own stock is low
   const productsWithVariations = new Set(allVariations.map(v => v.product_id));
@@ -102,6 +104,15 @@ const Dashboard = () => {
     { label: 'Net Profit', value: `${netProfitAfterDriver.toFixed(3)} KWD`, icon: TrendingUp, change: `${profitMargin.toFixed(1)}% margin`, tone: 'profit' as const },
     { label: 'Total Cost', value: `${totalCost.toFixed(3)} KWD`, icon: Wallet, change: `${unitsSold} units sold`, tone: 'cost' as const },
     { label: 'Driver Cost', value: `${totalDriverCost.toFixed(3)} KWD`, icon: Truck, change: `${deliveredOrders} delivered × 1 KWD`, tone: 'cost' as const },
+    {
+      label: 'Promotion Cost',
+      value: `$${promotionCostUsd.toFixed(2)}`,
+      icon: Megaphone,
+      change: deliveredOrders > 0
+        ? `$${(promotionCostUsd / deliveredOrders).toFixed(2)} / delivered order`
+        : 'Set in Settings',
+      tone: 'cost' as const,
+    },
     { label: 'Total Orders', value: orders.length, icon: ShoppingCart, change: `${pendingOrders} pending`, tone: 'primary' as const },
     { label: 'Products', value: products.length, icon: Package, change: `${products.filter(p => p.is_active).length} active`, tone: 'primary' as const },
     { label: 'Delivered', value: deliveredOrders, icon: Clock, change: `${Math.round((deliveredOrders / (orders.length || 1)) * 100)}% rate`, tone: 'primary' as const },
