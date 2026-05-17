@@ -60,6 +60,7 @@ const ShopPage = () => {
     });
   }, [inStockSizesByProduct]);
 
+  const products = useMemo(() => {
     return dbProducts.map(p => ({
       id: p.id, name: p.name, brand: p.brand, price: Number(p.price),
       originalPrice: p.original_price ? Number(p.original_price) : undefined,
@@ -77,7 +78,6 @@ const ShopPage = () => {
       : null;
     return products.filter(p => {
       if (categoryFilter) {
-        // Match either the legacy primary category or any link in product_categories
         const inLegacy = p.category === categoryFilter;
         const inLinks = productIdsInCategory?.has(p.id) ?? false;
         if (!inLegacy && !inLinks) return false;
@@ -85,9 +85,13 @@ const ShopPage = () => {
       if (brandFilter && p.brand !== brandFilter) return false;
       if (search && !p.name.toLowerCase().includes(search.toLowerCase()) && !p.brand.toLowerCase().includes(search.toLowerCase())) return false;
       if (p.price < priceRange[0] || p.price > priceRange[1]) return false;
+      if (sizeFilter) {
+        const sizes = inStockSizesByProduct.get(p.id);
+        if (!sizes || !sizes.has(sizeFilter)) return false;
+      }
       return true;
     });
-  }, [products, categoryFilter, brandFilter, search, priceRange, dbCategories, productCategoryLinks]);
+  }, [products, categoryFilter, brandFilter, search, priceRange, sizeFilter, inStockSizesByProduct, dbCategories, productCategoryLinks]);
 
   const setCategory = (cat: string) => {
     if (cat) setSearchParams({ category: cat });
