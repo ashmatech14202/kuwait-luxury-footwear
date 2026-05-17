@@ -54,6 +54,7 @@ const App = () => (
           <BrowserRouter>
             <LanguageProvider>
             <ScrollToTop />
+            <LanguageSelectModal />
             <Routes>
               <Route path="/" element={<Index />} />
               <Route path="/shop" element={<ShopPage />} />
