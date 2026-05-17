@@ -58,6 +58,7 @@ const SettingsPage = () => {
     contact_email: '', contact_phone: '', contact_address: '',
     facebook_url: '', twitter_url: '', youtube_url: '', instagram_url: '',
     badge_authentic: '', badge_free_delivery: '', badge_return_policy: '', badge_cod: '',
+    promotion_cost_usd: 0,
   });
 
   useEffect(() => {
