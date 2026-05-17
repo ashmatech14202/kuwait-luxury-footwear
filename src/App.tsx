@@ -94,6 +94,7 @@ const App = () => (
             </Routes>
             <VisitorTracker />
             <WhatsAppButton />
+            <MobileBottomNav />
             <FacebookPixelProvider />
             </LanguageProvider>
           </BrowserRouter>
