@@ -21,6 +21,7 @@ const ReplyMakerPage = () => {
   const [customerPhone, setCustomerPhone] = useState('');
   const [englishReply, setEnglishReply] = useState('');
   const [banglaReply, setBanglaReply] = useState('');
+  const [arabicReply, setArabicReply] = useState('');
   const [loading, setLoading] = useState(false);
 
   const handleGenerate = async () => {
@@ -31,6 +32,7 @@ const ReplyMakerPage = () => {
     setLoading(true);
     setEnglishReply('');
     setBanglaReply('');
+    setArabicReply('');
     try {
       const { data, error } = await supabase.functions.invoke('generate-reply', {
         body: { customerMessage, tone, context },
@@ -39,7 +41,8 @@ const ReplyMakerPage = () => {
       if (data?.error) throw new Error(data.error);
       setEnglishReply(data?.english || '');
       setBanglaReply(data?.bangla || '');
-      if (!data?.english && !data?.bangla) {
+      setArabicReply(data?.arabic || '');
+      if (!data?.english && !data?.bangla && !data?.arabic) {
         toast.error('AI returned an empty reply. Try again.');
       } else {
         toast.success('Reply generated');
@@ -91,7 +94,12 @@ const ReplyMakerPage = () => {
       </div>
       <Textarea
         value={text}
-        onChange={(e) => (title.toLowerCase().includes('bangla') ? setBanglaReply(e.target.value) : setEnglishReply(e.target.value))}
+        onChange={(e) => {
+          const t = title.toLowerCase();
+          if (t.includes('bangla')) setBanglaReply(e.target.value);
+          else if (t.includes('arabic')) setArabicReply(e.target.value);
+          else setEnglishReply(e.target.value);
+        }}
         rows={8}
         dir={dir}
         placeholder={loading ? 'Generating…' : 'Reply will appear here'}
@@ -107,7 +115,7 @@ const ReplyMakerPage = () => {
           <Sparkles className="w-6 h-6 text-primary" /> AI Reply Maker
         </h1>
         <p className="font-body text-sm text-muted-foreground mt-1">
-          Paste a customer message — get a ready-to-send reply in English & Bangla.
+          Paste a customer message — get a ready-to-send reply in English, Bangla & Arabic.
         </p>
       </div>
 
@@ -171,6 +179,7 @@ const ReplyMakerPage = () => {
         <div className="space-y-4">
           <ReplyCard title="English Reply" text={englishReply} dir="ltr" />
           <ReplyCard title="Bangla Reply (বাংলা)" text={banglaReply} dir="ltr" />
+          <ReplyCard title="Arabic Reply (العربية)" text={arabicReply} dir="rtl" />
         </div>
       </div>
     </div>

@@ -47,9 +47,10 @@ Deno.serve(async (req) => {
 - Tone: ${tone}
 Never invent order details, prices, or shipping dates that are not given. If information is missing, politely ask for it while still pushing toward the sale. Always end with a sales-driving sign-off from ${brandName}.
 
-You will respond with a single JSON object having exactly two keys:
+You will respond with a single JSON object having exactly three keys:
 - "english": the reply in natural English
 - "bangla": the SAME reply written naturally in Bangla (Bengali script). Keep brand names and order numbers in English.
+- "arabic": the SAME reply written naturally in Arabic (Kuwaiti-friendly modern standard Arabic). Keep brand names and order numbers in English.
 
 Do not include any text outside the JSON.`;
 
@@ -93,11 +94,10 @@ Do not include any text outside the JSON.`;
 
     const aiData = await aiResponse.json();
     const raw = aiData?.choices?.[0]?.message?.content || "{}";
-    let parsed: { english?: string; bangla?: string } = {};
+    let parsed: { english?: string; bangla?: string; arabic?: string } = {};
     try {
       parsed = JSON.parse(raw);
     } catch {
-      // Try to extract JSON from a fenced block
       const match = raw.match(/\{[\s\S]*\}/);
       if (match) {
         try { parsed = JSON.parse(match[0]); } catch { /* ignore */ }
@@ -108,6 +108,7 @@ Do not include any text outside the JSON.`;
       JSON.stringify({
         english: parsed.english || "",
         bangla: parsed.bangla || "",
+        arabic: parsed.arabic || "",
       }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
