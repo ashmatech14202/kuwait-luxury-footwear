@@ -119,6 +119,10 @@ const SettingsPage = () => {
             <Field form={form} setForm={setForm} label="Free Shipping Min" field="free_shipping_threshold" type="number" />
           </div>
           <div>
+            <Field form={form} setForm={setForm} label="Total Promotion Cost (USD)" field="promotion_cost_usd" type="number" placeholder="0" />
+            <p className="font-body text-xs text-muted-foreground mt-1">Total ad/promotion spend in USD. Dashboard will show cost per delivered order.</p>
+          </div>
+          <div>
             <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">Website Language</label>
             <select value={form.language} onChange={e => setForm(prev => ({ ...prev, language: e.target.value }))}
               className="w-full px-4 py-2.5 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary">
