@@ -51,8 +51,14 @@ Deno.serve(async (req) => {
 
     if (action === "list") {
       const { data: roles } = await admin.from("user_roles").select("*");
-      const { data: usersList } = await admin.auth.admin.listUsers({ perPage: 1000 });
-      const users = (usersList?.users || []).map((u: any) => ({
+      const allUsers: any[] = [];
+      for (let page = 1; page <= 20; page++) {
+        const { data: pageList } = await admin.auth.admin.listUsers({ page, perPage: 200 });
+        const u = pageList?.users || [];
+        allUsers.push(...u);
+        if (u.length < 200) break;
+      }
+      const users = allUsers.map((u: any) => ({
         id: u.id,
         email: u.email,
         created_at: u.created_at,
@@ -69,11 +75,17 @@ Deno.serve(async (req) => {
           status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-      // find user by email
-      const { data: list } = await admin.auth.admin.listUsers({ perPage: 1000 });
-      const target = (list?.users || []).find((u: any) => u.email?.toLowerCase() === email.toLowerCase());
+      // find user by email — paginate through all users
+      const needle = email.trim().toLowerCase();
+      let target: any = null;
+      for (let page = 1; page <= 20 && !target; page++) {
+        const { data: list } = await admin.auth.admin.listUsers({ page, perPage: 200 });
+        const users = list?.users || [];
+        target = users.find((u: any) => (u.email || '').trim().toLowerCase() === needle);
+        if (users.length < 200) break;
+      }
       if (!target) {
-        return new Response(JSON.stringify({ error: "User not found. Ask them to sign up first at /admin/login." }), {
+        return new Response(JSON.stringify({ error: `User "${email}" not found. Ask them to sign up first at /admin/login.` }), {
           status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
