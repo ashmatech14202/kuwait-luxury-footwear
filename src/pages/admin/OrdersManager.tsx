@@ -66,15 +66,22 @@ const OrdersManager = () => {
 
   // Per-driver settlement: only assigned orders that are not yet settled (cash collected / products returned)
   const driverSettlements = useMemo(() => {
-    const map = new Map<string, { email: string; pendingCash: number; pendingReturn: number; outstanding: number; orders: number }>();
+    const map = new Map<string, { email: string; pendingCash: number; pendingReturn: number; outstanding: number; orders: number; commissionDue: number; commissionPaid: number }>();
     for (const o of orders) {
       const email = ((o as any).assigned_driver_email || '').toLowerCase();
       if (!email) continue;
-      const isPendingCash = o.status === 'delivered' && !(o as any).cash_collected;
+      const isDelivered = o.status === 'delivered';
+      const cashCollected = !!(o as any).cash_collected;
+      const isPendingCash = isDelivered && !cashCollected;
       const isPendingReturn = o.status === 'undelivered' && !(o as any).products_returned;
       const isInTransit = o.status === 'shipped';
-      if (!isPendingCash && !isPendingReturn && !isInTransit) continue;
-      const entry = map.get(email) || { email, pendingCash: 0, pendingReturn: 0, outstanding: 0, orders: 0 };
+      const entry = map.get(email) || { email, pendingCash: 0, pendingReturn: 0, outstanding: 0, orders: 0, commissionDue: 0, commissionPaid: 0 };
+      if (isDelivered && cashCollected) entry.commissionPaid += 1;
+      if (isPendingCash) entry.commissionDue += 1;
+      if (!isPendingCash && !isPendingReturn && !isInTransit) {
+        map.set(email, entry);
+        continue;
+      }
       entry.orders += 1;
       if (isPendingCash) entry.pendingCash += Number(o.total) || 0;
       if (isPendingReturn) entry.pendingReturn += 1;
@@ -87,7 +94,7 @@ const OrdersManager = () => {
   const mySettlement = useMemo(() => {
     if (!driverOnly) return null;
     const myEmail = user?.email?.toLowerCase();
-    return driverSettlements.find(d => d.email === myEmail) || { email: myEmail || '', pendingCash: 0, pendingReturn: 0, outstanding: 0, orders: 0 };
+    return driverSettlements.find(d => d.email === myEmail) || { email: myEmail || '', pendingCash: 0, pendingReturn: 0, outstanding: 0, orders: 0, commissionDue: 0, commissionPaid: 0 };
   }, [driverOnly, driverSettlements, user?.email]);
 
   const statusCounts = useMemo(() => {
@@ -163,7 +170,7 @@ const OrdersManager = () => {
       {driverOnly && mySettlement && (
         <div className="mb-6 bg-card border border-border rounded-lg p-4">
           <h2 className="font-heading text-sm font-bold uppercase tracking-wider text-foreground mb-3">My Settlement</h2>
-          <div className="grid grid-cols-3 gap-3 text-center">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3 text-center">
             <div className="border border-border rounded-md p-3 bg-background">
               <p className="font-body text-[10px] uppercase text-muted-foreground">In Transit</p>
               <p className="font-heading text-lg font-bold text-foreground">{mySettlement.outstanding.toFixed(2)}</p>
@@ -179,6 +186,16 @@ const OrdersManager = () => {
               <p className="font-heading text-lg font-bold text-rose-700">{mySettlement.pendingReturn}</p>
               <p className="font-body text-[10px] text-muted-foreground mt-1">products to return</p>
             </div>
+            <div className="border border-border rounded-md p-3 bg-background">
+              <p className="font-body text-[10px] uppercase text-muted-foreground">Commission Due</p>
+              <p className="font-heading text-lg font-bold text-amber-600">{mySettlement.commissionDue.toFixed(2)}</p>
+              <p className="font-body text-[10px] text-muted-foreground mt-1">KWD (1/delivered)</p>
+            </div>
+            <div className="border border-border rounded-md p-3 bg-background">
+              <p className="font-body text-[10px] uppercase text-muted-foreground">Commission Paid</p>
+              <p className="font-heading text-lg font-bold text-green-700">{mySettlement.commissionPaid.toFixed(2)}</p>
+              <p className="font-body text-[10px] text-muted-foreground mt-1">KWD settled</p>
+            </div>
           </div>
         </div>
       )}
@@ -187,15 +204,15 @@ const OrdersManager = () => {
         <div className="mb-6 bg-card border border-border rounded-lg p-4">
           <div className="flex items-center justify-between mb-3">
             <h2 className="font-heading text-sm font-bold uppercase tracking-wider text-foreground">Driver Settlements</h2>
-            <span className="font-body text-xs text-muted-foreground">Open balances only — clears once cash collected & products returned</span>
+            <span className="font-body text-xs text-muted-foreground">Commission 1 KWD/delivered order — settled when cash collected</span>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {driverSettlements.map(d => (
               <div key={d.email} className="border border-border rounded-md p-3 bg-background">
                 <p className="font-body text-sm font-semibold text-foreground truncate">{d.email}</p>
-                <div className="mt-2 grid grid-cols-3 gap-2 text-center">
+                <div className="mt-2 grid grid-cols-5 gap-2 text-center">
                   <div>
-                    <p className="font-body text-[10px] uppercase text-muted-foreground">In Transit</p>
+                    <p className="font-body text-[10px] uppercase text-muted-foreground">Transit</p>
                     <p className="font-heading text-sm font-bold text-foreground">{d.outstanding.toFixed(2)}</p>
                   </div>
                   <div>
@@ -203,8 +220,16 @@ const OrdersManager = () => {
                     <p className="font-heading text-sm font-bold text-emerald-700">{d.pendingCash.toFixed(2)}</p>
                   </div>
                   <div>
-                    <p className="font-body text-[10px] uppercase text-muted-foreground">Returns Due</p>
+                    <p className="font-body text-[10px] uppercase text-muted-foreground">Returns</p>
                     <p className="font-heading text-sm font-bold text-rose-700">{d.pendingReturn}</p>
+                  </div>
+                  <div>
+                    <p className="font-body text-[10px] uppercase text-muted-foreground">Comm Due</p>
+                    <p className="font-heading text-sm font-bold text-amber-600">{d.commissionDue.toFixed(2)}</p>
+                  </div>
+                  <div>
+                    <p className="font-body text-[10px] uppercase text-muted-foreground">Comm Paid</p>
+                    <p className="font-heading text-sm font-bold text-green-700">{d.commissionPaid.toFixed(2)}</p>
                   </div>
                 </div>
                 <p className="font-body text-[10px] text-muted-foreground mt-2">{d.orders} open order{d.orders === 1 ? '' : 's'}</p>
