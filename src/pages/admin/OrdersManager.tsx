@@ -53,15 +53,37 @@ const OrdersManager = () => {
       return orders.filter(o => {
         const assigned = ((o as any).assigned_driver_email || '').toLowerCase();
         if (assigned !== myEmail) return false;
-        // Show shipped + delivered-but-not-yet-cash-collected (driver stays "locked" until cash handed in)
+        // Driver stays "locked" on the order until cash collected (delivered) OR products returned (undelivered)
         if (o.status === 'shipped') return true;
         if (o.status === 'delivered' && !(o as any).cash_collected) return true;
+        if (o.status === 'undelivered' && !(o as any).products_returned) return true;
         return false;
       });
     }
     if (statusFilter === 'all') return orders;
     return orders.filter(o => o.status === statusFilter);
   }, [orders, statusFilter, driverOnly, user?.email]);
+
+  // Per-driver settlement: only assigned orders that are not yet settled (cash collected / products returned)
+  const driverSettlements = useMemo(() => {
+    if (driverOnly) return [] as any[];
+    const map = new Map<string, { email: string; pendingCash: number; pendingReturn: number; outstanding: number; orders: number }>();
+    for (const o of orders) {
+      const email = ((o as any).assigned_driver_email || '').toLowerCase();
+      if (!email) continue;
+      const isPendingCash = o.status === 'delivered' && !(o as any).cash_collected;
+      const isPendingReturn = o.status === 'undelivered' && !(o as any).products_returned;
+      const isInTransit = o.status === 'shipped';
+      if (!isPendingCash && !isPendingReturn && !isInTransit) continue;
+      const entry = map.get(email) || { email, pendingCash: 0, pendingReturn: 0, outstanding: 0, orders: 0 };
+      entry.orders += 1;
+      if (isPendingCash) entry.pendingCash += Number(o.total) || 0;
+      if (isPendingReturn) entry.pendingReturn += 1;
+      if (isInTransit) entry.outstanding += Number(o.total) || 0;
+      map.set(email, entry);
+    }
+    return Array.from(map.values()).sort((a, b) => b.pendingCash - a.pendingCash);
+  }, [orders, driverOnly]);
 
   const statusCounts = useMemo(() => {
     const counts: Record<string, number> = { all: orders.length };
@@ -86,6 +108,19 @@ const OrdersManager = () => {
         cash_collected_by_email: user?.email ?? null,
       } as any);
       toast.success('Cash marked as collected');
+    } catch { toast.error('Failed to update'); }
+  };
+
+  const handleProductsReturned = async (id: string) => {
+    if (!window.confirm('Confirm undelivered products have been returned by the driver?')) return;
+    try {
+      await updateOrder.mutateAsync({
+        id,
+        products_returned: true,
+        products_returned_at: new Date().toISOString(),
+        products_returned_by_email: user?.email ?? null,
+      } as any);
+      toast.success('Products marked as returned');
     } catch { toast.error('Failed to update'); }
   };
 
