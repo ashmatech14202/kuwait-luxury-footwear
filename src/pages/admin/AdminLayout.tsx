@@ -29,8 +29,11 @@ const AdminLayout = () => {
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { user, signOut } = useAdminAuth();
+  const { user, signOut, isDriver, isAdmin } = useAdminAuth();
   const isMobile = useIsMobile();
+  const visibleNav = isDriver && !isAdmin
+    ? navItems.filter(i => i.path === '/admin/orders')
+    : navItems;
 
   const isActive = (path: string, exact?: boolean) => {
     if (exact) return location.pathname === path;
