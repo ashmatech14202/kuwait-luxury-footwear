@@ -82,20 +82,8 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   }, []);
 
   const signUp = useCallback(async (email: string, password: string) => {
-    const { data, error } = await supabase.auth.signUp({ email, password });
+    const { error } = await supabase.auth.signUp({ email, password });
     if (error) return { error: error.message };
-    // Auto-assign admin role to first user
-    if (data.user) {
-      // Check if any admin exists
-      const { count } = await supabase
-        .from('user_roles')
-        .select('*', { count: 'exact', head: true })
-        .eq('role', 'admin');
-      if (count === 0) {
-        await supabase.from('user_roles').insert({ user_id: data.user.id, role: 'admin' } as any);
-        setIsAdmin(true);
-      }
-    }
     return { error: null };
   }, []);
 
