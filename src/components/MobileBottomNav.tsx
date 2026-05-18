@@ -134,4 +134,10 @@ const MobileBottomNavInner = () => {
   );
 };
 
+const MobileBottomNav = () => {
+  const { pathname } = useLocation();
+  if (pathname.startsWith('/admin')) return null;
+  return <MobileBottomNavInner />;
+};
+
 export default MobileBottomNav;
