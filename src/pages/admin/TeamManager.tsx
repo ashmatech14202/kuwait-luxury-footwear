@@ -11,6 +11,7 @@ const TeamManager = () => {
   const [users, setUsers] = useState<TeamUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [role, setRole] = useState<'driver' | 'admin'>('driver');
   const [busy, setBusy] = useState(false);
 
@@ -28,12 +29,13 @@ const TeamManager = () => {
     if (!email.trim()) return toast.error('Enter an email');
     setBusy(true);
     const { data, error } = await supabase.functions.invoke('assign-role', {
-      body: { action: 'assign', email: email.trim(), role },
+      body: { action: 'assign', email: email.trim(), password: password.trim() || undefined, role },
     });
     setBusy(false);
     if (error || data?.error) return toast.error(error?.message || data?.error);
     toast.success(`Assigned ${role} to ${email}`);
     setEmail('');
+    setPassword('');
     load();
   };
 
@@ -52,20 +54,27 @@ const TeamManager = () => {
       <div className="mb-8">
         <h1 className="font-heading text-3xl font-bold uppercase tracking-wider text-foreground">Team & Drivers</h1>
         <p className="font-body text-sm text-muted-foreground mt-1">
-          Add staff and delivery drivers. Drivers must first sign up at <code>/admin/login</code>, then assign their role here.
+          Add staff and delivery drivers. If the email doesn't have an account yet, set a password to create one.
         </p>
       </div>
 
       <div className="bg-card border border-border rounded-lg p-6 mb-6">
-        <h2 className="font-heading text-lg font-bold uppercase text-foreground mb-4">Assign Role</h2>
-        <div className="flex flex-col md:flex-row gap-3">
+        <h2 className="font-heading text-lg font-bold uppercase text-foreground mb-4">Assign Role / Create User</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
           <Input
             type="email"
             placeholder="user@example.com"
             value={email}
             onChange={e => setEmail(e.target.value)}
-            className="flex-1"
           />
+          <Input
+            type="text"
+            placeholder="Password (only for new users, min 6 chars)"
+            value={password}
+            onChange={e => setPassword(e.target.value)}
+          />
+        </div>
+        <div className="flex flex-col md:flex-row gap-3">
           <select
             value={role}
             onChange={e => setRole(e.target.value as 'driver' | 'admin')}
