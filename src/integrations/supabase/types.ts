@@ -196,6 +196,8 @@ export type Database = {
           customer_email: string | null
           customer_name: string
           customer_phone: string
+          delivered_at: string | null
+          delivered_by_email: string | null
           id: string
           items: Json
           notes: string | null
@@ -203,6 +205,7 @@ export type Database = {
           payment_method: string
           shipping_address: string
           status: string
+          status_updated_by_email: string | null
           total: number
           updated_at: string
         }
@@ -211,6 +214,8 @@ export type Database = {
           customer_email?: string | null
           customer_name: string
           customer_phone: string
+          delivered_at?: string | null
+          delivered_by_email?: string | null
           id?: string
           items?: Json
           notes?: string | null
@@ -218,6 +223,7 @@ export type Database = {
           payment_method?: string
           shipping_address: string
           status?: string
+          status_updated_by_email?: string | null
           total?: number
           updated_at?: string
         }
@@ -226,6 +232,8 @@ export type Database = {
           customer_email?: string | null
           customer_name?: string
           customer_phone?: string
+          delivered_at?: string | null
+          delivered_by_email?: string | null
           id?: string
           items?: Json
           notes?: string | null
@@ -233,6 +241,7 @@ export type Database = {
           payment_method?: string
           shipping_address?: string
           status?: string
+          status_updated_by_email?: string | null
           total?: number
           updated_at?: string
         }
