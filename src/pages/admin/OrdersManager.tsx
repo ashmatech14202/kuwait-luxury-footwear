@@ -7,6 +7,7 @@ import { Printer, Truck, Trash2, Eye, Pencil, MessageCircle } from 'lucide-react
 import { Button } from '@/components/ui/button';
 import AddOrderDialog from '@/components/admin/AddOrderDialog';
 import SendWhatsAppDialog from '@/components/admin/SendWhatsAppDialog';
+import { useAdminAuth } from '@/hooks/useAdminAuth';
 const statusColors: Record<string, string> = {
   pending: 'bg-yellow-100 text-yellow-700',
   confirmed: 'bg-blue-100 text-blue-700',
