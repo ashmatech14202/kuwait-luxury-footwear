@@ -6,6 +6,7 @@ interface AdminAuthContextType {
   user: User | null;
   session: Session | null;
   isAdmin: boolean;
+  isDriver: boolean;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signUp: (email: string, password: string) => Promise<{ error: string | null }>;
