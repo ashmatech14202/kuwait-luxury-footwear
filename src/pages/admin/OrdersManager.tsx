@@ -160,6 +160,29 @@ const OrdersManager = () => {
         {!driverOnly && <AddOrderDialog />}
       </div>
 
+      {driverOnly && mySettlement && (
+        <div className="mb-6 bg-card border border-border rounded-lg p-4">
+          <h2 className="font-heading text-sm font-bold uppercase tracking-wider text-foreground mb-3">My Settlement</h2>
+          <div className="grid grid-cols-3 gap-3 text-center">
+            <div className="border border-border rounded-md p-3 bg-background">
+              <p className="font-body text-[10px] uppercase text-muted-foreground">In Transit</p>
+              <p className="font-heading text-lg font-bold text-foreground">{mySettlement.outstanding.toFixed(2)}</p>
+              <p className="font-body text-[10px] text-muted-foreground mt-1">KWD with you</p>
+            </div>
+            <div className="border border-border rounded-md p-3 bg-background">
+              <p className="font-body text-[10px] uppercase text-muted-foreground">Cash to Hand Over</p>
+              <p className="font-heading text-lg font-bold text-emerald-700">{mySettlement.pendingCash.toFixed(2)}</p>
+              <p className="font-body text-[10px] text-muted-foreground mt-1">KWD owed to admin</p>
+            </div>
+            <div className="border border-border rounded-md p-3 bg-background">
+              <p className="font-body text-[10px] uppercase text-muted-foreground">Returns Due</p>
+              <p className="font-heading text-lg font-bold text-rose-700">{mySettlement.pendingReturn}</p>
+              <p className="font-body text-[10px] text-muted-foreground mt-1">products to return</p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {!driverOnly && driverSettlements.length > 0 && (
         <div className="mb-6 bg-card border border-border rounded-lg p-4">
           <div className="flex items-center justify-between mb-3">
