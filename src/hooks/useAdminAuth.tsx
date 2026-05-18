@@ -19,16 +19,16 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isDriver, setIsDriver] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  const checkAdminRole = useCallback(async (userId: string) => {
+  const checkRoles = useCallback(async (userId: string) => {
     const { data } = await supabase
       .from('user_roles')
       .select('role')
-      .eq('user_id', userId)
-      .eq('role', 'admin')
-      .maybeSingle();
-    return !!data;
+      .eq('user_id', userId);
+    const roles = (data || []).map((r: any) => r.role);
+    return { admin: roles.includes('admin'), driver: roles.includes('driver') };
   }, []);
 
   useEffect(() => {
