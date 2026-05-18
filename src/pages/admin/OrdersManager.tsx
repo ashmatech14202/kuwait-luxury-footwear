@@ -14,9 +14,10 @@ const statusColors: Record<string, string> = {
   shipped: 'bg-purple-100 text-purple-700',
   delivered: 'bg-green-100 text-green-700',
   cancelled: 'bg-red-100 text-red-700',
+  no_response_1day: 'bg-orange-100 text-orange-700',
 };
 
-const statuses = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled'];
+const statuses = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled', 'no_response_1day'];
 
 const OrdersManager = () => {
   const { data: orders = [], isLoading } = useOrders();
