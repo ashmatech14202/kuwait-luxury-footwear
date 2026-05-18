@@ -14,9 +14,10 @@ const statusColors: Record<string, string> = {
   shipped: 'bg-purple-100 text-purple-700',
   delivered: 'bg-green-100 text-green-700',
   cancelled: 'bg-red-100 text-red-700',
+  no_response_1day: 'bg-orange-100 text-orange-700',
 };
 
-const statuses = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled'];
+const statuses = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled', 'no_response_1day'];
 
 const OrdersManager = () => {
   const { data: orders = [], isLoading } = useOrders();
@@ -87,7 +88,7 @@ const OrdersManager = () => {
                   : 'bg-card border border-border text-muted-foreground hover:text-foreground hover:border-primary/30'
               }`}
             >
-              {s === 'all' ? 'All' : s.charAt(0).toUpperCase() + s.slice(1)}
+              {s === 'all' ? 'All' : s.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())}
               <span className="ml-1.5 text-xs opacity-70">({statusCounts[s] || 0})</span>
             </button>
           ))}
@@ -157,7 +158,7 @@ const OrdersManager = () => {
                       />
                       <select value={order.status} onChange={e => handleStatusChange(order.id, e.target.value)}
                         className="px-4 py-2 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary">
-                        {statuses.map(s => <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>)}
+                        {statuses.map(s => <option key={s} value={s}>{s.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())}</option>)}
                       </select>
                       <Button variant="destructive" size="sm" onClick={() => handleDelete(order.id, order.order_number)} className="gap-1.5">
                         <Trash2 className="h-3.5 w-3.5" />
