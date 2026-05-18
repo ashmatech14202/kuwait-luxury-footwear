@@ -8,6 +8,7 @@ import { Plus, Trash2, PackagePlus } from 'lucide-react';
 import { useAddOrder, useUpdateOrder, useProducts, type DbOrder } from '@/hooks/useDatabase';
 import { useShippingMethods } from '@/hooks/useShippingMethods';
 import { useQueryClient } from '@tanstack/react-query';
+import { getStockAvailabilityIssues, orderItemsToStockItems } from '@/lib/stock';
 import { toast } from 'sonner';
 
 interface OrderItem {
@@ -137,8 +138,25 @@ const AddOrderDialog = ({ order, trigger, open: controlledOpen, onOpenChange }: 
     }
 
     const composedNotes = `${notes || ''}${selectedShipping ? `\nShipping: ${selectedShipping.name} (${deliveryCharge === 0 ? 'Free' : deliveryCharge + ' KWD'})` : (deliveryCharge > 0 && !isEdit ? `\nDelivery Charge: ${deliveryCharge} KWD` : '')}`.trim();
+    const orderItems = items.map(item => ({
+      productId: item.productId,
+      productName: item.productName,
+      size: item.size,
+      color: item.color,
+      quantity: item.quantity,
+      price: item.price,
+    }));
 
     try {
+      if (status !== 'cancelled') {
+        const restoreItems = isEdit && order?.status !== 'cancelled' ? orderItemsToStockItems(order.items) : [];
+        const stockIssues = await getStockAvailabilityIssues(orderItems, restoreItems);
+        if (stockIssues.length > 0) {
+          toast.error(`Out of stock:\n${stockIssues.join('\n')}`);
+          return;
+        }
+      }
+
       if (isEdit && order) {
         await updateOrder.mutateAsync({
           id: order.id,
@@ -147,7 +165,7 @@ const AddOrderDialog = ({ order, trigger, open: controlledOpen, onOpenChange }: 
           customer_phone: customerPhone,
           shipping_address: shippingAddress,
           notes: composedNotes,
-          items: items as any,
+          items: orderItems as any,
           total,
           status,
           payment_method: paymentMethod,
@@ -163,7 +181,7 @@ const AddOrderDialog = ({ order, trigger, open: controlledOpen, onOpenChange }: 
           customer_phone: customerPhone,
           shipping_address: shippingAddress,
           notes: composedNotes,
-          items: items as any,
+          items: orderItems as any,
           total,
           status,
           payment_method: paymentMethod,
