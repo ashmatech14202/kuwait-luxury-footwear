@@ -22,12 +22,15 @@ const OrdersManager = () => {
   const { data: orders = [], isLoading } = useOrders();
   const updateStatus = useUpdateOrderStatus();
   const deleteOrder = useDeleteOrder();
-  const [statusFilter, setStatusFilter] = useState('all');
+  const { isDriver, isAdmin } = useAdminAuth();
+  const driverOnly = isDriver && !isAdmin;
+  const [statusFilter, setStatusFilter] = useState(driverOnly ? 'shipped' : 'all');
 
   const filtered = useMemo(() => {
+    if (driverOnly) return orders.filter(o => o.status === 'shipped');
     if (statusFilter === 'all') return orders;
     return orders.filter(o => o.status === statusFilter);
-  }, [orders, statusFilter]);
+  }, [orders, statusFilter, driverOnly]);
 
   const statusCounts = useMemo(() => {
     const counts: Record<string, number> = { all: orders.length };
