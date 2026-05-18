@@ -53,12 +53,13 @@ export async function getStockAvailabilityIssues(items: StockLineItem[], restore
 
   const productIds = Array.from(new Set(allItems.map(i => i.productId).filter(Boolean))) as string[];
   const needsNameLookup = allItems.some(i => !i.productId && i.productName);
+  const productNames = Array.from(new Set(allItems.map(i => i.productName?.trim()).filter(Boolean))) as string[];
   const [{ data: productsById }, { data: productsByName }] = await Promise.all([
     productIds.length > 0
       ? supabase.from('products').select('id,name,stock').in('id', productIds)
       : Promise.resolve({ data: [] }),
-    needsNameLookup
-      ? supabase.from('products').select('id,name,stock')
+    needsNameLookup && productNames.length > 0
+      ? supabase.from('products').select('id,name,stock').in('name', productNames)
       : Promise.resolve({ data: [] }),
   ]);
   const mergedProducts = [...(productsById || []), ...(productsByName || [])] as StockProductRow[];
