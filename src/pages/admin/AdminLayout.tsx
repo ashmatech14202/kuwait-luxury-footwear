@@ -1,5 +1,5 @@
 import { Link, Outlet, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Package, ShoppingCart, Tag, Image, Settings, Users, BarChart3, ChevronLeft, Menu, Megaphone, LogOut, FolderTree, UserSearch, Activity, Truck, MessageSquare, FileText, X, TrendingUp, Sparkles, UserCog } from 'lucide-react';
+import { LayoutDashboard, Package, ShoppingCart, Tag, Image, Settings, Users, BarChart3, ChevronLeft, Menu, Megaphone, LogOut, FolderTree, UserSearch, Activity, Truck, MessageSquare, FileText, X, TrendingUp, Sparkles, UserCog, History } from 'lucide-react';
 import { useState } from 'react';
 import { useAdminAuth } from '@/hooks/useAdminAuth';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -23,6 +23,7 @@ const navItems = [
   { path: '/admin/shipping', label: 'Shipping Methods', icon: Truck },
   { path: '/admin/pages', label: 'Pages', icon: FileText },
   { path: '/admin/team', label: 'Team & Drivers', icon: UserCog },
+  { path: '/admin/activity-logs', label: 'Activity Logs', icon: History },
   { path: '/admin/settings', label: 'Settings', icon: Settings },
 ];
 
