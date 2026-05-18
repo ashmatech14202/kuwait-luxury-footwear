@@ -1,13 +1,14 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { useOrders, useUpdateOrderStatus, useDeleteOrder } from '@/hooks/useDatabase';
+import { useOrders, useUpdateOrderStatus, useDeleteOrder, useUpdateOrder } from '@/hooks/useDatabase';
 import { toast } from 'sonner';
 import { printInvoice, printCourierSlip } from '@/components/admin/InvoicePrint';
-import { Printer, Truck, Trash2, Eye, Pencil, MessageCircle } from 'lucide-react';
+import { Printer, Truck, Trash2, Eye, Pencil, MessageCircle, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import AddOrderDialog from '@/components/admin/AddOrderDialog';
 import SendWhatsAppDialog from '@/components/admin/SendWhatsAppDialog';
 import { useAdminAuth } from '@/hooks/useAdminAuth';
+import { supabase } from '@/integrations/supabase/client';
 const statusColors: Record<string, string> = {
   pending: 'bg-yellow-100 text-yellow-700',
   confirmed: 'bg-blue-100 text-blue-700',
