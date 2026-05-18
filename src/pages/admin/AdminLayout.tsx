@@ -20,6 +20,7 @@ const navItems = [
   { path: '/admin/visitor-analytics', label: 'Visitor Tracker', icon: Activity },
   { path: '/admin/customers', label: 'Customers', icon: Users },
   { path: '/admin/marketing', label: 'Marketing', icon: Megaphone },
+  { path: '/admin/bulk-whatsapp', label: 'Bulk WhatsApp', icon: Send },
   { path: '/admin/shipping', label: 'Shipping Methods', icon: Truck },
   { path: '/admin/pages', label: 'Pages', icon: FileText },
   { path: '/admin/team', label: 'Team & Drivers', icon: UserCog },
