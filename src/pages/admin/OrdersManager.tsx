@@ -106,6 +106,14 @@ const OrdersManager = () => {
                     <span className={`px-2 py-1 text-xs font-body font-bold rounded-full uppercase ${statusColors[order.status] || ''}`}>{order.status}</span>
                   </div>
                   <p className="font-body text-sm text-muted-foreground mt-1">{new Date(order.created_at).toLocaleDateString()}</p>
+                  {!driverOnly && (order as any).status_updated_by_email && (
+                    <p className="font-body text-xs text-muted-foreground mt-1">
+                      Status changed by <span className="font-semibold text-foreground">{(order as any).status_updated_by_email}</span>
+                      {(order as any).delivered_at && order.status === 'delivered' && (
+                        <> · delivered {new Date((order as any).delivered_at).toLocaleString()}</>
+                      )}
+                    </p>
+                  )}
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
                   {driverOnly ? (
