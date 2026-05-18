@@ -42,9 +42,10 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json();
-    const { action, email, role, user_id } = body as {
+    const { action, email, password, role, user_id } = body as {
       action: "list" | "assign" | "remove";
       email?: string;
+      password?: string;
       role?: "admin" | "driver" | "moderator" | "user";
       user_id?: string;
     };
