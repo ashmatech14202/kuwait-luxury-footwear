@@ -202,19 +202,37 @@ const OrdersManager = () => {
                       ) : order.status === 'delivered' ? (
                         <span className="ml-2 px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold uppercase">Cash Pending</span>
                       ) : null}
+                      {order.status === 'undelivered' && ((order as any).products_returned ? (
+                        <span className="ml-2 px-2 py-0.5 rounded-full bg-green-100 text-green-700 text-[10px] font-bold uppercase">Products Returned</span>
+                      ) : (
+                        <span className="ml-2 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold uppercase">Return Pending</span>
+                      ))}
                     </p>
                   )}
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
                   {driverOnly ? (
                     order.status === 'shipped' && (
-                      <Button
-                        size="sm"
-                        onClick={() => handleStatusChange(order.id, 'delivered')}
-                        className="gap-1.5 bg-green-600 hover:bg-green-700 text-white"
-                      >
-                        Mark Delivered
-                      </Button>
+                      <>
+                        <Button
+                          size="sm"
+                          onClick={() => handleStatusChange(order.id, 'delivered')}
+                          className="gap-1.5 bg-green-600 hover:bg-green-700 text-white"
+                        >
+                          <PackageCheck className="h-3.5 w-3.5" /> Mark Delivered
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            if (!window.confirm('Mark this order as undelivered? You will need to return the products to admin.')) return;
+                            handleStatusChange(order.id, 'undelivered');
+                          }}
+                          className="gap-1.5 text-rose-700 border-rose-600/40 hover:bg-rose-50"
+                        >
+                          <XCircle className="h-3.5 w-3.5" /> Undelivered
+                        </Button>
+                      </>
                     )
                   ) : (
                     <>
