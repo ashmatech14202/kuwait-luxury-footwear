@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useOrders, useUpdateOrderStatus, useDeleteOrder, useUpdateOrder } from '@/hooks/useDatabase';
 import { toast } from 'sonner';
 import { printInvoice, printCourierSlip } from '@/components/admin/InvoicePrint';
-import { Printer, Truck, Trash2, Eye, Pencil, MessageCircle, Wallet } from 'lucide-react';
+import { Printer, Truck, Trash2, Eye, Pencil, MessageCircle, Wallet, PackageCheck, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import AddOrderDialog from '@/components/admin/AddOrderDialog';
 import SendWhatsAppDialog from '@/components/admin/SendWhatsAppDialog';
@@ -14,11 +14,12 @@ const statusColors: Record<string, string> = {
   confirmed: 'bg-blue-100 text-blue-700',
   shipped: 'bg-purple-100 text-purple-700',
   delivered: 'bg-green-100 text-green-700',
+  undelivered: 'bg-rose-100 text-rose-700',
   cancelled: 'bg-red-100 text-red-700',
   no_response_1day: 'bg-orange-100 text-orange-700',
 };
 
-const statuses = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled', 'no_response_1day'];
+const statuses = ['pending', 'confirmed', 'shipped', 'delivered', 'undelivered', 'cancelled', 'no_response_1day'];
 
 const OrdersManager = () => {
   const { data: orders = [], isLoading } = useOrders();
