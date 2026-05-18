@@ -24,6 +24,7 @@ const buildTemplates = (order: DbOrder, siteName: string) => {
     shipped: `Hi ${name},\n\nYour order ${num} has been shipped and is on the way! 🚚\nTotal: ${total}\n\nOur courier will contact you before delivery.\n\n— ${siteName}`,
     delivered: `Hi ${name},\n\nYour order ${num} has been delivered. ✅\nWe hope you love it!\n\nPlease share your feedback with us.\n\n— ${siteName}`,
     cancelled: `Hi ${name},\n\nYour order ${num} has been cancelled.\nIf this was a mistake or you need help, please reply to this message.\n\n— ${siteName}`,
+    no_answer: `Hello ${name}, 👋\n\nThis is ${siteName}. We tried calling you multiple times regarding your order ${num} (Total: ${total}), but couldn't reach you. 📞\n\nCould you please confirm the following so we can deliver your order:\n\n1️⃣ Is your order still confirmed?\n2️⃣ Best time to call you back?\n3️⃣ Delivery address & area?\n\nKindly reply to this message or call us back. If we don't hear from you within 24 hours, your order may be cancelled automatically. 🙏\n\nThank you,\n${siteName}`,
     custom: `Hi ${name},\n\nRegarding your order ${num}:\n\n`,
   } as const;
 };
@@ -36,6 +37,7 @@ const templateLabels: Record<TemplateKey, string> = {
   shipped: 'Order Shipped',
   delivered: 'Order Delivered',
   cancelled: 'Order Cancelled',
+  no_answer: '📞 Not Picking Call',
   custom: 'Custom Message',
 };
 
