@@ -66,15 +66,22 @@ const OrdersManager = () => {
 
   // Per-driver settlement: only assigned orders that are not yet settled (cash collected / products returned)
   const driverSettlements = useMemo(() => {
-    const map = new Map<string, { email: string; pendingCash: number; pendingReturn: number; outstanding: number; orders: number }>();
+    const map = new Map<string, { email: string; pendingCash: number; pendingReturn: number; outstanding: number; orders: number; commissionDue: number; commissionPaid: number }>();
     for (const o of orders) {
       const email = ((o as any).assigned_driver_email || '').toLowerCase();
       if (!email) continue;
-      const isPendingCash = o.status === 'delivered' && !(o as any).cash_collected;
+      const isDelivered = o.status === 'delivered';
+      const cashCollected = !!(o as any).cash_collected;
+      const isPendingCash = isDelivered && !cashCollected;
       const isPendingReturn = o.status === 'undelivered' && !(o as any).products_returned;
       const isInTransit = o.status === 'shipped';
-      if (!isPendingCash && !isPendingReturn && !isInTransit) continue;
-      const entry = map.get(email) || { email, pendingCash: 0, pendingReturn: 0, outstanding: 0, orders: 0 };
+      const entry = map.get(email) || { email, pendingCash: 0, pendingReturn: 0, outstanding: 0, orders: 0, commissionDue: 0, commissionPaid: 0 };
+      if (isDelivered && cashCollected) entry.commissionPaid += 1;
+      if (isPendingCash) entry.commissionDue += 1;
+      if (!isPendingCash && !isPendingReturn && !isInTransit) {
+        map.set(email, entry);
+        continue;
+      }
       entry.orders += 1;
       if (isPendingCash) entry.pendingCash += Number(o.total) || 0;
       if (isPendingReturn) entry.pendingReturn += 1;
@@ -87,7 +94,7 @@ const OrdersManager = () => {
   const mySettlement = useMemo(() => {
     if (!driverOnly) return null;
     const myEmail = user?.email?.toLowerCase();
-    return driverSettlements.find(d => d.email === myEmail) || { email: myEmail || '', pendingCash: 0, pendingReturn: 0, outstanding: 0, orders: 0 };
+    return driverSettlements.find(d => d.email === myEmail) || { email: myEmail || '', pendingCash: 0, pendingReturn: 0, outstanding: 0, orders: 0, commissionDue: 0, commissionPaid: 0 };
   }, [driverOnly, driverSettlements, user?.email]);
 
   const statusCounts = useMemo(() => {
