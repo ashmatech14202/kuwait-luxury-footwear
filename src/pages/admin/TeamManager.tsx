@@ -59,15 +59,22 @@ const TeamManager = () => {
       </div>
 
       <div className="bg-card border border-border rounded-lg p-6 mb-6">
-        <h2 className="font-heading text-lg font-bold uppercase text-foreground mb-4">Assign Role</h2>
-        <div className="flex flex-col md:flex-row gap-3">
+        <h2 className="font-heading text-lg font-bold uppercase text-foreground mb-4">Assign Role / Create User</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
           <Input
             type="email"
             placeholder="user@example.com"
             value={email}
             onChange={e => setEmail(e.target.value)}
-            className="flex-1"
           />
+          <Input
+            type="text"
+            placeholder="Password (only for new users, min 6 chars)"
+            value={password}
+            onChange={e => setPassword(e.target.value)}
+          />
+        </div>
+        <div className="flex flex-col md:flex-row gap-3">
           <select
             value={role}
             onChange={e => setRole(e.target.value as 'driver' | 'admin')}
