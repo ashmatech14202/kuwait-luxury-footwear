@@ -18,8 +18,13 @@ const ShopPage = () => {
   const { data: productCategoryLinks = [] } = useAllProductCategories();
   const { t } = useLanguage();
   const categoryFilter = searchParams.get('category') || '';
+  const sizeFilter = searchParams.get('size') || '';
+  const setSizeFilter = (sz: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (sz) next.set('size', sz); else next.delete('size');
+    setSearchParams(next);
+  };
   const [search, setSearch] = useState('');
-  const [sizeFilter, setSizeFilter] = useState<string>('');
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 100]);
   const [showFilters, setShowFilters] = useState(false);
 
