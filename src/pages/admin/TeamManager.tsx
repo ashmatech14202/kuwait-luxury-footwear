@@ -27,13 +27,18 @@ const TeamManager = () => {
 
   const assign = async () => {
     if (!email.trim()) return toast.error('Enter an email');
+    // Check if user already exists in the list
+    const existing = users.find(u => u.email?.toLowerCase() === email.trim().toLowerCase());
+    if (!existing && password.trim().length < 6) {
+      return toast.error('New user — please set a password (min 6 characters)');
+    }
     setBusy(true);
     const { data, error } = await supabase.functions.invoke('assign-role', {
       body: { action: 'assign', email: email.trim(), password: password.trim() || undefined, role },
     });
     setBusy(false);
-    if (error || data?.error) return toast.error(error?.message || data?.error);
-    toast.success(`Assigned ${role} to ${email}`);
+    if (error || data?.error) return toast.error(error?.message || data?.error || 'Failed');
+    toast.success(`${existing ? 'Assigned' : 'Created'} ${role}: ${email}`);
     setEmail('');
     setPassword('');
     load();
