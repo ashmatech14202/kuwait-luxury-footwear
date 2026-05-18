@@ -104,10 +104,11 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setUser(null);
     setSession(null);
     setIsAdmin(false);
+    setIsDriver(false);
   }, []);
 
   return (
-    <AdminAuthContext.Provider value={{ user, session, isAdmin, loading, signIn, signUp, signOut }}>
+    <AdminAuthContext.Provider value={{ user, session, isAdmin, isDriver, loading, signIn, signUp, signOut }}>
       {children}
     </AdminAuthContext.Provider>
   );
