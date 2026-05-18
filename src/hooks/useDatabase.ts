@@ -122,7 +122,14 @@ export const useUpdateOrderStatus = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
-      const { error } = await supabase.from('orders').update({ status }).eq('id', id);
+      const { data: { user } } = await supabase.auth.getUser();
+      const email = user?.email ?? null;
+      const patch: Record<string, any> = { status, status_updated_by_email: email };
+      if (status === 'delivered') {
+        patch.delivered_by_email = email;
+        patch.delivered_at = new Date().toISOString();
+      }
+      const { error } = await supabase.from('orders').update(patch).eq('id', id);
       if (error) throw error;
     },
     onSuccess: () => {
