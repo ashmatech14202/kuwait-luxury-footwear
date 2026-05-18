@@ -283,6 +283,15 @@ const OrdersManager = () => {
                           <Wallet className="h-3.5 w-3.5" /> Cash Collected
                         </Button>
                       )}
+                      {order.status === 'undelivered' && (order as any).assigned_driver_email && !(order as any).products_returned && (
+                        <Button
+                          size="sm"
+                          onClick={() => handleProductsReturned(order.id)}
+                          className="gap-1.5 bg-rose-600 hover:bg-rose-700 text-white"
+                        >
+                          <PackageCheck className="h-3.5 w-3.5" /> Products Returned
+                        </Button>
+                      )}
                       <select value={order.status} onChange={e => handleStatusChange(order.id, e.target.value)}
                         className="px-4 py-2 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary">
                         {statuses.map(s => <option key={s} value={s}>{s.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())}</option>)}
