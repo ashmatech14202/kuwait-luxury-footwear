@@ -783,7 +783,7 @@ export type Database = {
       resolve_order_item_product_id: { Args: { _item: Json }; Returns: string }
     }
     Enums: {
-      app_role: "admin" | "moderator" | "user"
+      app_role: "admin" | "moderator" | "user" | "driver"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -911,7 +911,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "moderator", "user"],
+      app_role: ["admin", "moderator", "user", "driver"],
     },
   },
 } as const

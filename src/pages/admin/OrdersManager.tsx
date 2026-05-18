@@ -7,6 +7,7 @@ import { Printer, Truck, Trash2, Eye, Pencil, MessageCircle } from 'lucide-react
 import { Button } from '@/components/ui/button';
 import AddOrderDialog from '@/components/admin/AddOrderDialog';
 import SendWhatsAppDialog from '@/components/admin/SendWhatsAppDialog';
+import { useAdminAuth } from '@/hooks/useAdminAuth';
 const statusColors: Record<string, string> = {
   pending: 'bg-yellow-100 text-yellow-700',
   confirmed: 'bg-blue-100 text-blue-700',
@@ -21,12 +22,15 @@ const OrdersManager = () => {
   const { data: orders = [], isLoading } = useOrders();
   const updateStatus = useUpdateOrderStatus();
   const deleteOrder = useDeleteOrder();
-  const [statusFilter, setStatusFilter] = useState('all');
+  const { isDriver, isAdmin } = useAdminAuth();
+  const driverOnly = isDriver && !isAdmin;
+  const [statusFilter, setStatusFilter] = useState(driverOnly ? 'shipped' : 'all');
 
   const filtered = useMemo(() => {
+    if (driverOnly) return orders.filter(o => o.status === 'shipped');
     if (statusFilter === 'all') return orders;
     return orders.filter(o => o.status === statusFilter);
-  }, [orders, statusFilter]);
+  }, [orders, statusFilter, driverOnly]);
 
   const statusCounts = useMemo(() => {
     const counts: Record<string, number> = { all: orders.length };
@@ -55,28 +59,34 @@ const OrdersManager = () => {
     <div>
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="font-heading text-3xl font-bold uppercase tracking-wider text-foreground">Orders</h1>
-          <p className="font-body text-sm text-muted-foreground mt-1">{orders.length} total orders</p>
+          <h1 className="font-heading text-3xl font-bold uppercase tracking-wider text-foreground">
+            {driverOnly ? 'Shipped Orders' : 'Orders'}
+          </h1>
+          <p className="font-body text-sm text-muted-foreground mt-1">
+            {driverOnly ? `${filtered.length} shipped orders to deliver` : `${orders.length} total orders`}
+          </p>
         </div>
-        <AddOrderDialog />
+        {!driverOnly && <AddOrderDialog />}
       </div>
 
-      <div className="flex flex-wrap gap-2 mb-6">
-        {['all', ...statuses].map(s => (
-          <button
-            key={s}
-            onClick={() => setStatusFilter(s)}
-            className={`px-4 py-2 rounded-md font-body text-sm font-medium transition-colors ${
-              statusFilter === s
-                ? 'bg-primary text-primary-foreground'
-                : 'bg-card border border-border text-muted-foreground hover:text-foreground hover:border-primary/30'
-            }`}
-          >
-            {s === 'all' ? 'All' : s.charAt(0).toUpperCase() + s.slice(1)}
-            <span className="ml-1.5 text-xs opacity-70">({statusCounts[s] || 0})</span>
-          </button>
-        ))}
-      </div>
+      {!driverOnly && (
+        <div className="flex flex-wrap gap-2 mb-6">
+          {['all', ...statuses].map(s => (
+            <button
+              key={s}
+              onClick={() => setStatusFilter(s)}
+              className={`px-4 py-2 rounded-md font-body text-sm font-medium transition-colors ${
+                statusFilter === s
+                  ? 'bg-primary text-primary-foreground'
+                  : 'bg-card border border-border text-muted-foreground hover:text-foreground hover:border-primary/30'
+              }`}
+            >
+              {s === 'all' ? 'All' : s.charAt(0).toUpperCase() + s.slice(1)}
+              <span className="ml-1.5 text-xs opacity-70">({statusCounts[s] || 0})</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="space-y-4">
         {filtered.map(order => {
@@ -97,35 +107,53 @@ const OrdersManager = () => {
                       <Eye className="h-3.5 w-3.5" /> View
                     </Button>
                   </Link>
-                  <AddOrderDialog
-                    order={order}
-                    trigger={
-                      <Button variant="outline" size="sm" className="gap-1.5">
-                        <Pencil className="h-3.5 w-3.5" /> Edit
-                      </Button>
-                    }
-                  />
+                  {!driverOnly && (
+                    <AddOrderDialog
+                      order={order}
+                      trigger={
+                        <Button variant="outline" size="sm" className="gap-1.5">
+                          <Pencil className="h-3.5 w-3.5" /> Edit
+                        </Button>
+                      }
+                    />
+                  )}
                   <Button variant="outline" size="sm" onClick={() => printInvoice(order)} className="gap-1.5">
                     <Printer className="h-3.5 w-3.5" /> Invoice
                   </Button>
                   <Button variant="outline" size="sm" onClick={() => printCourierSlip(order)} className="gap-1.5">
                     <Truck className="h-3.5 w-3.5" /> Courier Slip
                   </Button>
-                  <SendWhatsAppDialog
-                    order={order}
-                    trigger={
-                      <Button variant="outline" size="sm" className="gap-1.5 text-green-700 border-green-600/40 hover:bg-green-50">
-                        <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
+                  {!driverOnly && (
+                    <SendWhatsAppDialog
+                      order={order}
+                      trigger={
+                        <Button variant="outline" size="sm" className="gap-1.5 text-green-700 border-green-600/40 hover:bg-green-50">
+                          <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
+                        </Button>
+                      }
+                    />
+                  )}
+                  {driverOnly ? (
+                    order.status === 'shipped' && (
+                      <Button
+                        size="sm"
+                        onClick={() => handleStatusChange(order.id, 'delivered')}
+                        className="gap-1.5 bg-green-600 hover:bg-green-700 text-white"
+                      >
+                        Mark Delivered
                       </Button>
-                    }
-                  />
-                  <select value={order.status} onChange={e => handleStatusChange(order.id, e.target.value)}
-                    className="px-4 py-2 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary">
-                    {statuses.map(s => <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>)}
-                  </select>
-                  <Button variant="destructive" size="sm" onClick={() => handleDelete(order.id, order.order_number)} className="gap-1.5">
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
+                    )
+                  ) : (
+                    <>
+                      <select value={order.status} onChange={e => handleStatusChange(order.id, e.target.value)}
+                        className="px-4 py-2 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary">
+                        {statuses.map(s => <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>)}
+                      </select>
+                      <Button variant="destructive" size="sm" onClick={() => handleDelete(order.id, order.order_number)} className="gap-1.5">
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </>
+                  )}
                 </div>
               </div>
               <div className="grid md:grid-cols-2 gap-4">

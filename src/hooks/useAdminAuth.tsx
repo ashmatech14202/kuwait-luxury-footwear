@@ -6,6 +6,7 @@ interface AdminAuthContextType {
   user: User | null;
   session: Session | null;
   isAdmin: boolean;
+  isDriver: boolean;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signUp: (email: string, password: string) => Promise<{ error: string | null }>;
@@ -18,16 +19,16 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isDriver, setIsDriver] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  const checkAdminRole = useCallback(async (userId: string) => {
+  const checkRoles = useCallback(async (userId: string) => {
     const { data } = await supabase
       .from('user_roles')
       .select('role')
-      .eq('user_id', userId)
-      .eq('role', 'admin')
-      .maybeSingle();
-    return !!data;
+      .eq('user_id', userId);
+    const roles = (data || []).map((r: any) => r.role);
+    return { admin: roles.includes('admin'), driver: roles.includes('driver') };
   }, []);
 
   useEffect(() => {
@@ -42,12 +43,14 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setUser(session?.user ?? null);
       if (session?.user) {
         setTimeout(async () => {
-          const admin = await checkAdminRole(session.user.id);
-          setIsAdmin(admin);
+          const r = await checkRoles(session.user.id);
+          setIsAdmin(r.admin);
+          setIsDriver(r.driver);
           setLoading(false);
         }, 0);
       } else {
         setIsAdmin(false);
+        setIsDriver(false);
         setLoading(false);
       }
     });
@@ -57,8 +60,9 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
-        const admin = await checkAdminRole(session.user.id);
-        setIsAdmin(admin);
+        const r = await checkRoles(session.user.id);
+        setIsAdmin(r.admin);
+        setIsDriver(r.driver);
       }
       setLoading(false);
     }).catch(() => {
@@ -69,7 +73,7 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       clearTimeout(timeout);
       subscription.unsubscribe();
     };
-  }, [checkAdminRole]);
+  }, [checkRoles]);
 
   const signIn = useCallback(async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -100,10 +104,11 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setUser(null);
     setSession(null);
     setIsAdmin(false);
+    setIsDriver(false);
   }, []);
 
   return (
-    <AdminAuthContext.Provider value={{ user, session, isAdmin, loading, signIn, signUp, signOut }}>
+    <AdminAuthContext.Provider value={{ user, session, isAdmin, isDriver, loading, signIn, signUp, signOut }}>
       {children}
     </AdminAuthContext.Provider>
   );
