@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { Loader2, Trash2, UserPlus } from 'lucide-react';
 import { callAssignRole } from '@/lib/assign-role';
+import { logActivity } from '@/lib/activity-log';
 
 type TeamUser = { id: string; email: string; created_at: string; roles: string[] };
 

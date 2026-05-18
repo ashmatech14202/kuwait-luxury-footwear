@@ -9,6 +9,7 @@ import AddOrderDialog from '@/components/admin/AddOrderDialog';
 import SendWhatsAppDialog from '@/components/admin/SendWhatsAppDialog';
 import { useAdminAuth } from '@/hooks/useAdminAuth';
 import { callAssignRole } from '@/lib/assign-role';
+import { logActivity } from '@/lib/activity-log';
 const statusColors: Record<string, string> = {
   pending: 'bg-yellow-100 text-yellow-700',
   confirmed: 'bg-blue-100 text-blue-700',
@@ -107,6 +108,7 @@ const OrdersManager = () => {
     try {
       await updateOrder.mutateAsync({ id, assigned_driver_email: email || null, assigned_at: email ? new Date().toISOString() : null } as any);
       toast.success(email ? `Assigned to ${email}` : 'Driver cleared');
+      logActivity({ action: email ? 'order.assign_driver' : 'order.unassign_driver', entity_type: 'order', entity_id: id, description: email ? `Assigned driver ${email}` : 'Cleared driver', details: { driver: email } });
     } catch { toast.error('Failed to assign driver'); }
   };
 
@@ -120,6 +122,7 @@ const OrdersManager = () => {
         cash_collected_by_email: user?.email ?? null,
       } as any);
       toast.success('Cash marked as collected');
+      logActivity({ action: 'order.cash_collected', entity_type: 'order', entity_id: id, description: 'Cash collected from driver' });
     } catch { toast.error('Failed to update'); }
   };
 
@@ -133,6 +136,7 @@ const OrdersManager = () => {
         products_returned_by_email: user?.email ?? null,
       } as any);
       toast.success('Products marked as returned');
+      logActivity({ action: 'order.products_returned', entity_type: 'order', entity_id: id, description: 'Undelivered products returned' });
     } catch { toast.error('Failed to update'); }
   };
 
@@ -140,6 +144,7 @@ const OrdersManager = () => {
     try {
       await updateStatus.mutateAsync({ id, status });
       toast.success(`Order updated to ${status}`);
+      logActivity({ action: 'order.status_change', entity_type: 'order', entity_id: id, description: `Status → ${status}`, details: { status } });
     } catch { toast.error('Failed to update'); }
   };
 
@@ -148,6 +153,7 @@ const OrdersManager = () => {
     try {
       await deleteOrder.mutateAsync(id);
       toast.success(`Order ${orderNumber} deleted`);
+      logActivity({ action: 'order.delete', entity_type: 'order', entity_id: id, description: `Deleted order ${orderNumber}` });
     } catch { toast.error('Failed to delete order'); }
   };
 
