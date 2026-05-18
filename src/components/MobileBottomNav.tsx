@@ -13,17 +13,14 @@ import {
 import { useActiveCategories } from '@/hooks/useCategories';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 
-const MobileBottomNav = () => {
-  const { pathname } = useLocation();
+const MobileBottomNavInner = () => {
   const { cartCount } = useCart();
   const { t } = useLanguage();
   const { data: categories = [] } = useActiveCategories();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  // Hide on admin routes
-  if (pathname.startsWith('/admin')) return null;
-
   const topCategories = categories.filter(c => !c.parent_id);
+  const { pathname } = useLocation();
 
   const isActive = (path: string) => {
     if (path === '/') return pathname === '/';
@@ -135,6 +132,12 @@ const MobileBottomNav = () => {
       <div className="md:hidden h-20" aria-hidden />
     </>
   );
+};
+
+const MobileBottomNav = () => {
+  const { pathname } = useLocation();
+  if (pathname.startsWith('/admin')) return null;
+  return <MobileBottomNavInner />;
 };
 
 export default MobileBottomNav;
