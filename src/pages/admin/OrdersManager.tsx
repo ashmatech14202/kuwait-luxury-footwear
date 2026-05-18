@@ -66,7 +66,6 @@ const OrdersManager = () => {
 
   // Per-driver settlement: only assigned orders that are not yet settled (cash collected / products returned)
   const driverSettlements = useMemo(() => {
-    if (driverOnly) return [] as any[];
     const map = new Map<string, { email: string; pendingCash: number; pendingReturn: number; outstanding: number; orders: number }>();
     for (const o of orders) {
       const email = ((o as any).assigned_driver_email || '').toLowerCase();
@@ -83,7 +82,13 @@ const OrdersManager = () => {
       map.set(email, entry);
     }
     return Array.from(map.values()).sort((a, b) => b.pendingCash - a.pendingCash);
-  }, [orders, driverOnly]);
+  }, [orders]);
+
+  const mySettlement = useMemo(() => {
+    if (!driverOnly) return null;
+    const myEmail = user?.email?.toLowerCase();
+    return driverSettlements.find(d => d.email === myEmail) || { email: myEmail || '', pendingCash: 0, pendingReturn: 0, outstanding: 0, orders: 0 };
+  }, [driverOnly, driverSettlements, user?.email]);
 
   const statusCounts = useMemo(() => {
     const counts: Record<string, number> = { all: orders.length };
