@@ -49,6 +49,7 @@ const TeamManager = () => {
     const { error, data } = await callAssignRole({ action: 'remove', user_id, role: r });
     if (error || data?.error) return toast.error(error?.message || data?.error);
     toast.success('Role removed');
+    logActivity({ action: 'team.remove_role', entity_type: 'user', entity_id: user_id, description: `Removed role: ${r}`, details: { role: r } });
     load();
   };
 
