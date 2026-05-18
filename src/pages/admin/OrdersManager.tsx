@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import AddOrderDialog from '@/components/admin/AddOrderDialog';
 import SendWhatsAppDialog from '@/components/admin/SendWhatsAppDialog';
 import { useAdminAuth } from '@/hooks/useAdminAuth';
-import { supabase } from '@/integrations/supabase/client';
+import { callAssignRole } from '@/lib/assign-role';
 const statusColors: Record<string, string> = {
   pending: 'bg-yellow-100 text-yellow-700',
   confirmed: 'bg-blue-100 text-blue-700',
@@ -35,9 +35,7 @@ const OrdersManager = () => {
     let cancelled = false;
     (async () => {
       try {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (!session) return; // stale / signed out — skip
-        const { data, error } = await supabase.functions.invoke('assign-role', { body: { action: 'list' } });
+        const { data, error } = await callAssignRole({ action: 'list' });
         if (cancelled || error) return;
         const list = (data?.users || [])
           .filter((u: any) => u.roles?.includes('driver'))

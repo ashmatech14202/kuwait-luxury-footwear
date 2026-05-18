@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { Loader2, Trash2, UserPlus } from 'lucide-react';
+import { callAssignRole } from '@/lib/assign-role';
 
 type TeamUser = { id: string; email: string; created_at: string; roles: string[] };
 
@@ -17,7 +17,7 @@ const TeamManager = () => {
 
   const load = async () => {
     setLoading(true);
-    const { data, error } = await supabase.functions.invoke('assign-role', { body: { action: 'list' } });
+    const { data, error } = await callAssignRole({ action: 'list' });
     if (error) { toast.error(error.message); setLoading(false); return; }
     setUsers(data?.users || []);
     setLoading(false);
@@ -33,9 +33,7 @@ const TeamManager = () => {
       return toast.error('New user — please set a password (min 6 characters)');
     }
     setBusy(true);
-    const { data, error } = await supabase.functions.invoke('assign-role', {
-      body: { action: 'assign', email: email.trim(), password: password.trim() || undefined, role },
-    });
+    const { data, error } = await callAssignRole({ action: 'assign', email: email.trim(), password: password.trim() || undefined, role });
     setBusy(false);
     if (error || data?.error) return toast.error(error?.message || data?.error || 'Failed');
     toast.success(`${existing ? 'Assigned' : 'Created'} ${role}: ${email}`);
@@ -46,9 +44,7 @@ const TeamManager = () => {
 
   const remove = async (user_id: string, r: string) => {
     if (!confirm(`Remove ${r} role from this user?`)) return;
-    const { error, data } = await supabase.functions.invoke('assign-role', {
-      body: { action: 'remove', user_id, role: r },
-    });
+    const { error, data } = await callAssignRole({ action: 'remove', user_id, role: r });
     if (error || data?.error) return toast.error(error?.message || data?.error);
     toast.success('Role removed');
     load();
