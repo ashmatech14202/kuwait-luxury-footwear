@@ -23,28 +23,62 @@ const statuses = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled', '
 const OrdersManager = () => {
   const { data: orders = [], isLoading } = useOrders();
   const updateStatus = useUpdateOrderStatus();
+  const updateOrder = useUpdateOrder();
   const deleteOrder = useDeleteOrder();
-  const { isDriver, isAdmin } = useAdminAuth();
+  const { isDriver, isAdmin, user } = useAdminAuth();
   const driverOnly = isDriver && !isAdmin;
   const [statusFilter, setStatusFilter] = useState(driverOnly ? 'shipped' : 'all');
+  const [drivers, setDrivers] = useState<{ email: string }[]>([]);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    supabase.functions.invoke('assign-role', { body: { action: 'list' } }).then(({ data }) => {
+      const list = (data?.users || []).filter((u: any) => u.roles?.includes('driver')).map((u: any) => ({ email: u.email }));
+      setDrivers(list);
+    }).catch(() => {});
+  }, [isAdmin]);
 
   const filtered = useMemo(() => {
     if (driverOnly) {
-      const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
-      return orders.filter(o =>
-        o.status === 'shipped' ||
-        (o.status === 'delivered' && new Date(o.updated_at).getTime() >= dayAgo)
-      );
+      const myEmail = user?.email?.toLowerCase();
+      return orders.filter(o => {
+        const assigned = ((o as any).assigned_driver_email || '').toLowerCase();
+        if (assigned !== myEmail) return false;
+        // Show shipped + delivered-but-not-yet-cash-collected (driver stays "locked" until cash handed in)
+        if (o.status === 'shipped') return true;
+        if (o.status === 'delivered' && !(o as any).cash_collected) return true;
+        return false;
+      });
     }
     if (statusFilter === 'all') return orders;
     return orders.filter(o => o.status === statusFilter);
-  }, [orders, statusFilter, driverOnly]);
+  }, [orders, statusFilter, driverOnly, user?.email]);
 
   const statusCounts = useMemo(() => {
     const counts: Record<string, number> = { all: orders.length };
     statuses.forEach(s => { counts[s] = orders.filter(o => o.status === s).length; });
     return counts;
   }, [orders]);
+
+  const handleAssignDriver = async (id: string, email: string) => {
+    try {
+      await updateOrder.mutateAsync({ id, assigned_driver_email: email || null, assigned_at: email ? new Date().toISOString() : null } as any);
+      toast.success(email ? `Assigned to ${email}` : 'Driver cleared');
+    } catch { toast.error('Failed to assign driver'); }
+  };
+
+  const handleCashCollected = async (id: string) => {
+    if (!window.confirm('Confirm cash has been collected from the driver for this order?')) return;
+    try {
+      await updateOrder.mutateAsync({
+        id,
+        cash_collected: true,
+        cash_collected_at: new Date().toISOString(),
+        cash_collected_by_email: user?.email ?? null,
+      } as any);
+      toast.success('Cash marked as collected');
+    } catch { toast.error('Failed to update'); }
+  };
 
   const handleStatusChange = async (id: string, status: string) => {
     try {
