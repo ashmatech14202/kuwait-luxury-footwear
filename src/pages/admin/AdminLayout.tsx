@@ -22,6 +22,7 @@ const navItems = [
   { path: '/admin/marketing', label: 'Marketing', icon: Megaphone },
   { path: '/admin/shipping', label: 'Shipping Methods', icon: Truck },
   { path: '/admin/pages', label: 'Pages', icon: FileText },
+  { path: '/admin/team', label: 'Team & Drivers', icon: UserCog },
   { path: '/admin/settings', label: 'Settings', icon: Settings },
 ];
 
