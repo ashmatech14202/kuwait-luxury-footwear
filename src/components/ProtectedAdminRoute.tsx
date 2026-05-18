@@ -1,9 +1,10 @@
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { useAdminAuth } from '@/hooks/useAdminAuth';
 import { Loader2 } from 'lucide-react';
 
 const ProtectedAdminRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, isAdmin, loading } = useAdminAuth();
+  const { user, isAdmin, isDriver, loading } = useAdminAuth();
+  const location = useLocation();
 
   if (loading) {
     return (
@@ -18,6 +19,15 @@ const ProtectedAdminRoute: React.FC<{ children: React.ReactNode }> = ({ children
 
   if (!user) {
     return <Navigate to="/admin/login" replace />;
+  }
+
+  // Driver: only allowed on /admin/orders and order detail pages
+  if (isDriver && !isAdmin) {
+    const allowed = location.pathname.startsWith('/admin/orders');
+    if (!allowed) {
+      return <Navigate to="/admin/orders" replace />;
+    }
+    return <>{children}</>;
   }
 
   if (!isAdmin) {
