@@ -6,6 +6,46 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
+const textEncoder = new TextEncoder();
+const textDecoder = new TextDecoder();
+
+const decodeBase64Url = (value: string) => {
+  const base64 = value.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(value.length / 4) * 4, "=");
+  return Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+};
+
+const decodeJsonPart = (value: string) => JSON.parse(textDecoder.decode(decodeBase64Url(value)));
+
+const verifyJwtWithJwks = async (token: string, supabaseUrl: string) => {
+  const [headerPart, payloadPart, signaturePart] = token.split(".");
+  if (!headerPart || !payloadPart || !signaturePart) throw new Error("Invalid token");
+
+  const header = decodeJsonPart(headerPart);
+  const payload = decodeJsonPart(payloadPart);
+  const jwksText = Deno.env.get("SUPABASE_JWKS");
+  const jwks = jwksText ? JSON.parse(jwksText) : await fetch(`${supabaseUrl}/auth/v1/.well-known/jwks.json`).then((res) => res.json());
+  const jwk = (jwks.keys || []).find((key: JsonWebKey & { kid?: string }) => key.kid === header.kid) || jwks.keys?.[0];
+  if (!jwk) throw new Error("Signing key not found");
+
+  const algorithm = header.alg === "ES256"
+    ? { name: "ECDSA", namedCurve: "P-256", hash: "SHA-256" }
+    : { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" };
+  const cryptoKey = await crypto.subtle.importKey("jwk", jwk, algorithm, false, ["verify"]);
+  const verified = await crypto.subtle.verify(
+    algorithm,
+    cryptoKey,
+    decodeBase64Url(signaturePart),
+    textEncoder.encode(`${headerPart}.${payloadPart}`),
+  );
+
+  const now = Math.floor(Date.now() / 1000);
+  if (!verified || !payload.sub || payload.exp < now || payload.iss !== `${supabaseUrl}/auth/v1`) {
+    throw new Error("Invalid token claims");
+  }
+
+  return payload;
+};
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
@@ -27,9 +67,13 @@ Deno.serve(async (req) => {
       global: { headers: { Authorization: authHeader } },
     });
     const token = authHeader.replace("Bearer ", "");
-    const { data: claimsData, error: claimsErr } = await userClient.auth.getClaims(token);
-    const userId = claimsData?.claims?.sub;
-    if (claimsErr || !userId) {
+    const { data: claimsData } = await userClient.auth.getClaims(token).catch(() => ({ data: null }));
+    let userId = claimsData?.claims?.sub;
+    if (!userId) {
+      const verifiedClaims = await verifyJwtWithJwks(token, supabaseUrl).catch(() => null);
+      userId = verifiedClaims?.sub;
+    }
+    if (!userId) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
