@@ -85,10 +85,24 @@ Deno.serve(async (req) => {
         target = users.find((u: any) => (u.email || '').trim().toLowerCase() === needle);
         if (users.length < 200) break;
       }
+      // Auto-create the user if not found and a password was provided
       if (!target) {
-        return new Response(JSON.stringify({ error: `User "${email}" not found. Ask them to sign up first at /admin/login.` }), {
-          status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        if (!password || password.length < 6) {
+          return new Response(JSON.stringify({ error: `User "${email}" not found. Provide a password (min 6 chars) to create the account.` }), {
+            status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+        const { data: created, error: createErr } = await admin.auth.admin.createUser({
+          email: needle,
+          password,
+          email_confirm: true,
         });
+        if (createErr || !created?.user) {
+          return new Response(JSON.stringify({ error: createErr?.message || "Failed to create user" }), {
+            status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+        target = created.user;
       }
       const { error } = await admin.from("user_roles").insert({ user_id: target.id, role });
       if (error && !error.message.includes("duplicate")) {
