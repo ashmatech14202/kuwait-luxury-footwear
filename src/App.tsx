@@ -94,6 +94,7 @@ const App = () => (
                 <Route path="reply-maker" element={<ReplyMakerPage />} />
                 <Route path="team" element={<TeamManager />} />
                 <Route path="activity-logs" element={<ActivityLogsPage />} />
+                <Route path="bulk-whatsapp" element={<BulkWhatsAppPage />} />
               </Route>
               <Route path="*" element={<NotFound />} />
             </Routes>
