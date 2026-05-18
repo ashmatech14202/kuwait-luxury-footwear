@@ -155,6 +155,37 @@ const OrdersManager = () => {
         {!driverOnly && <AddOrderDialog />}
       </div>
 
+      {!driverOnly && driverSettlements.length > 0 && (
+        <div className="mb-6 bg-card border border-border rounded-lg p-4">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="font-heading text-sm font-bold uppercase tracking-wider text-foreground">Driver Settlements</h2>
+            <span className="font-body text-xs text-muted-foreground">Open balances only — clears once cash collected & products returned</span>
+          </div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {driverSettlements.map(d => (
+              <div key={d.email} className="border border-border rounded-md p-3 bg-background">
+                <p className="font-body text-sm font-semibold text-foreground truncate">{d.email}</p>
+                <div className="mt-2 grid grid-cols-3 gap-2 text-center">
+                  <div>
+                    <p className="font-body text-[10px] uppercase text-muted-foreground">In Transit</p>
+                    <p className="font-heading text-sm font-bold text-foreground">{d.outstanding.toFixed(2)}</p>
+                  </div>
+                  <div>
+                    <p className="font-body text-[10px] uppercase text-muted-foreground">Cash Due</p>
+                    <p className="font-heading text-sm font-bold text-emerald-700">{d.pendingCash.toFixed(2)}</p>
+                  </div>
+                  <div>
+                    <p className="font-body text-[10px] uppercase text-muted-foreground">Returns Due</p>
+                    <p className="font-heading text-sm font-bold text-rose-700">{d.pendingReturn}</p>
+                  </div>
+                </div>
+                <p className="font-body text-[10px] text-muted-foreground mt-2">{d.orders} open order{d.orders === 1 ? '' : 's'}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {!driverOnly && (
         <div className="flex flex-wrap gap-2 mb-6">
           {['all', ...statuses].map(s => (
