@@ -54,7 +54,7 @@ const TeamManager = () => {
       <div className="mb-8">
         <h1 className="font-heading text-3xl font-bold uppercase tracking-wider text-foreground">Team & Drivers</h1>
         <p className="font-body text-sm text-muted-foreground mt-1">
-          Add staff and delivery drivers. Drivers must first sign up at <code>/admin/login</code>, then assign their role here.
+          Add staff and delivery drivers. If the email doesn't have an account yet, set a password to create one.
         </p>
       </div>
 
