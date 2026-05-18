@@ -69,11 +69,17 @@ Deno.serve(async (req) => {
           status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-      // find user by email
-      const { data: list } = await admin.auth.admin.listUsers({ perPage: 1000 });
-      const target = (list?.users || []).find((u: any) => u.email?.toLowerCase() === email.toLowerCase());
+      // find user by email — paginate through all users
+      const needle = email.trim().toLowerCase();
+      let target: any = null;
+      for (let page = 1; page <= 20 && !target; page++) {
+        const { data: list } = await admin.auth.admin.listUsers({ page, perPage: 200 });
+        const users = list?.users || [];
+        target = users.find((u: any) => (u.email || '').trim().toLowerCase() === needle);
+        if (users.length < 200) break;
+      }
       if (!target) {
-        return new Response(JSON.stringify({ error: "User not found. Ask them to sign up first at /admin/login." }), {
+        return new Response(JSON.stringify({ error: `User "${email}" not found. Ask them to sign up first at /admin/login.` }), {
           status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
