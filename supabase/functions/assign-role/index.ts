@@ -51,8 +51,14 @@ Deno.serve(async (req) => {
 
     if (action === "list") {
       const { data: roles } = await admin.from("user_roles").select("*");
-      const { data: usersList } = await admin.auth.admin.listUsers({ perPage: 1000 });
-      const users = (usersList?.users || []).map((u: any) => ({
+      const allUsers: any[] = [];
+      for (let page = 1; page <= 20; page++) {
+        const { data: pageList } = await admin.auth.admin.listUsers({ page, perPage: 200 });
+        const u = pageList?.users || [];
+        allUsers.push(...u);
+        if (u.length < 200) break;
+      }
+      const users = allUsers.map((u: any) => ({
         id: u.id,
         email: u.email,
         created_at: u.created_at,
