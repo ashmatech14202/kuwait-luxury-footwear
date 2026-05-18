@@ -90,6 +90,7 @@ const App = () => (
                 <Route path="reviews" element={<ReviewsManager />} />
                 <Route path="pages" element={<PagesManager />} />
                 <Route path="reply-maker" element={<ReplyMakerPage />} />
+                <Route path="team" element={<TeamManager />} />
               </Route>
               <Route path="*" element={<NotFound />} />
             </Routes>
