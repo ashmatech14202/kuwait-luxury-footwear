@@ -88,7 +88,7 @@ const OrdersManager = () => {
                   : 'bg-card border border-border text-muted-foreground hover:text-foreground hover:border-primary/30'
               }`}
             >
-              {s === 'all' ? 'All' : s.charAt(0).toUpperCase() + s.slice(1)}
+              {s === 'all' ? 'All' : s.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())}
               <span className="ml-1.5 text-xs opacity-70">({statusCounts[s] || 0})</span>
             </button>
           ))}
