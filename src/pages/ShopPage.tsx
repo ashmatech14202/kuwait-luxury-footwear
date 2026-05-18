@@ -95,8 +95,9 @@ const ShopPage = () => {
     }, [products, categoryFilter, search, priceRange, sizeFilter, inStockSizesByProduct, dbCategories, productCategoryLinks]);
 
   const setCategory = (cat: string) => {
-    if (cat) setSearchParams({ category: cat });
-    else setSearchParams({});
+    const next = new URLSearchParams(searchParams);
+    if (cat) next.set('category', cat); else next.delete('category');
+    setSearchParams(next);
     setShowFilters(false);
   };
 
