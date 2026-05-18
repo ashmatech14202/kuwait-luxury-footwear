@@ -43,12 +43,14 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setUser(session?.user ?? null);
       if (session?.user) {
         setTimeout(async () => {
-          const admin = await checkAdminRole(session.user.id);
-          setIsAdmin(admin);
+          const r = await checkRoles(session.user.id);
+          setIsAdmin(r.admin);
+          setIsDriver(r.driver);
           setLoading(false);
         }, 0);
       } else {
         setIsAdmin(false);
+        setIsDriver(false);
         setLoading(false);
       }
     });
@@ -58,8 +60,9 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
-        const admin = await checkAdminRole(session.user.id);
-        setIsAdmin(admin);
+        const r = await checkRoles(session.user.id);
+        setIsAdmin(r.admin);
+        setIsDriver(r.driver);
       }
       setLoading(false);
     }).catch(() => {
@@ -70,7 +73,7 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       clearTimeout(timeout);
       subscription.unsubscribe();
     };
-  }, [checkAdminRole]);
+  }, [checkRoles]);
 
   const signIn = useCallback(async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
