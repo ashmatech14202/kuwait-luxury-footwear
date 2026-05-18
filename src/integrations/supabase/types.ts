@@ -192,6 +192,11 @@ export type Database = {
       }
       orders: {
         Row: {
+          assigned_at: string | null
+          assigned_driver_email: string | null
+          cash_collected: boolean
+          cash_collected_at: string | null
+          cash_collected_by_email: string | null
           created_at: string
           customer_email: string | null
           customer_name: string
@@ -210,6 +215,11 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          assigned_at?: string | null
+          assigned_driver_email?: string | null
+          cash_collected?: boolean
+          cash_collected_at?: string | null
+          cash_collected_by_email?: string | null
           created_at?: string
           customer_email?: string | null
           customer_name: string
@@ -228,6 +238,11 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          assigned_at?: string | null
+          assigned_driver_email?: string | null
+          cash_collected?: boolean
+          cash_collected_at?: string | null
+          cash_collected_by_email?: string | null
           created_at?: string
           customer_email?: string | null
           customer_name?: string
