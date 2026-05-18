@@ -48,17 +48,28 @@ const itemLabel = (item: StockLineItem, products: StockProductRow[]) => {
  * Pass restoreItems when editing an existing active order, so old stock is added back before checking new items.
  */
 export async function getStockAvailabilityIssues(items: StockLineItem[], restoreItems: StockLineItem[] = []): Promise<string[]> {
-  const allItems = [...items, ...restoreItems].filter(i => i.productId && (Number(i.quantity) || 0) > 0);
+  const allItems = [...items, ...restoreItems].filter(i => (i.productId || i.productName) && (Number(i.quantity) || 0) > 0);
   if (allItems.length === 0) return [];
 
   const productIds = Array.from(new Set(allItems.map(i => i.productId).filter(Boolean))) as string[];
-  const [{ data: variations }, { data: prods }] = await Promise.all([
-    supabase.from('product_variations').select('id,product_id,size,color,stock').in('product_id', productIds),
-    supabase.from('products').select('id,name,stock').in('id', productIds),
+  const needsNameLookup = allItems.some(i => !i.productId && i.productName);
+  const [{ data: productsById }, { data: productsByName }] = await Promise.all([
+    productIds.length > 0
+      ? supabase.from('products').select('id,name,stock').in('id', productIds)
+      : Promise.resolve({ data: [] }),
+    needsNameLookup
+      ? supabase.from('products').select('id,name,stock')
+      : Promise.resolve({ data: [] }),
   ]);
-
+  const mergedProducts = [...(productsById || []), ...(productsByName || [])] as StockProductRow[];
+  const mutableProducts = Array.from(new Map(mergedProducts.map(p => [p.id, { ...p, stock: Number(p.stock) || 0 }])).values());
+  const resolvedItems = items.map(item => ({ ...item, productId: item.productId || mutableProducts.find(p => p.name?.trim().toLowerCase() === item.productName?.trim().toLowerCase())?.id || '' }));
+  const resolvedRestoreItems = restoreItems.map(item => ({ ...item, productId: item.productId || mutableProducts.find(p => p.name?.trim().toLowerCase() === item.productName?.trim().toLowerCase())?.id || '' }));
+  const resolvedProductIds = Array.from(new Set([...resolvedItems, ...resolvedRestoreItems].map(i => i.productId).filter(Boolean))) as string[];
+  const { data: variations } = resolvedProductIds.length > 0
+    ? await supabase.from('product_variations').select('id,product_id,size,color,stock').in('product_id', resolvedProductIds)
+    : { data: [] };
   const mutableVariations = ((variations || []) as StockVariationRow[]).map(v => ({ ...v, stock: Number(v.stock) || 0 }));
-  const mutableProducts = ((prods || []) as StockProductRow[]).map(p => ({ ...p, stock: Number(p.stock) || 0 }));
   const issues: string[] = [];
 
   const apply = (lineItems: StockLineItem[], sign: 1 | -1) => {
@@ -87,8 +98,8 @@ export async function getStockAvailabilityIssues(items: StockLineItem[], restore
     }
   };
 
-  apply(restoreItems, 1);
-  apply(items, -1);
+  apply(resolvedRestoreItems, 1);
+  apply(resolvedItems, -1);
   return issues;
 }
 
