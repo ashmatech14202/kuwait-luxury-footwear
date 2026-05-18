@@ -27,7 +27,13 @@ const OrdersManager = () => {
   const [statusFilter, setStatusFilter] = useState(driverOnly ? 'shipped' : 'all');
 
   const filtered = useMemo(() => {
-    if (driverOnly) return orders.filter(o => o.status === 'shipped');
+    if (driverOnly) {
+      const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
+      return orders.filter(o =>
+        o.status === 'shipped' ||
+        (o.status === 'delivered' && new Date(o.updated_at).getTime() >= dayAgo)
+      );
+    }
     if (statusFilter === 'all') return orders;
     return orders.filter(o => o.status === statusFilter);
   }, [orders, statusFilter, driverOnly]);
@@ -63,7 +69,7 @@ const OrdersManager = () => {
             {driverOnly ? 'Shipped Orders' : 'Orders'}
           </h1>
           <p className="font-body text-sm text-muted-foreground mt-1">
-            {driverOnly ? `${filtered.length} shipped orders to deliver` : `${orders.length} total orders`}
+            {driverOnly ? `${filtered.length} orders (shipped + delivered last 24h)` : `${orders.length} total orders`}
           </p>
         </div>
         {!driverOnly && <AddOrderDialog />}
