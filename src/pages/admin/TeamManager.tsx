@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { Loader2, Trash2, UserPlus } from 'lucide-react';
 import { callAssignRole } from '@/lib/assign-role';
+import { logActivity } from '@/lib/activity-log';
 
 type TeamUser = { id: string; email: string; created_at: string; roles: string[] };
 
@@ -37,6 +38,7 @@ const TeamManager = () => {
     setBusy(false);
     if (error || data?.error) return toast.error(error?.message || data?.error || 'Failed');
     toast.success(`${existing ? 'Assigned' : 'Created'} ${role}: ${email}`);
+    logActivity({ action: existing ? 'team.assign_role' : 'team.create_user', entity_type: 'user', entity_id: email.trim(), description: `${existing ? 'Assigned' : 'Created'} ${role}: ${email.trim()}`, details: { role } });
     setEmail('');
     setPassword('');
     load();
@@ -47,6 +49,7 @@ const TeamManager = () => {
     const { error, data } = await callAssignRole({ action: 'remove', user_id, role: r });
     if (error || data?.error) return toast.error(error?.message || data?.error);
     toast.success('Role removed');
+    logActivity({ action: 'team.remove_role', entity_type: 'user', entity_id: user_id, description: `Removed role: ${r}`, details: { role: r } });
     load();
   };
 
