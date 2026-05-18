@@ -41,6 +41,7 @@ import PagesManager from "./pages/admin/PagesManager.tsx";
 import ReplyMakerPage from "./pages/admin/ReplyMakerPage.tsx";
 import TeamManager from "./pages/admin/TeamManager.tsx";
 import ActivityLogsPage from "./pages/admin/ActivityLogsPage.tsx";
+import BulkWhatsAppPage from "./pages/admin/BulkWhatsAppPage.tsx";
 import AboutPage from "./pages/AboutPage.tsx";
 import ContactPage from "./pages/ContactPage.tsx";
 import NotFound from "./pages/NotFound.tsx";
