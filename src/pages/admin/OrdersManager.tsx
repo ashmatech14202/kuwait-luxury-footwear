@@ -150,6 +150,16 @@ const OrdersManager = () => {
                       )}
                     </p>
                   )}
+                  {!driverOnly && (order as any).assigned_driver_email && (
+                    <p className="font-body text-xs text-muted-foreground mt-0.5">
+                      Driver: <span className="font-semibold text-foreground">{(order as any).assigned_driver_email}</span>
+                      {(order as any).cash_collected ? (
+                        <span className="ml-2 px-2 py-0.5 rounded-full bg-green-100 text-green-700 text-[10px] font-bold uppercase">Cash Collected</span>
+                      ) : order.status === 'delivered' ? (
+                        <span className="ml-2 px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold uppercase">Cash Pending</span>
+                      ) : null}
+                    </p>
+                  )}
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
                   {driverOnly ? (
