@@ -157,5 +157,5 @@ export function orderItemsToStockItems(rawItems: any): StockLineItem[] {
       color: it.color ?? '',
       quantity: Number(it.quantity) || 0,
     }))
-    .filter(i => i.productId && i.quantity > 0);
+    .filter(i => (i.productId || i.productName) && i.quantity > 0);
 }
