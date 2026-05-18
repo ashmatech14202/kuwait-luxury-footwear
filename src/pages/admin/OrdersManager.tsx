@@ -27,7 +27,13 @@ const OrdersManager = () => {
   const [statusFilter, setStatusFilter] = useState(driverOnly ? 'shipped' : 'all');
 
   const filtered = useMemo(() => {
-    if (driverOnly) return orders.filter(o => o.status === 'shipped');
+    if (driverOnly) {
+      const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
+      return orders.filter(o =>
+        o.status === 'shipped' ||
+        (o.status === 'delivered' && new Date(o.updated_at).getTime() >= dayAgo)
+      );
+    }
     if (statusFilter === 'all') return orders;
     return orders.filter(o => o.status === statusFilter);
   }, [orders, statusFilter, driverOnly]);
