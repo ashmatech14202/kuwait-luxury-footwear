@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useOrders, useUpdateOrderStatus, useDeleteOrder, useUpdateOrder } from '@/hooks/useDatabase';
 import { toast } from 'sonner';
 import { printInvoice, printCourierSlip } from '@/components/admin/InvoicePrint';
-import { Printer, Truck, Trash2, Eye, Pencil, MessageCircle, Wallet } from 'lucide-react';
+import { Printer, Truck, Trash2, Eye, Pencil, MessageCircle, Wallet, PackageCheck, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import AddOrderDialog from '@/components/admin/AddOrderDialog';
 import SendWhatsAppDialog from '@/components/admin/SendWhatsAppDialog';
@@ -14,11 +14,12 @@ const statusColors: Record<string, string> = {
   confirmed: 'bg-blue-100 text-blue-700',
   shipped: 'bg-purple-100 text-purple-700',
   delivered: 'bg-green-100 text-green-700',
+  undelivered: 'bg-rose-100 text-rose-700',
   cancelled: 'bg-red-100 text-red-700',
   no_response_1day: 'bg-orange-100 text-orange-700',
 };
 
-const statuses = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled', 'no_response_1day'];
+const statuses = ['pending', 'confirmed', 'shipped', 'delivered', 'undelivered', 'cancelled', 'no_response_1day'];
 
 const OrdersManager = () => {
   const { data: orders = [], isLoading } = useOrders();
@@ -52,15 +53,37 @@ const OrdersManager = () => {
       return orders.filter(o => {
         const assigned = ((o as any).assigned_driver_email || '').toLowerCase();
         if (assigned !== myEmail) return false;
-        // Show shipped + delivered-but-not-yet-cash-collected (driver stays "locked" until cash handed in)
+        // Driver stays "locked" on the order until cash collected (delivered) OR products returned (undelivered)
         if (o.status === 'shipped') return true;
         if (o.status === 'delivered' && !(o as any).cash_collected) return true;
+        if (o.status === 'undelivered' && !(o as any).products_returned) return true;
         return false;
       });
     }
     if (statusFilter === 'all') return orders;
     return orders.filter(o => o.status === statusFilter);
   }, [orders, statusFilter, driverOnly, user?.email]);
+
+  // Per-driver settlement: only assigned orders that are not yet settled (cash collected / products returned)
+  const driverSettlements = useMemo(() => {
+    if (driverOnly) return [] as any[];
+    const map = new Map<string, { email: string; pendingCash: number; pendingReturn: number; outstanding: number; orders: number }>();
+    for (const o of orders) {
+      const email = ((o as any).assigned_driver_email || '').toLowerCase();
+      if (!email) continue;
+      const isPendingCash = o.status === 'delivered' && !(o as any).cash_collected;
+      const isPendingReturn = o.status === 'undelivered' && !(o as any).products_returned;
+      const isInTransit = o.status === 'shipped';
+      if (!isPendingCash && !isPendingReturn && !isInTransit) continue;
+      const entry = map.get(email) || { email, pendingCash: 0, pendingReturn: 0, outstanding: 0, orders: 0 };
+      entry.orders += 1;
+      if (isPendingCash) entry.pendingCash += Number(o.total) || 0;
+      if (isPendingReturn) entry.pendingReturn += 1;
+      if (isInTransit) entry.outstanding += Number(o.total) || 0;
+      map.set(email, entry);
+    }
+    return Array.from(map.values()).sort((a, b) => b.pendingCash - a.pendingCash);
+  }, [orders, driverOnly]);
 
   const statusCounts = useMemo(() => {
     const counts: Record<string, number> = { all: orders.length };
@@ -85,6 +108,19 @@ const OrdersManager = () => {
         cash_collected_by_email: user?.email ?? null,
       } as any);
       toast.success('Cash marked as collected');
+    } catch { toast.error('Failed to update'); }
+  };
+
+  const handleProductsReturned = async (id: string) => {
+    if (!window.confirm('Confirm undelivered products have been returned by the driver?')) return;
+    try {
+      await updateOrder.mutateAsync({
+        id,
+        products_returned: true,
+        products_returned_at: new Date().toISOString(),
+        products_returned_by_email: user?.email ?? null,
+      } as any);
+      toast.success('Products marked as returned');
     } catch { toast.error('Failed to update'); }
   };
 
@@ -118,6 +154,37 @@ const OrdersManager = () => {
         </div>
         {!driverOnly && <AddOrderDialog />}
       </div>
+
+      {!driverOnly && driverSettlements.length > 0 && (
+        <div className="mb-6 bg-card border border-border rounded-lg p-4">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="font-heading text-sm font-bold uppercase tracking-wider text-foreground">Driver Settlements</h2>
+            <span className="font-body text-xs text-muted-foreground">Open balances only — clears once cash collected & products returned</span>
+          </div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {driverSettlements.map(d => (
+              <div key={d.email} className="border border-border rounded-md p-3 bg-background">
+                <p className="font-body text-sm font-semibold text-foreground truncate">{d.email}</p>
+                <div className="mt-2 grid grid-cols-3 gap-2 text-center">
+                  <div>
+                    <p className="font-body text-[10px] uppercase text-muted-foreground">In Transit</p>
+                    <p className="font-heading text-sm font-bold text-foreground">{d.outstanding.toFixed(2)}</p>
+                  </div>
+                  <div>
+                    <p className="font-body text-[10px] uppercase text-muted-foreground">Cash Due</p>
+                    <p className="font-heading text-sm font-bold text-emerald-700">{d.pendingCash.toFixed(2)}</p>
+                  </div>
+                  <div>
+                    <p className="font-body text-[10px] uppercase text-muted-foreground">Returns Due</p>
+                    <p className="font-heading text-sm font-bold text-rose-700">{d.pendingReturn}</p>
+                  </div>
+                </div>
+                <p className="font-body text-[10px] text-muted-foreground mt-2">{d.orders} open order{d.orders === 1 ? '' : 's'}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {!driverOnly && (
         <div className="flex flex-wrap gap-2 mb-6">
@@ -166,19 +233,37 @@ const OrdersManager = () => {
                       ) : order.status === 'delivered' ? (
                         <span className="ml-2 px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold uppercase">Cash Pending</span>
                       ) : null}
+                      {order.status === 'undelivered' && ((order as any).products_returned ? (
+                        <span className="ml-2 px-2 py-0.5 rounded-full bg-green-100 text-green-700 text-[10px] font-bold uppercase">Products Returned</span>
+                      ) : (
+                        <span className="ml-2 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold uppercase">Return Pending</span>
+                      ))}
                     </p>
                   )}
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
                   {driverOnly ? (
                     order.status === 'shipped' && (
-                      <Button
-                        size="sm"
-                        onClick={() => handleStatusChange(order.id, 'delivered')}
-                        className="gap-1.5 bg-green-600 hover:bg-green-700 text-white"
-                      >
-                        Mark Delivered
-                      </Button>
+                      <>
+                        <Button
+                          size="sm"
+                          onClick={() => handleStatusChange(order.id, 'delivered')}
+                          className="gap-1.5 bg-green-600 hover:bg-green-700 text-white"
+                        >
+                          <PackageCheck className="h-3.5 w-3.5" /> Mark Delivered
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            if (!window.confirm('Mark this order as undelivered? You will need to return the products to admin.')) return;
+                            handleStatusChange(order.id, 'undelivered');
+                          }}
+                          className="gap-1.5 text-rose-700 border-rose-600/40 hover:bg-rose-50"
+                        >
+                          <XCircle className="h-3.5 w-3.5" /> Undelivered
+                        </Button>
+                      </>
                     )
                   ) : (
                     <>
@@ -227,6 +312,15 @@ const OrdersManager = () => {
                           className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white"
                         >
                           <Wallet className="h-3.5 w-3.5" /> Cash Collected
+                        </Button>
+                      )}
+                      {order.status === 'undelivered' && (order as any).assigned_driver_email && !(order as any).products_returned && (
+                        <Button
+                          size="sm"
+                          onClick={() => handleProductsReturned(order.id)}
+                          className="gap-1.5 bg-rose-600 hover:bg-rose-700 text-white"
+                        >
+                          <PackageCheck className="h-3.5 w-3.5" /> Products Returned
                         </Button>
                       )}
                       <select value={order.status} onChange={e => handleStatusChange(order.id, e.target.value)}

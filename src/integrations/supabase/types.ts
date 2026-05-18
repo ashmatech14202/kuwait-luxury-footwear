@@ -208,6 +208,9 @@ export type Database = {
           notes: string | null
           order_number: string
           payment_method: string
+          products_returned: boolean
+          products_returned_at: string | null
+          products_returned_by_email: string | null
           shipping_address: string
           status: string
           status_updated_by_email: string | null
@@ -231,6 +234,9 @@ export type Database = {
           notes?: string | null
           order_number: string
           payment_method?: string
+          products_returned?: boolean
+          products_returned_at?: string | null
+          products_returned_by_email?: string | null
           shipping_address: string
           status?: string
           status_updated_by_email?: string | null
@@ -254,6 +260,9 @@ export type Database = {
           notes?: string | null
           order_number?: string
           payment_method?: string
+          products_returned?: boolean
+          products_returned_at?: string | null
+          products_returned_by_email?: string | null
           shipping_address?: string
           status?: string
           status_updated_by_email?: string | null
