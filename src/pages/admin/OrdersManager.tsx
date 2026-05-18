@@ -158,35 +158,32 @@ const OrdersManager = () => {
                   )}
                 </div>
               </div>
-              {driverOnly ? (
-                <div className="flex justify-between font-heading text-base font-bold pt-2 border-t border-border text-foreground">
-                  <span>Total</span>
-                  <span className="text-primary">{Number(order.total)} KWD</span>
+              <div className="grid md:grid-cols-2 gap-4">
+                <div>
+                  <p className="font-body text-xs uppercase tracking-wider text-muted-foreground mb-2">Customer</p>
+                  <p className="font-body text-sm font-semibold text-foreground">{order.customer_name}</p>
+                  {!driverOnly && <p className="font-body text-xs text-muted-foreground">{order.customer_email}</p>}
+                  <p className="font-body text-xs text-muted-foreground">
+                    {driverOnly ? (
+                      <a href={`tel:${order.customer_phone}`} className="text-primary font-semibold">{order.customer_phone}</a>
+                    ) : order.customer_phone}
+                  </p>
+                  <p className="font-body text-xs text-muted-foreground mt-1">{order.shipping_address}</p>
                 </div>
-              ) : (
-                <div className="grid md:grid-cols-2 gap-4">
-                  <div>
-                    <p className="font-body text-xs uppercase tracking-wider text-muted-foreground mb-2">Customer</p>
-                    <p className="font-body text-sm font-semibold text-foreground">{order.customer_name}</p>
-                    <p className="font-body text-xs text-muted-foreground">{order.customer_email}</p>
-                    <p className="font-body text-xs text-muted-foreground">{order.customer_phone}</p>
-                    <p className="font-body text-xs text-muted-foreground mt-1">{order.shipping_address}</p>
-                  </div>
-                  <div>
-                    <p className="font-body text-xs uppercase tracking-wider text-muted-foreground mb-2">Items</p>
-                    {items.map((item: any, i: number) => (
-                      <div key={i} className="flex justify-between font-body text-sm py-1 text-foreground">
-                        <span>{item.productName} (Size {item.size}, {item.color}) x{item.quantity}</span>
-                        <span className="font-semibold">{item.price * item.quantity} KWD</span>
-                      </div>
-                    ))}
-                    <div className="flex justify-between font-heading text-base font-bold mt-2 pt-2 border-t border-border text-foreground">
-                      <span>Total</span>
-                      <span className="text-primary">{Number(order.total)} KWD</span>
+                <div>
+                  <p className="font-body text-xs uppercase tracking-wider text-muted-foreground mb-2">Items</p>
+                  {items.map((item: any, i: number) => (
+                    <div key={i} className="flex justify-between font-body text-sm py-1 text-foreground">
+                      <span>{item.productName} (Size {item.size}, {item.color}) x{item.quantity}</span>
+                      <span className="font-semibold">{item.price * item.quantity} KWD</span>
                     </div>
+                  ))}
+                  <div className="flex justify-between font-heading text-base font-bold mt-2 pt-2 border-t border-border text-foreground">
+                    <span>Total</span>
+                    <span className="text-primary">{Number(order.total)} KWD</span>
                   </div>
                 </div>
-              )}
+              </div>
             </div>
           );
         })}
