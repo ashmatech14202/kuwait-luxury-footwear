@@ -48,7 +48,7 @@ const AdminLayout = () => {
   const sidebarContent = (
     <>
       <nav className="flex-1 py-4 space-y-1 px-2 overflow-y-auto">
-        {navItems.map(item => {
+        {visibleNav.map(item => {
           const active = isActive(item.path, item.exact);
           return (
             <Link
