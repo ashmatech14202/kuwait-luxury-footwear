@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, SlidersHorizontal } from 'lucide-react';
 import { useActiveProducts } from '@/hooks/useDatabase';
@@ -11,14 +11,39 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { motion } from 'framer-motion';
 
+const SHOP_FILTERS_KEY = 'shop:filters';
+
 const ShopPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: dbProducts = [], isLoading } = useActiveProducts();
   const { data: dbCategories = [] } = useActiveCategories();
   const { data: productCategoryLinks = [] } = useAllProductCategories();
   const { t } = useLanguage();
+
+  // Restore filters from sessionStorage if URL has none (e.g. user clicked the Shop nav link)
+  useEffect(() => {
+    if (!searchParams.get('size') && !searchParams.get('category')) {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(SHOP_FILTERS_KEY) || 'null');
+        if (saved && (saved.size || saved.category)) {
+          const next = new URLSearchParams(searchParams);
+          if (saved.size) next.set('size', saved.size);
+          if (saved.category) next.set('category', saved.category);
+          setSearchParams(next, { replace: true });
+        }
+      } catch {}
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const categoryFilter = searchParams.get('category') || '';
   const sizeFilter = searchParams.get('size') || '';
+
+  // Persist current filters so they survive navigation away and back
+  useEffect(() => {
+    sessionStorage.setItem(SHOP_FILTERS_KEY, JSON.stringify({ size: sizeFilter, category: categoryFilter }));
+  }, [sizeFilter, categoryFilter]);
+
   const setSizeFilter = (sz: string) => {
     const next = new URLSearchParams(searchParams);
     if (sz) next.set('size', sz); else next.delete('size');
