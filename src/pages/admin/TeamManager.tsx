@@ -38,6 +38,7 @@ const TeamManager = () => {
     setBusy(false);
     if (error || data?.error) return toast.error(error?.message || data?.error || 'Failed');
     toast.success(`${existing ? 'Assigned' : 'Created'} ${role}: ${email}`);
+    logActivity({ action: existing ? 'team.assign_role' : 'team.create_user', entity_type: 'user', entity_id: email.trim(), description: `${existing ? 'Assigned' : 'Created'} ${role}: ${email.trim()}`, details: { role } });
     setEmail('');
     setPassword('');
     load();
