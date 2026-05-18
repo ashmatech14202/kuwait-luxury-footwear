@@ -201,6 +201,26 @@ const OrdersManager = () => {
                           </Button>
                         }
                       />
+                      <select
+                        value={(order as any).assigned_driver_email || ''}
+                        onChange={e => handleAssignDriver(order.id, e.target.value)}
+                        className="px-3 py-2 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary"
+                        title="Assign driver"
+                      >
+                        <option value="">— Assign driver —</option>
+                        {drivers.map(d => (
+                          <option key={d.email} value={d.email}>{d.email}</option>
+                        ))}
+                      </select>
+                      {order.status === 'delivered' && (order as any).assigned_driver_email && !(order as any).cash_collected && (
+                        <Button
+                          size="sm"
+                          onClick={() => handleCashCollected(order.id)}
+                          className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white"
+                        >
+                          <Wallet className="h-3.5 w-3.5" /> Cash Collected
+                        </Button>
+                      )}
                       <select value={order.status} onChange={e => handleStatusChange(order.id, e.target.value)}
                         className="px-4 py-2 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary">
                         {statuses.map(s => <option key={s} value={s}>{s.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())}</option>)}
