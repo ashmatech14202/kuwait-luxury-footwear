@@ -29,12 +29,13 @@ const TeamManager = () => {
     if (!email.trim()) return toast.error('Enter an email');
     setBusy(true);
     const { data, error } = await supabase.functions.invoke('assign-role', {
-      body: { action: 'assign', email: email.trim(), role },
+      body: { action: 'assign', email: email.trim(), password: password.trim() || undefined, role },
     });
     setBusy(false);
     if (error || data?.error) return toast.error(error?.message || data?.error);
     toast.success(`Assigned ${role} to ${email}`);
     setEmail('');
+    setPassword('');
     load();
   };
 
