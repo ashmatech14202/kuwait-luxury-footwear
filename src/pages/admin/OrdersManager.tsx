@@ -32,10 +32,20 @@ const OrdersManager = () => {
 
   useEffect(() => {
     if (!isAdmin) return;
-    supabase.functions.invoke('assign-role', { body: { action: 'list' } }).then(({ data }) => {
-      const list = (data?.users || []).filter((u: any) => u.roles?.includes('driver')).map((u: any) => ({ email: u.email }));
-      setDrivers(list);
-    }).catch(() => {});
+    let cancelled = false;
+    (async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) return; // stale / signed out — skip
+        const { data, error } = await supabase.functions.invoke('assign-role', { body: { action: 'list' } });
+        if (cancelled || error) return;
+        const list = (data?.users || [])
+          .filter((u: any) => u.roles?.includes('driver'))
+          .map((u: any) => ({ email: u.email }));
+        setDrivers(list);
+      } catch { /* silently ignore — drivers list is optional */ }
+    })();
+    return () => { cancelled = true; };
   }, [isAdmin]);
 
   const filtered = useMemo(() => {
