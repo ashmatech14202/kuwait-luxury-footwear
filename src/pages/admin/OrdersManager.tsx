@@ -1,13 +1,14 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { useOrders, useUpdateOrderStatus, useDeleteOrder } from '@/hooks/useDatabase';
+import { useOrders, useUpdateOrderStatus, useDeleteOrder, useUpdateOrder } from '@/hooks/useDatabase';
 import { toast } from 'sonner';
 import { printInvoice, printCourierSlip } from '@/components/admin/InvoicePrint';
-import { Printer, Truck, Trash2, Eye, Pencil, MessageCircle } from 'lucide-react';
+import { Printer, Truck, Trash2, Eye, Pencil, MessageCircle, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import AddOrderDialog from '@/components/admin/AddOrderDialog';
 import SendWhatsAppDialog from '@/components/admin/SendWhatsAppDialog';
 import { useAdminAuth } from '@/hooks/useAdminAuth';
+import { supabase } from '@/integrations/supabase/client';
 const statusColors: Record<string, string> = {
   pending: 'bg-yellow-100 text-yellow-700',
   confirmed: 'bg-blue-100 text-blue-700',
@@ -22,28 +23,62 @@ const statuses = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled', '
 const OrdersManager = () => {
   const { data: orders = [], isLoading } = useOrders();
   const updateStatus = useUpdateOrderStatus();
+  const updateOrder = useUpdateOrder();
   const deleteOrder = useDeleteOrder();
-  const { isDriver, isAdmin } = useAdminAuth();
+  const { isDriver, isAdmin, user } = useAdminAuth();
   const driverOnly = isDriver && !isAdmin;
   const [statusFilter, setStatusFilter] = useState(driverOnly ? 'shipped' : 'all');
+  const [drivers, setDrivers] = useState<{ email: string }[]>([]);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    supabase.functions.invoke('assign-role', { body: { action: 'list' } }).then(({ data }) => {
+      const list = (data?.users || []).filter((u: any) => u.roles?.includes('driver')).map((u: any) => ({ email: u.email }));
+      setDrivers(list);
+    }).catch(() => {});
+  }, [isAdmin]);
 
   const filtered = useMemo(() => {
     if (driverOnly) {
-      const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
-      return orders.filter(o =>
-        o.status === 'shipped' ||
-        (o.status === 'delivered' && new Date(o.updated_at).getTime() >= dayAgo)
-      );
+      const myEmail = user?.email?.toLowerCase();
+      return orders.filter(o => {
+        const assigned = ((o as any).assigned_driver_email || '').toLowerCase();
+        if (assigned !== myEmail) return false;
+        // Show shipped + delivered-but-not-yet-cash-collected (driver stays "locked" until cash handed in)
+        if (o.status === 'shipped') return true;
+        if (o.status === 'delivered' && !(o as any).cash_collected) return true;
+        return false;
+      });
     }
     if (statusFilter === 'all') return orders;
     return orders.filter(o => o.status === statusFilter);
-  }, [orders, statusFilter, driverOnly]);
+  }, [orders, statusFilter, driverOnly, user?.email]);
 
   const statusCounts = useMemo(() => {
     const counts: Record<string, number> = { all: orders.length };
     statuses.forEach(s => { counts[s] = orders.filter(o => o.status === s).length; });
     return counts;
   }, [orders]);
+
+  const handleAssignDriver = async (id: string, email: string) => {
+    try {
+      await updateOrder.mutateAsync({ id, assigned_driver_email: email || null, assigned_at: email ? new Date().toISOString() : null } as any);
+      toast.success(email ? `Assigned to ${email}` : 'Driver cleared');
+    } catch { toast.error('Failed to assign driver'); }
+  };
+
+  const handleCashCollected = async (id: string) => {
+    if (!window.confirm('Confirm cash has been collected from the driver for this order?')) return;
+    try {
+      await updateOrder.mutateAsync({
+        id,
+        cash_collected: true,
+        cash_collected_at: new Date().toISOString(),
+        cash_collected_by_email: user?.email ?? null,
+      } as any);
+      toast.success('Cash marked as collected');
+    } catch { toast.error('Failed to update'); }
+  };
 
   const handleStatusChange = async (id: string, status: string) => {
     try {
@@ -70,7 +105,7 @@ const OrdersManager = () => {
             {driverOnly ? 'Shipped Orders' : 'Orders'}
           </h1>
           <p className="font-body text-sm text-muted-foreground mt-1">
-            {driverOnly ? `${filtered.length} orders (shipped + delivered last 24h)` : `${orders.length} total orders`}
+            {driverOnly ? `${filtered.length} active deliveries assigned to you` : `${orders.length} total orders`}
           </p>
         </div>
         {!driverOnly && <AddOrderDialog />}
@@ -115,6 +150,16 @@ const OrdersManager = () => {
                       )}
                     </p>
                   )}
+                  {!driverOnly && (order as any).assigned_driver_email && (
+                    <p className="font-body text-xs text-muted-foreground mt-0.5">
+                      Driver: <span className="font-semibold text-foreground">{(order as any).assigned_driver_email}</span>
+                      {(order as any).cash_collected ? (
+                        <span className="ml-2 px-2 py-0.5 rounded-full bg-green-100 text-green-700 text-[10px] font-bold uppercase">Cash Collected</span>
+                      ) : order.status === 'delivered' ? (
+                        <span className="ml-2 px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold uppercase">Cash Pending</span>
+                      ) : null}
+                    </p>
+                  )}
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
                   {driverOnly ? (
@@ -156,6 +201,26 @@ const OrdersManager = () => {
                           </Button>
                         }
                       />
+                      <select
+                        value={(order as any).assigned_driver_email || ''}
+                        onChange={e => handleAssignDriver(order.id, e.target.value)}
+                        className="px-3 py-2 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary"
+                        title="Assign driver"
+                      >
+                        <option value="">— Assign driver —</option>
+                        {drivers.map(d => (
+                          <option key={d.email} value={d.email}>{d.email}</option>
+                        ))}
+                      </select>
+                      {order.status === 'delivered' && (order as any).assigned_driver_email && !(order as any).cash_collected && (
+                        <Button
+                          size="sm"
+                          onClick={() => handleCashCollected(order.id)}
+                          className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white"
+                        >
+                          <Wallet className="h-3.5 w-3.5" /> Cash Collected
+                        </Button>
+                      )}
                       <select value={order.status} onChange={e => handleStatusChange(order.id, e.target.value)}
                         className="px-4 py-2 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary">
                         {statuses.map(s => <option key={s} value={s}>{s.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())}</option>)}
