@@ -39,6 +39,7 @@ const templateLabels: Record<TemplateKey, string> = {
   delivered: 'Order Delivered',
   cancelled: 'Order Cancelled',
   no_answer: '📞 Not Picking Call',
+  cod_emotional: '💔 COD Emotional Plea',
   custom: 'Custom Message',
 };
 
