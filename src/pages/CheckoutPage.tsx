@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, CheckCircle, ShieldCheck, Truck, Package } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { useAddOrder } from '@/hooks/useDatabase';
-import { supabase } from '@/integrations/supabase/client';
+import { getStockAvailabilityIssues } from '@/lib/stock';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCheckoutLeadAutoSave } from '@/hooks/useCheckoutLeads';
 import { useFacebookTracking } from '@/hooks/useFacebookTracking';
@@ -93,24 +93,13 @@ const CheckoutPage = () => {
 
     // Stock validation
     try {
-      const productIds = Array.from(new Set(items.map(i => i.product.id)));
-      const [{ data: variations }, { data: prods }] = await Promise.all([
-        supabase.from('product_variations').select('product_id,size,color,stock').in('product_id', productIds),
-        supabase.from('products').select('id,name,stock').in('id', productIds),
-      ]);
-      const outOfStock: string[] = [];
-      for (const item of items) {
-        const variation = (variations || []).find(v =>
-          v.product_id === item.product.id &&
-          String(v.size) === String(item.size) &&
-          (v.color || '') === (item.color || '')
-        );
-        const prod = (prods || []).find(p => p.id === item.product.id);
-        const available = variation ? variation.stock : (prod?.stock ?? 0);
-        if (available < item.quantity) {
-          outOfStock.push(`${item.product.name} (${item.size}/${item.color}) — ${available} left`);
-        }
-      }
+      const outOfStock = await getStockAvailabilityIssues(items.map(item => ({
+        productId: item.product.id,
+        productName: item.product.name,
+        size: item.size,
+        color: item.color,
+        quantity: item.quantity,
+      })));
       if (outOfStock.length > 0) {
         toast.error(`Out of stock:\n${outOfStock.join('\n')}`);
         setIsSubmitting(false);
