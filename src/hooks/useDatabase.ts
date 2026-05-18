@@ -129,7 +129,7 @@ export const useUpdateOrderStatus = () => {
         patch.delivered_by_email = email;
         patch.delivered_at = new Date().toISOString();
       }
-      const { error } = await supabase.from('orders').update(patch).eq('id', id);
+      const { error } = await supabase.from('orders').update(patch as any).eq('id', id);
       if (error) throw error;
     },
     onSuccess: () => {
