@@ -11,6 +11,7 @@ const TeamManager = () => {
   const [users, setUsers] = useState<TeamUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [role, setRole] = useState<'driver' | 'admin'>('driver');
   const [busy, setBusy] = useState(false);
 
