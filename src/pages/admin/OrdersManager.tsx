@@ -102,37 +102,6 @@ const OrdersManager = () => {
                   <p className="font-body text-sm text-muted-foreground mt-1">{new Date(order.created_at).toLocaleDateString()}</p>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <Link to={`/admin/orders/${order.id}`}>
-                    <Button variant="outline" size="sm" className="gap-1.5">
-                      <Eye className="h-3.5 w-3.5" /> View
-                    </Button>
-                  </Link>
-                  {!driverOnly && (
-                    <AddOrderDialog
-                      order={order}
-                      trigger={
-                        <Button variant="outline" size="sm" className="gap-1.5">
-                          <Pencil className="h-3.5 w-3.5" /> Edit
-                        </Button>
-                      }
-                    />
-                  )}
-                  <Button variant="outline" size="sm" onClick={() => printInvoice(order)} className="gap-1.5">
-                    <Printer className="h-3.5 w-3.5" /> Invoice
-                  </Button>
-                  <Button variant="outline" size="sm" onClick={() => printCourierSlip(order)} className="gap-1.5">
-                    <Truck className="h-3.5 w-3.5" /> Courier Slip
-                  </Button>
-                  {!driverOnly && (
-                    <SendWhatsAppDialog
-                      order={order}
-                      trigger={
-                        <Button variant="outline" size="sm" className="gap-1.5 text-green-700 border-green-600/40 hover:bg-green-50">
-                          <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
-                        </Button>
-                      }
-                    />
-                  )}
                   {driverOnly ? (
                     order.status === 'shipped' && (
                       <Button
@@ -145,6 +114,33 @@ const OrdersManager = () => {
                     )
                   ) : (
                     <>
+                      <Link to={`/admin/orders/${order.id}`}>
+                        <Button variant="outline" size="sm" className="gap-1.5">
+                          <Eye className="h-3.5 w-3.5" /> View
+                        </Button>
+                      </Link>
+                      <AddOrderDialog
+                        order={order}
+                        trigger={
+                          <Button variant="outline" size="sm" className="gap-1.5">
+                            <Pencil className="h-3.5 w-3.5" /> Edit
+                          </Button>
+                        }
+                      />
+                      <Button variant="outline" size="sm" onClick={() => printInvoice(order)} className="gap-1.5">
+                        <Printer className="h-3.5 w-3.5" /> Invoice
+                      </Button>
+                      <Button variant="outline" size="sm" onClick={() => printCourierSlip(order)} className="gap-1.5">
+                        <Truck className="h-3.5 w-3.5" /> Courier Slip
+                      </Button>
+                      <SendWhatsAppDialog
+                        order={order}
+                        trigger={
+                          <Button variant="outline" size="sm" className="gap-1.5 text-green-700 border-green-600/40 hover:bg-green-50">
+                            <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
+                          </Button>
+                        }
+                      />
                       <select value={order.status} onChange={e => handleStatusChange(order.id, e.target.value)}
                         className="px-4 py-2 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary">
                         {statuses.map(s => <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>)}
@@ -156,28 +152,35 @@ const OrdersManager = () => {
                   )}
                 </div>
               </div>
-              <div className="grid md:grid-cols-2 gap-4">
-                <div>
-                  <p className="font-body text-xs uppercase tracking-wider text-muted-foreground mb-2">Customer</p>
-                  <p className="font-body text-sm font-semibold text-foreground">{order.customer_name}</p>
-                  <p className="font-body text-xs text-muted-foreground">{order.customer_email}</p>
-                  <p className="font-body text-xs text-muted-foreground">{order.customer_phone}</p>
-                  <p className="font-body text-xs text-muted-foreground mt-1">{order.shipping_address}</p>
+              {driverOnly ? (
+                <div className="flex justify-between font-heading text-base font-bold pt-2 border-t border-border text-foreground">
+                  <span>Total</span>
+                  <span className="text-primary">{Number(order.total)} KWD</span>
                 </div>
-                <div>
-                  <p className="font-body text-xs uppercase tracking-wider text-muted-foreground mb-2">Items</p>
-                  {items.map((item: any, i: number) => (
-                    <div key={i} className="flex justify-between font-body text-sm py-1 text-foreground">
-                      <span>{item.productName} (Size {item.size}, {item.color}) x{item.quantity}</span>
-                      <span className="font-semibold">{item.price * item.quantity} KWD</span>
+              ) : (
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div>
+                    <p className="font-body text-xs uppercase tracking-wider text-muted-foreground mb-2">Customer</p>
+                    <p className="font-body text-sm font-semibold text-foreground">{order.customer_name}</p>
+                    <p className="font-body text-xs text-muted-foreground">{order.customer_email}</p>
+                    <p className="font-body text-xs text-muted-foreground">{order.customer_phone}</p>
+                    <p className="font-body text-xs text-muted-foreground mt-1">{order.shipping_address}</p>
+                  </div>
+                  <div>
+                    <p className="font-body text-xs uppercase tracking-wider text-muted-foreground mb-2">Items</p>
+                    {items.map((item: any, i: number) => (
+                      <div key={i} className="flex justify-between font-body text-sm py-1 text-foreground">
+                        <span>{item.productName} (Size {item.size}, {item.color}) x{item.quantity}</span>
+                        <span className="font-semibold">{item.price * item.quantity} KWD</span>
+                      </div>
+                    ))}
+                    <div className="flex justify-between font-heading text-base font-bold mt-2 pt-2 border-t border-border text-foreground">
+                      <span>Total</span>
+                      <span className="text-primary">{Number(order.total)} KWD</span>
                     </div>
-                  ))}
-                  <div className="flex justify-between font-heading text-base font-bold mt-2 pt-2 border-t border-border text-foreground">
-                    <span>Total</span>
-                    <span className="text-primary">{Number(order.total)} KWD</span>
                   </div>
                 </div>
-              </div>
+              )}
             </div>
           );
         })}
