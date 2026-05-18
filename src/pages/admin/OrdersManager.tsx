@@ -69,7 +69,7 @@ const OrdersManager = () => {
             {driverOnly ? 'Shipped Orders' : 'Orders'}
           </h1>
           <p className="font-body text-sm text-muted-foreground mt-1">
-            {driverOnly ? `${filtered.length} shipped orders to deliver` : `${orders.length} total orders`}
+            {driverOnly ? `${filtered.length} orders (shipped + delivered last 24h)` : `${orders.length} total orders`}
           </p>
         </div>
         {!driverOnly && <AddOrderDialog />}
