@@ -23,6 +23,7 @@ const OrderDetailsPage = () => {
   const { id } = useParams<{ id: string }>();
   const { data: orders = [], isLoading } = useOrders();
   const updateStatus = useUpdateOrderStatus();
+  const { useUpdateOrder } = require('@/hooks/useDatabase');
 
   const order = orders.find(o => o.id === id);
 
