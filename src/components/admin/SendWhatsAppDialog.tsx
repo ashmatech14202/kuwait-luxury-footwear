@@ -48,6 +48,7 @@ const templateLabels: Record<TemplateKey, string> = {
   cod_emotional: '💔 COD Emotional Plea',
   elite_promo: '👑 Elite Customer Promo',
   video_review: '🎥 Video Review Offer',
+  tiktok_old: '📱 TikTok → Website',
   custom: 'Custom Message',
 };
 
