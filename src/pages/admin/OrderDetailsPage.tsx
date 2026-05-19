@@ -24,7 +24,37 @@ const OrderDetailsPage = () => {
   const { id } = useParams<{ id: string }>();
   const { data: orders = [], isLoading } = useOrders();
   const updateStatus = useUpdateOrderStatus();
-  const { useUpdateOrder } = require('@/hooks/useDatabase');
+  const updateOrder = useUpdateOrder();
+
+  const order = orders.find(o => o.id === id);
+
+  const deliveredCount = order
+    ? orders.filter(o => o.status === 'delivered' && (o.customer_phone || '').replace(/\D/g, '') === (order.customer_phone || '').replace(/\D/g, '')).length
+    : 0;
+
+  const handleStatusChange = async (status: string) => {
+    if (!order) return;
+    try {
+      if (status === 'cancelled') {
+        const note = window.prompt('Why is this order being cancelled? (saved & searchable by customer phone)');
+        if (note === null) return;
+        const { data: { user } } = await supabase.auth.getUser();
+        await updateOrder.mutateAsync({
+          id: order.id,
+          status,
+          cancellation_note: note,
+          cancelled_at: new Date().toISOString(),
+          cancelled_by_email: user?.email ?? null,
+          status_updated_by_email: user?.email ?? null,
+        } as any);
+      } else {
+        await updateStatus.mutateAsync({ id: order.id, status });
+      }
+      toast.success(`Order updated to ${status}`);
+    } catch {
+      toast.error('Failed to update');
+    }
+  };
 
   const order = orders.find(o => o.id === id);
 
