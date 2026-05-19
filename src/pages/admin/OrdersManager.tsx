@@ -447,7 +447,7 @@ const OrdersManager = () => {
                       />
                       <select
                         value={(order as any).assigned_driver_email || ''}
-                        onChange={e => handleAssignDriver(order.id, e.target.value)}
+                        onChange={e => handleAssignDriver(order.id, e.target.value, (order as any).driver_commission)}
                         className="px-3 py-2 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary"
                         title="Assign driver"
                       >
