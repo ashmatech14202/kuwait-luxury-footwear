@@ -418,15 +418,37 @@ const OrdersManager = () => {
                   )}
                 </div>
               </div>
+              {!driverOnly && (order as any).cancellation_note && order.status === 'cancelled' && (
+                <div className="mb-3 p-3 rounded-md border border-red-200 bg-red-50">
+                  <p className="font-body text-[10px] uppercase tracking-wider text-red-700 font-bold">Cancellation Reason</p>
+                  <p className="font-body text-sm text-red-900 mt-0.5">{(order as any).cancellation_note}</p>
+                  {(order as any).cancelled_by_email && (
+                    <p className="font-body text-[10px] text-red-700/80 mt-1">By {(order as any).cancelled_by_email}{(order as any).cancelled_at && ` · ${new Date((order as any).cancelled_at).toLocaleString()}`}</p>
+                  )}
+                </div>
+              )}
               <div className="grid md:grid-cols-2 gap-4">
                 <div>
                   <p className="font-body text-xs uppercase tracking-wider text-muted-foreground mb-2">Customer</p>
-                  <p className="font-body text-sm font-semibold text-foreground">{order.customer_name}</p>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <p className="font-body text-sm font-semibold text-foreground">{order.customer_name}</p>
+                    {(() => {
+                      const count = deliveredCountByPhone.get((order.customer_phone || '').replace(/\D/g, '')) || 0;
+                      if (count === 0) return null;
+                      return (
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold uppercase">
+                          {count}× Delivered
+                        </span>
+                      );
+                    })()}
+                  </div>
                   {!driverOnly && <p className="font-body text-xs text-muted-foreground">{order.customer_email}</p>}
                   <p className="font-body text-xs text-muted-foreground">
                     {driverOnly ? (
                       <a href={`tel:${order.customer_phone}`} className="text-primary font-semibold">{order.customer_phone}</a>
-                    ) : order.customer_phone}
+                    ) : (
+                      <Link to={`/admin/customer-lookup?phone=${encodeURIComponent(order.customer_phone || '')}`} className="text-primary hover:underline">{order.customer_phone}</Link>
+                    )}
                   </p>
                   <p className="font-body text-xs text-muted-foreground mt-1">{order.shipping_address}</p>
                 </div>
