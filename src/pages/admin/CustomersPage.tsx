@@ -1,77 +1,378 @@
-import { useOrders } from '@/hooks/useDatabase';
-import { Mail, Phone, MapPin } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { useOrders, useSettings } from '@/hooks/useDatabase';
+import { supabase } from '@/integrations/supabase/client';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Mail, Phone, MapPin, Plus, MessageCircle, Pencil, Trash2, Send, UserPlus } from 'lucide-react';
+import { toast } from 'sonner';
+import { logActivity } from '@/lib/activity-log';
+
+const sanitizePhone = (p: string) => (p || '').replace(/[^\d]/g, '');
+
+type ManualCustomer = {
+  id: string;
+  name: string;
+  phone: string;
+  email: string;
+  address: string;
+  notes: string;
+  tag: string;
+  created_at: string;
+};
+
+const templates: Record<string, string> = {
+  elite: `Hello {name}! 👑✨\n\nYou are one of our Elite Customers at {site} — thank you for trusting us! ❤️\n\n🎁 NEW ARRIVALS just dropped — Nike, Adidas, Puma & more\n🔥 LIMITED-TIME DEALS only for our loyal customers\n🚚 FREE Delivery across Kuwait\n💵 Cash on Delivery available\n\n👉 Visit now: https://srkcollection.shop/shop\n\n— {site} Team 🇰🇼`,
+  sale: `Hi {name}! 🔥\n\nFLASH SALE at {site}! 🎉\n\nUp to 50% OFF on top sports shoes — Nike, Adidas, Puma & more.\n\n🚚 Free delivery across Kuwait\n💵 Cash on Delivery\n⏰ Limited time only!\n\nShop now: https://srkcollection.shop/shop\n\n— {site}`,
+  new_arrival: `Hi {name}! 👟✨\n\nFresh new arrivals just landed at {site}!\n\nCheck out the latest Nike, Adidas & Puma collection — exclusive styles, limited stock.\n\n👉 https://srkcollection.shop/shop\n\nFree delivery + COD available 🇰🇼\n\n— {site}`,
+  first_order: `Hi {name}! 🎉\n\nWelcome to the {site} family! ❤️\n\nThank you for your *first order* with us. We are preparing it with extra care and it will be on its way to you very soon. 🚚\n\nAs a warm welcome, here is a special gift for your *next order*:\n🎁 Use code *WELCOME20* for 20% OFF\n\n👉 Browse more: https://srkcollection.shop/shop\n\n— {site} Team 🇰🇼`,
+  follow_up: `Hi {name}! 👋\n\nThis is {site} — just checking in! 😊\n\nWe have some amazing new arrivals and exclusive offers waiting for you.\n\n🚚 FREE Delivery across Kuwait\n💵 Cash on Delivery available\n\n👉 https://srkcollection.shop/shop\n\nReply here if you need any help picking the right pair!\n\n— {site} Team 🇰🇼`,
+  custom: '',
+};
+
+const templateLabels: Record<string, string> = {
+  elite: '👑 Elite Customer',
+  sale: '🔥 Flash Sale',
+  new_arrival: '✨ New Arrivals',
+  first_order: '🎉 Welcome',
+  follow_up: '💬 Follow Up',
+  custom: '✍️ Custom',
+};
+
+const emptyForm = { name: '', phone: '', email: '', address: '', notes: '', tag: '' };
 
 const CustomersPage = () => {
   const { data: orders = [], isLoading } = useOrders();
+  const { data: settings } = useSettings();
+  const siteName = settings?.site_name || 'SRK Collection';
 
-  const customersMap = new Map<string, { name: string; email: string; phone: string; address: string; orders: number; totalSpent: number; lastOrder: string }>();
-  orders.forEach(o => {
-    const key = o.customer_email || o.customer_phone;
-    const existing = customersMap.get(key);
-    if (existing) {
-      existing.orders += 1;
-      existing.totalSpent += Number(o.total);
-      if (o.created_at > existing.lastOrder) existing.lastOrder = o.created_at;
+  const [manual, setManual] = useState<ManualCustomer[]>([]);
+  const [loadingManual, setLoadingManual] = useState(true);
+
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<ManualCustomer | null>(null);
+  const [form, setForm] = useState(emptyForm);
+
+  const [waOpen, setWaOpen] = useState(false);
+  const [waTarget, setWaTarget] = useState<{ name: string; phone: string } | null>(null);
+  const [templateKey, setTemplateKey] = useState('elite');
+  const [message, setMessage] = useState(templates.elite);
+
+  const loadManual = async () => {
+    setLoadingManual(true);
+    const { data, error } = await supabase.from('customer_profiles').select('*').order('created_at', { ascending: false });
+    if (error) toast.error(error.message);
+    else setManual((data || []) as ManualCustomer[]);
+    setLoadingManual(false);
+  };
+  useEffect(() => { loadManual(); }, []);
+
+  // Aggregate from orders
+  const ordersAgg = useMemo(() => {
+    const map = new Map<string, { name: string; email: string; phone: string; address: string; orders: number; totalSpent: number; lastOrder: string }>();
+    orders.forEach(o => {
+      const key = o.customer_email || o.customer_phone;
+      const existing = map.get(key);
+      if (existing) {
+        existing.orders += 1;
+        existing.totalSpent += Number(o.total);
+        if (o.created_at > existing.lastOrder) existing.lastOrder = o.created_at;
+      } else {
+        map.set(key, {
+          name: o.customer_name, email: o.customer_email || '', phone: o.customer_phone,
+          address: o.shipping_address, orders: 1, totalSpent: Number(o.total), lastOrder: o.created_at,
+        });
+      }
+    });
+    return Array.from(map.values()).sort((a, b) => b.totalSpent - a.totalSpent);
+  }, [orders]);
+
+  const openCreate = () => { setEditing(null); setForm(emptyForm); setFormOpen(true); };
+  const openEdit = (c: ManualCustomer) => {
+    setEditing(c);
+    setForm({ name: c.name, phone: c.phone, email: c.email || '', address: c.address || '', notes: c.notes || '', tag: c.tag || '' });
+    setFormOpen(true);
+  };
+
+  const saveCustomer = async () => {
+    if (!form.name.trim()) return toast.error('Name is required');
+    const phone = sanitizePhone(form.phone);
+    if (!phone) return toast.error('Valid phone required');
+    const payload = { ...form, phone };
+    if (editing) {
+      const { error } = await supabase.from('customer_profiles').update(payload).eq('id', editing.id);
+      if (error) return toast.error(error.message);
+      toast.success('Customer updated');
+      logActivity({ action: 'customer.update', entity_type: 'customer', entity_id: editing.id, description: `Updated customer ${form.name}` });
     } else {
-      customersMap.set(key, {
-        name: o.customer_name, email: o.customer_email || '', phone: o.customer_phone,
-        address: o.shipping_address, orders: 1, totalSpent: Number(o.total), lastOrder: o.created_at,
-      });
+      const { error } = await supabase.from('customer_profiles').insert(payload);
+      if (error) return toast.error(error.message);
+      toast.success('Customer added');
+      logActivity({ action: 'customer.create', entity_type: 'customer', description: `Added customer ${form.name} (${phone})` });
     }
-  });
+    setFormOpen(false);
+    loadManual();
+  };
 
-  const customers = Array.from(customersMap.values()).sort((a, b) => b.totalSpent - a.totalSpent);
+  const deleteCustomer = async (c: ManualCustomer) => {
+    if (!window.confirm(`Delete ${c.name}?`)) return;
+    const { error } = await supabase.from('customer_profiles').delete().eq('id', c.id);
+    if (error) return toast.error(error.message);
+    toast.success('Deleted');
+    loadManual();
+  };
 
-  if (isLoading) return <p className="text-center py-10 text-muted-foreground">Loading...</p>;
+  const openWhatsApp = (name: string, phone: string) => {
+    const cleaned = sanitizePhone(phone);
+    if (!cleaned) return toast.error('Invalid phone');
+    setWaTarget({ name: name || 'Customer', phone: cleaned });
+    setTemplateKey('elite');
+    setMessage(templates.elite);
+    setWaOpen(true);
+  };
+
+  const handleTemplateChange = (key: string) => {
+    setTemplateKey(key);
+    setMessage(templates[key] ?? '');
+  };
+
+  const sendWhatsApp = () => {
+    if (!waTarget) return;
+    const rendered = message
+      .replace(/\{name\}/g, waTarget.name)
+      .replace(/\{site\}/g, siteName);
+    if (!rendered.trim()) return toast.error('Message is empty');
+    const url = `https://wa.me/${waTarget.phone}?text=${encodeURIComponent(rendered)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+    logActivity({
+      action: 'whatsapp.customer_send',
+      entity_type: 'customer',
+      entity_id: waTarget.phone,
+      description: `WhatsApp sent to ${waTarget.name} (${waTarget.phone}) — ${templateLabels[templateKey]}`,
+    });
+    setWaOpen(false);
+  };
 
   return (
     <div>
-      <div className="mb-8">
-        <h1 className="font-heading text-3xl font-bold uppercase tracking-wider text-foreground">Customers</h1>
-        <p className="font-body text-sm text-muted-foreground mt-1">{customers.length} customers</p>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-heading text-3xl font-bold uppercase tracking-wider text-foreground">Customers</h1>
+          <p className="font-body text-sm text-muted-foreground mt-1">
+            {manual.length} saved profile{manual.length === 1 ? '' : 's'} · {ordersAgg.length} from orders
+          </p>
+        </div>
+        <Button onClick={openCreate} className="gap-2">
+          <UserPlus className="w-4 h-4" /> Add Customer
+        </Button>
       </div>
-      {customers.length === 0 ? (
-        <div className="text-center py-20 bg-card border border-border rounded-lg">
-          <p className="font-heading text-xl uppercase font-bold mb-2 text-foreground">No Customers Yet</p>
-          <p className="font-body text-sm text-muted-foreground">Customers will appear here after orders are placed</p>
-        </div>
-      ) : (
-        <div className="bg-card border border-border rounded-lg overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-border">
-                <th className="text-left p-4 font-heading text-xs uppercase tracking-wider text-muted-foreground">Customer</th>
-                <th className="text-left p-4 font-heading text-xs uppercase tracking-wider text-muted-foreground">Contact</th>
-                <th className="text-left p-4 font-heading text-xs uppercase tracking-wider text-muted-foreground">Orders</th>
-                <th className="text-left p-4 font-heading text-xs uppercase tracking-wider text-muted-foreground">Total Spent</th>
-                <th className="text-left p-4 font-heading text-xs uppercase tracking-wider text-muted-foreground">Last Order</th>
-              </tr>
-            </thead>
-            <tbody>
-              {customers.map(c => (
-                <tr key={c.email || c.phone} className="border-b border-border last:border-0 hover:bg-secondary/50 transition-colors">
-                  <td className="p-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center font-heading font-bold text-primary">{c.name.charAt(0)}</div>
-                      <div>
-                        <p className="font-body text-sm font-semibold text-foreground">{c.name}</p>
-                        <p className="font-body text-xs text-muted-foreground flex items-center gap-1"><MapPin className="w-3 h-3" /> {c.address}</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="p-4">
-                    <p className="font-body text-xs text-muted-foreground flex items-center gap-1"><Mail className="w-3 h-3" /> {c.email}</p>
-                    <p className="font-body text-xs text-muted-foreground flex items-center gap-1 mt-1"><Phone className="w-3 h-3" /> {c.phone}</p>
-                  </td>
-                  <td className="p-4 font-body text-sm font-semibold text-foreground">{c.orders}</td>
-                  <td className="p-4 font-body text-sm font-bold text-primary">{c.totalSpent} KWD</td>
-                  <td className="p-4 font-body text-sm text-muted-foreground">{new Date(c.lastOrder).toLocaleDateString()}</td>
+
+      {/* Saved Customer Profiles */}
+      <section className="mb-10">
+        <h2 className="font-heading text-lg font-bold uppercase tracking-wider text-foreground mb-3">Saved Profiles</h2>
+        {loadingManual ? (
+          <p className="text-center py-6 text-muted-foreground text-sm">Loading…</p>
+        ) : manual.length === 0 ? (
+          <div className="text-center py-12 bg-card border border-border rounded-lg">
+            <p className="font-body text-sm text-muted-foreground">No saved customer profiles yet. Click <b>Add Customer</b> to create one.</p>
+          </div>
+        ) : (
+          <div className="bg-card border border-border rounded-lg overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-border">
+                  <th className="text-left p-3 font-heading text-xs uppercase tracking-wider text-muted-foreground">Customer</th>
+                  <th className="text-left p-3 font-heading text-xs uppercase tracking-wider text-muted-foreground">Contact</th>
+                  <th className="text-left p-3 font-heading text-xs uppercase tracking-wider text-muted-foreground">Tag</th>
+                  <th className="text-left p-3 font-heading text-xs uppercase tracking-wider text-muted-foreground">Notes</th>
+                  <th className="text-right p-3 font-heading text-xs uppercase tracking-wider text-muted-foreground">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              </thead>
+              <tbody>
+                {manual.map(c => (
+                  <tr key={c.id} className="border-b border-border last:border-0 hover:bg-secondary/50 transition-colors">
+                    <td className="p-3">
+                      <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 bg-primary/10 rounded-full flex items-center justify-center font-heading font-bold text-primary">{(c.name || '?').charAt(0).toUpperCase()}</div>
+                        <div>
+                          <p className="font-body text-sm font-semibold text-foreground">{c.name}</p>
+                          {c.address && <p className="font-body text-xs text-muted-foreground flex items-center gap-1"><MapPin className="w-3 h-3" /> {c.address}</p>}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="p-3">
+                      <p className="font-body text-xs text-muted-foreground flex items-center gap-1"><Phone className="w-3 h-3" /> +{c.phone}</p>
+                      {c.email && <p className="font-body text-xs text-muted-foreground flex items-center gap-1 mt-0.5"><Mail className="w-3 h-3" /> {c.email}</p>}
+                    </td>
+                    <td className="p-3">
+                      {c.tag && <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-medium">{c.tag}</span>}
+                    </td>
+                    <td className="p-3 max-w-xs">
+                      <p className="font-body text-xs text-muted-foreground line-clamp-2">{c.notes}</p>
+                    </td>
+                    <td className="p-3">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <Button size="sm" variant="outline" onClick={() => openWhatsApp(c.name, c.phone)} className="gap-1.5 text-green-700 border-green-600/40 hover:bg-green-50">
+                          <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
+                        </Button>
+                        <Button size="icon" variant="ghost" onClick={() => openEdit(c)}><Pencil className="w-4 h-4" /></Button>
+                        <Button size="icon" variant="ghost" onClick={() => deleteCustomer(c)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {/* From Orders */}
+      <section>
+        <h2 className="font-heading text-lg font-bold uppercase tracking-wider text-foreground mb-3">From Orders</h2>
+        {isLoading ? (
+          <p className="text-center py-6 text-muted-foreground text-sm">Loading…</p>
+        ) : ordersAgg.length === 0 ? (
+          <div className="text-center py-12 bg-card border border-border rounded-lg">
+            <p className="font-body text-sm text-muted-foreground">No order-based customers yet</p>
+          </div>
+        ) : (
+          <div className="bg-card border border-border rounded-lg overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-border">
+                  <th className="text-left p-3 font-heading text-xs uppercase tracking-wider text-muted-foreground">Customer</th>
+                  <th className="text-left p-3 font-heading text-xs uppercase tracking-wider text-muted-foreground">Contact</th>
+                  <th className="text-left p-3 font-heading text-xs uppercase tracking-wider text-muted-foreground">Orders</th>
+                  <th className="text-left p-3 font-heading text-xs uppercase tracking-wider text-muted-foreground">Total Spent</th>
+                  <th className="text-left p-3 font-heading text-xs uppercase tracking-wider text-muted-foreground">Last Order</th>
+                  <th className="text-right p-3 font-heading text-xs uppercase tracking-wider text-muted-foreground">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ordersAgg.map(c => (
+                  <tr key={(c.email || c.phone) + c.lastOrder} className="border-b border-border last:border-0 hover:bg-secondary/50 transition-colors">
+                    <td className="p-3">
+                      <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 bg-primary/10 rounded-full flex items-center justify-center font-heading font-bold text-primary">{c.name.charAt(0)}</div>
+                        <div>
+                          <p className="font-body text-sm font-semibold text-foreground">{c.name}</p>
+                          <p className="font-body text-xs text-muted-foreground flex items-center gap-1"><MapPin className="w-3 h-3" /> {c.address}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="p-3">
+                      {c.email && <p className="font-body text-xs text-muted-foreground flex items-center gap-1"><Mail className="w-3 h-3" /> {c.email}</p>}
+                      <p className="font-body text-xs text-muted-foreground flex items-center gap-1 mt-0.5"><Phone className="w-3 h-3" /> {c.phone}</p>
+                    </td>
+                    <td className="p-3 font-body text-sm font-semibold text-foreground">{c.orders}</td>
+                    <td className="p-3 font-body text-sm font-bold text-primary">{c.totalSpent} KWD</td>
+                    <td className="p-3 font-body text-sm text-muted-foreground">{new Date(c.lastOrder).toLocaleDateString()}</td>
+                    <td className="p-3 text-right">
+                      <Button size="sm" variant="outline" onClick={() => openWhatsApp(c.name, c.phone)} className="gap-1.5 text-green-700 border-green-600/40 hover:bg-green-50">
+                        <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {/* Add / Edit Dialog */}
+      <Dialog open={formOpen} onOpenChange={setFormOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{editing ? 'Edit Customer' : 'Add Customer'}</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-3 py-2">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label>Name *</Label>
+                <Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Full name" />
+              </div>
+              <div>
+                <Label>Phone *</Label>
+                <Input value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} placeholder="965XXXXXXXX" />
+              </div>
+            </div>
+            <div>
+              <Label>Email</Label>
+              <Input value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} placeholder="customer@example.com" />
+            </div>
+            <div>
+              <Label>Address</Label>
+              <Input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} placeholder="Area, block, street…" />
+            </div>
+            <div>
+              <Label>Tag</Label>
+              <Input value={form.tag} onChange={e => setForm({ ...form, tag: e.target.value })} placeholder="VIP, Wholesale, Friend…" />
+            </div>
+            <div>
+              <Label>Notes</Label>
+              <Textarea value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} rows={3} placeholder="Any notes about this customer" />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setFormOpen(false)}>Cancel</Button>
+            <Button onClick={saveCustomer} className="gap-2"><Plus className="w-4 h-4" /> {editing ? 'Save' : 'Add'}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Send WhatsApp Dialog */}
+      <Dialog open={waOpen} onOpenChange={setWaOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Send WhatsApp to {waTarget?.name}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <p className="text-xs text-muted-foreground">Sending to +{waTarget?.phone}</p>
+            <div>
+              <Label className="text-xs uppercase tracking-wider">Template</Label>
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {Object.keys(templates).map(key => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => handleTemplateChange(key)}
+                    className={`px-3 py-1.5 rounded-md font-body text-xs font-medium border transition-colors ${
+                      templateKey === key
+                        ? 'bg-primary text-primary-foreground border-primary'
+                        : 'bg-card text-muted-foreground border-border hover:border-primary/30 hover:text-foreground'
+                    }`}
+                  >
+                    {templateLabels[key]}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <Label className="text-xs uppercase tracking-wider">Message</Label>
+              <Textarea
+                value={message}
+                onChange={e => setMessage(e.target.value)}
+                rows={10}
+                className="font-body text-sm mt-2"
+                placeholder="Use {name} and {site} as placeholders"
+              />
+              <p className="text-[11px] text-muted-foreground mt-1">
+                Placeholders: <code>{'{name}'}</code> and <code>{'{site}'}</code>
+              </p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setWaOpen(false)}>Cancel</Button>
+            <Button onClick={sendWhatsApp} className="gap-2 bg-green-600 hover:bg-green-700 text-white">
+              <Send className="w-4 h-4" /> Send via WhatsApp
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
