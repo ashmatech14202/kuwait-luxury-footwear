@@ -30,6 +30,7 @@ const OrdersManager = () => {
   const { isDriver, isAdmin, user } = useAdminAuth();
   const driverOnly = isDriver && !isAdmin;
   const [statusFilter, setStatusFilter] = useState(driverOnly ? 'shipped' : 'all');
+  const [phoneQuery, setPhoneQuery] = useState('');
   const [drivers, setDrivers] = useState<{ email: string }[]>([]);
 
   useEffect(() => {
@@ -61,9 +62,13 @@ const OrdersManager = () => {
         return false;
       });
     }
-    if (statusFilter === 'all') return orders;
-    return orders.filter(o => o.status === statusFilter);
-  }, [orders, statusFilter, driverOnly, user?.email]);
+    let list = statusFilter === 'all' ? orders : orders.filter(o => o.status === statusFilter);
+    const q = phoneQuery.replace(/\D/g, '');
+    if (q.length >= 3) {
+      list = list.filter(o => (o.customer_phone || '').replace(/\D/g, '').includes(q));
+    }
+    return list;
+  }, [orders, statusFilter, driverOnly, user?.email, phoneQuery]);
 
   // Per-driver settlement: only assigned orders that are not yet settled (cash collected / products returned)
   const driverSettlements = useMemo(() => {
