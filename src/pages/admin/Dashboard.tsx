@@ -141,8 +141,10 @@ const Dashboard = () => {
     .sort((a, b) => b.profit - a.profit)
     .slice(0, 8);
 
-  // Driver cost: 1 KWD per delivered order (paid out, not our profit)
-  const totalDriverCost = deliveredOrders * DRIVER_COST_PER_DELIVERED_ORDER;
+  // Driver cost: per-order commission (default 1 KWD, admin can override per order). Paid out, not our profit.
+  const totalDriverCost = orders
+    .filter(o => o.status === 'delivered')
+    .reduce((sum, o) => sum + (Number((o as any).driver_commission ?? DRIVER_COST_PER_DELIVERED_ORDER) || 0), 0);
   const netProfitAfterDriver = totalProfit - totalDriverCost;
   const profitMargin = totalSoldRevenue > 0 ? (netProfitAfterDriver / totalSoldRevenue) * 100 : 0;
 
