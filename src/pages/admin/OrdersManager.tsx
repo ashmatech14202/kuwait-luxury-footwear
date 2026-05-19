@@ -378,6 +378,8 @@ const OrdersManager = () => {
                     <div className="flex items-center gap-2 flex-wrap mt-0.5">
                       <p className="font-body text-xs text-muted-foreground">
                         Driver: <span className="font-semibold text-foreground">{(order as any).assigned_driver_email}</span>
+                        {(order as any).driver_name && ` · ${(order as any).driver_name}`}
+                        {(order as any).driver_phone && ` · ${(order as any).driver_phone}`}
                       </p>
                       {(order as any).cash_collected ? (
                         <span className="px-2 py-0.5 rounded-full bg-green-100 text-green-700 text-[10px] font-bold uppercase">Cash Collected</span>
@@ -445,10 +447,10 @@ const OrdersManager = () => {
                           </Button>
                         }
                       />
-                      <div className="flex items-center gap-1.5 border border-border rounded-md bg-background pr-2">
+                      <div className="flex items-center gap-1.5 border border-border rounded-md bg-background pr-2 flex-wrap">
                         <select
                           value={(order as any).assigned_driver_email || ''}
-                          onChange={e => handleAssignDriver(order.id, e.target.value, (order as any).driver_commission)}
+                          onChange={e => handleAssignDriver(order.id, e.target.value, (order as any).driver_commission, (order as any).driver_name, (order as any).driver_phone)}
                           className="px-3 py-2 bg-transparent rounded-md font-body text-sm text-foreground focus:outline-none border-0"
                           title="Assign driver"
                         >
@@ -459,7 +461,7 @@ const OrdersManager = () => {
                         </select>
                         {(order as any).assigned_driver_email && (
                           <>
-                            <span className="h-5 w-px bg-border" />
+                            <span className="h-5 w-px bg-border hidden sm:block" />
                             <input
                               type="number"
                               step="0.001"
@@ -472,6 +474,27 @@ const OrdersManager = () => {
                               title="Driver commission (KWD)"
                             />
                             <span className="text-[10px] font-bold uppercase text-muted-foreground">KWD</span>
+                            <span className="h-5 w-px bg-border hidden sm:block" />
+                            <input
+                              type="text"
+                              placeholder="Driver name"
+                              defaultValue={(order as any).driver_name || ''}
+                              key={`dname-${order.id}-${(order as any).driver_name || ''}`}
+                              onBlur={e => saveDriverName(order.id, e.target.value, (order as any).driver_name || '')}
+                              onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
+                              className="w-28 px-2 py-1 bg-transparent text-sm font-body text-foreground placeholder:text-muted-foreground/50 focus:outline-none"
+                              title="Driver name"
+                            />
+                            <input
+                              type="tel"
+                              placeholder="Phone"
+                              defaultValue={(order as any).driver_phone || ''}
+                              key={`dphone-${order.id}-${(order as any).driver_phone || ''}`}
+                              onBlur={e => saveDriverPhone(order.id, e.target.value, (order as any).driver_phone || '')}
+                              onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
+                              className="w-28 px-2 py-1 bg-transparent text-sm font-body text-foreground placeholder:text-muted-foreground/50 focus:outline-none"
+                              title="Driver phone"
+                            />
                           </>
                         )}
                       </div>
