@@ -56,17 +56,6 @@ const OrderDetailsPage = () => {
     }
   };
 
-  const order = orders.find(o => o.id === id);
-
-  const handleStatusChange = async (status: string) => {
-    if (!order) return;
-    try {
-      await updateStatus.mutateAsync({ id: order.id, status });
-      toast.success(`Order updated to ${status}`);
-    } catch {
-      toast.error('Failed to update');
-    }
-  };
 
   if (isLoading) return <p className="text-center py-10 text-muted-foreground">Loading...</p>;
   if (!order) return (
