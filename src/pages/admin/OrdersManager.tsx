@@ -31,18 +31,26 @@ const OrdersManager = () => {
   const driverOnly = isDriver && !isAdmin;
   const [statusFilter, setStatusFilter] = useState(driverOnly ? 'shipped' : 'all');
   const [phoneQuery, setPhoneQuery] = useState('');
-  const [drivers, setDrivers] = useState<{ email: string }[]>([]);
+  const [drivers, setDrivers] = useState<{ email: string; name?: string; phone?: string }[]>([]);
 
   useEffect(() => {
     if (!isAdmin) return;
     let cancelled = false;
     (async () => {
       try {
-        const { data, error } = await callAssignRole({ action: 'list' });
+        const [{ data, error }, { data: profiles }] = await Promise.all([
+          callAssignRole({ action: 'list' }),
+          (await import('@/integrations/supabase/client')).supabase.from('driver_profiles' as any).select('email,name,phone'),
+        ]);
         if (cancelled || error) return;
+        const profileMap = new Map<string, { name: string; phone: string }>();
+        (profiles || []).forEach((p: any) => { profileMap.set((p.email || '').toLowerCase(), { name: p.name || '', phone: p.phone || '' }); });
         const list = (data?.users || [])
           .filter((u: any) => u.roles?.includes('driver'))
-          .map((u: any) => ({ email: u.email }));
+          .map((u: any) => {
+            const p = profileMap.get((u.email || '').toLowerCase());
+            return { email: u.email, name: p?.name || '', phone: p?.phone || '' };
+          });
         setDrivers(list);
       } catch { /* silently ignore — drivers list is optional */ }
     })();
