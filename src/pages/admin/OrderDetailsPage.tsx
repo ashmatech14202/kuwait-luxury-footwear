@@ -1,5 +1,6 @@
 import { useParams, Link } from 'react-router-dom';
-import { useOrders, useUpdateOrderStatus } from '@/hooks/useDatabase';
+import { useOrders, useUpdateOrderStatus, useUpdateOrder } from '@/hooks/useDatabase';
+import { supabase } from '@/integrations/supabase/client';
 import { printInvoice, printCourierSlip } from '@/components/admin/InvoicePrint';
 import { Printer, Truck, ArrowLeft, Package, User, MapPin, CreditCard, Clock, Pencil, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -23,18 +24,38 @@ const OrderDetailsPage = () => {
   const { id } = useParams<{ id: string }>();
   const { data: orders = [], isLoading } = useOrders();
   const updateStatus = useUpdateOrderStatus();
+  const updateOrder = useUpdateOrder();
 
   const order = orders.find(o => o.id === id);
+
+  const deliveredCount = order
+    ? orders.filter(o => o.status === 'delivered' && (o.customer_phone || '').replace(/\D/g, '') === (order.customer_phone || '').replace(/\D/g, '')).length
+    : 0;
 
   const handleStatusChange = async (status: string) => {
     if (!order) return;
     try {
-      await updateStatus.mutateAsync({ id: order.id, status });
+      if (status === 'cancelled') {
+        const note = window.prompt('Why is this order being cancelled? (saved & searchable by customer phone)');
+        if (note === null) return;
+        const { data: { user } } = await supabase.auth.getUser();
+        await updateOrder.mutateAsync({
+          id: order.id,
+          status,
+          cancellation_note: note,
+          cancelled_at: new Date().toISOString(),
+          cancelled_by_email: user?.email ?? null,
+          status_updated_by_email: user?.email ?? null,
+        } as any);
+      } else {
+        await updateStatus.mutateAsync({ id: order.id, status });
+      }
       toast.success(`Order updated to ${status}`);
     } catch {
       toast.error('Failed to update');
     }
   };
+
 
   if (isLoading) return <p className="text-center py-10 text-muted-foreground">Loading...</p>;
   if (!order) return (
@@ -201,6 +222,16 @@ const OrderDetailsPage = () => {
             </select>
           </div>
 
+          {order.status === 'cancelled' && (order as any).cancellation_note && (
+            <div className="bg-red-50 border border-red-200 rounded-lg p-6">
+              <h3 className="font-heading text-sm font-bold uppercase tracking-wider text-red-700 mb-2">Cancellation Reason</h3>
+              <p className="font-body text-sm text-red-900">{(order as any).cancellation_note}</p>
+              {(order as any).cancelled_by_email && (
+                <p className="font-body text-xs text-red-700/80 mt-2">By {(order as any).cancelled_by_email}{(order as any).cancelled_at && ` · ${new Date((order as any).cancelled_at).toLocaleString()}`}</p>
+              )}
+            </div>
+          )}
+
           {/* Customer Info */}
           <div className="bg-card border border-border rounded-lg p-6">
             <div className="flex items-center gap-2 mb-4">
@@ -208,9 +239,17 @@ const OrderDetailsPage = () => {
               <h3 className="font-heading text-sm font-bold uppercase tracking-wider text-muted-foreground">Customer</h3>
             </div>
             <div className="space-y-3">
-              <div>
+              <div className="flex items-center gap-2 flex-wrap">
                 <p className="font-body text-sm font-semibold text-foreground">{order.customer_name}</p>
+                {deliveredCount > 0 && (
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold uppercase">
+                    {deliveredCount}× Delivered
+                  </span>
+                )}
               </div>
+              <Link to={`/admin/customer-lookup?phone=${encodeURIComponent(order.customer_phone || '')}`} className="font-body text-xs text-primary hover:underline">
+                View full customer history →
+              </Link>
               <div>
                 <p className="font-body text-xs uppercase tracking-wider text-muted-foreground mb-0.5">Phone</p>
                 <a href={`tel:${order.customer_phone}`} className="font-body text-sm text-primary hover:underline">{order.customer_phone}</a>

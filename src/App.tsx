@@ -42,6 +42,7 @@ import ReplyMakerPage from "./pages/admin/ReplyMakerPage.tsx";
 import TeamManager from "./pages/admin/TeamManager.tsx";
 import ActivityLogsPage from "./pages/admin/ActivityLogsPage.tsx";
 import BulkWhatsAppPage from "./pages/admin/BulkWhatsAppPage.tsx";
+import CustomerLookupPage from "./pages/admin/CustomerLookupPage.tsx";
 import AboutPage from "./pages/AboutPage.tsx";
 import ContactPage from "./pages/ContactPage.tsx";
 import NotFound from "./pages/NotFound.tsx";
@@ -95,6 +96,7 @@ const App = () => (
                 <Route path="team" element={<TeamManager />} />
                 <Route path="activity-logs" element={<ActivityLogsPage />} />
                 <Route path="bulk-whatsapp" element={<BulkWhatsAppPage />} />
+                <Route path="customer-lookup" element={<CustomerLookupPage />} />
               </Route>
               <Route path="*" element={<NotFound />} />
             </Routes>

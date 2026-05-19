@@ -142,11 +142,36 @@ const OrdersManager = () => {
 
   const handleStatusChange = async (id: string, status: string) => {
     try {
-      await updateStatus.mutateAsync({ id, status });
+      if (status === 'cancelled') {
+        const note = window.prompt('Why is this order being cancelled? (saved & searchable by customer phone)');
+        if (note === null) return;
+        await updateOrder.mutateAsync({
+          id,
+          status,
+          cancellation_note: note,
+          cancelled_at: new Date().toISOString(),
+          cancelled_by_email: user?.email ?? null,
+          status_updated_by_email: user?.email ?? null,
+        } as any);
+      } else {
+        await updateStatus.mutateAsync({ id, status });
+      }
       toast.success(`Order updated to ${status}`);
       logActivity({ action: 'order.status_change', entity_type: 'order', entity_id: id, description: `Status → ${status}`, details: { status } });
     } catch { toast.error('Failed to update'); }
   };
+
+  const deliveredCountByPhone = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const o of orders) {
+      if (o.status === 'delivered') {
+        const k = (o.customer_phone || '').replace(/\D/g, '');
+        if (!k) continue;
+        m.set(k, (m.get(k) || 0) + 1);
+      }
+    }
+    return m;
+  }, [orders]);
 
   const handleDelete = async (id: string, orderNumber: string) => {
     if (!window.confirm(`Are you sure you want to delete order ${orderNumber}?`)) return;
@@ -393,15 +418,37 @@ const OrdersManager = () => {
                   )}
                 </div>
               </div>
+              {!driverOnly && (order as any).cancellation_note && order.status === 'cancelled' && (
+                <div className="mb-3 p-3 rounded-md border border-red-200 bg-red-50">
+                  <p className="font-body text-[10px] uppercase tracking-wider text-red-700 font-bold">Cancellation Reason</p>
+                  <p className="font-body text-sm text-red-900 mt-0.5">{(order as any).cancellation_note}</p>
+                  {(order as any).cancelled_by_email && (
+                    <p className="font-body text-[10px] text-red-700/80 mt-1">By {(order as any).cancelled_by_email}{(order as any).cancelled_at && ` · ${new Date((order as any).cancelled_at).toLocaleString()}`}</p>
+                  )}
+                </div>
+              )}
               <div className="grid md:grid-cols-2 gap-4">
                 <div>
                   <p className="font-body text-xs uppercase tracking-wider text-muted-foreground mb-2">Customer</p>
-                  <p className="font-body text-sm font-semibold text-foreground">{order.customer_name}</p>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <p className="font-body text-sm font-semibold text-foreground">{order.customer_name}</p>
+                    {(() => {
+                      const count = deliveredCountByPhone.get((order.customer_phone || '').replace(/\D/g, '')) || 0;
+                      if (count === 0) return null;
+                      return (
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold uppercase">
+                          {count}× Delivered
+                        </span>
+                      );
+                    })()}
+                  </div>
                   {!driverOnly && <p className="font-body text-xs text-muted-foreground">{order.customer_email}</p>}
                   <p className="font-body text-xs text-muted-foreground">
                     {driverOnly ? (
                       <a href={`tel:${order.customer_phone}`} className="text-primary font-semibold">{order.customer_phone}</a>
-                    ) : order.customer_phone}
+                    ) : (
+                      <Link to={`/admin/customer-lookup?phone=${encodeURIComponent(order.customer_phone || '')}`} className="text-primary hover:underline">{order.customer_phone}</Link>
+                    )}
                   </p>
                   <p className="font-body text-xs text-muted-foreground mt-1">{order.shipping_address}</p>
                 </div>

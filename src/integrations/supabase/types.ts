@@ -239,6 +239,9 @@ export type Database = {
         Row: {
           assigned_at: string | null
           assigned_driver_email: string | null
+          cancellation_note: string | null
+          cancelled_at: string | null
+          cancelled_by_email: string | null
           cash_collected: boolean
           cash_collected_at: string | null
           cash_collected_by_email: string | null
@@ -265,6 +268,9 @@ export type Database = {
         Insert: {
           assigned_at?: string | null
           assigned_driver_email?: string | null
+          cancellation_note?: string | null
+          cancelled_at?: string | null
+          cancelled_by_email?: string | null
           cash_collected?: boolean
           cash_collected_at?: string | null
           cash_collected_by_email?: string | null
@@ -291,6 +297,9 @@ export type Database = {
         Update: {
           assigned_at?: string | null
           assigned_driver_email?: string | null
+          cancellation_note?: string | null
+          cancelled_at?: string | null
+          cancelled_by_email?: string | null
           cash_collected?: boolean
           cash_collected_at?: string | null
           cash_collected_by_email?: string | null
