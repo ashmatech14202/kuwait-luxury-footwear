@@ -76,14 +76,15 @@ const OrdersManager = () => {
     for (const o of orders) {
       const email = ((o as any).assigned_driver_email || '').toLowerCase();
       if (!email) continue;
+      const commission = Number((o as any).driver_commission ?? 1) || 0;
       const isDelivered = o.status === 'delivered';
       const cashCollected = !!(o as any).cash_collected;
       const isPendingCash = isDelivered && !cashCollected;
       const isPendingReturn = o.status === 'undelivered' && !(o as any).products_returned;
       const isInTransit = o.status === 'shipped';
       const entry = map.get(email) || { email, pendingCash: 0, pendingReturn: 0, outstanding: 0, orders: 0, commissionDue: 0, commissionPaid: 0 };
-      if (isDelivered && cashCollected) entry.commissionPaid += 1;
-      if (isPendingCash) entry.commissionDue += 1;
+      if (isDelivered && cashCollected) entry.commissionPaid += commission;
+      if (isPendingCash) entry.commissionDue += commission;
       if (!isPendingCash && !isPendingReturn && !isInTransit) {
         map.set(email, entry);
         continue;
@@ -109,12 +110,43 @@ const OrdersManager = () => {
     return counts;
   }, [orders]);
 
-  const handleAssignDriver = async (id: string, email: string) => {
+  const handleAssignDriver = async (id: string, email: string, currentCommission?: number) => {
     try {
-      await updateOrder.mutateAsync({ id, assigned_driver_email: email || null, assigned_at: email ? new Date().toISOString() : null } as any);
-      toast.success(email ? `Assigned to ${email}` : 'Driver cleared');
-      logActivity({ action: email ? 'order.assign_driver' : 'order.unassign_driver', entity_type: 'order', entity_id: id, description: email ? `Assigned driver ${email}` : 'Cleared driver', details: { driver: email } });
+      let commission = Number(currentCommission ?? 1) || 1;
+      if (email) {
+        const input = window.prompt(
+          `Driver commission for this order (KWD).\nDefault is 1 KWD. Enter a different amount if extra commission was agreed.`,
+          String(commission)
+        );
+        if (input === null) return; // cancelled
+        const parsed = Number(input);
+        if (!Number.isFinite(parsed) || parsed < 0) {
+          toast.error('Invalid commission amount');
+          return;
+        }
+        commission = parsed;
+      }
+      await updateOrder.mutateAsync({
+        id,
+        assigned_driver_email: email || null,
+        assigned_at: email ? new Date().toISOString() : null,
+        driver_commission: email ? commission : 1,
+      } as any);
+      toast.success(email ? `Assigned to ${email} · ${commission} KWD commission` : 'Driver cleared');
+      logActivity({ action: email ? 'order.assign_driver' : 'order.unassign_driver', entity_type: 'order', entity_id: id, description: email ? `Assigned driver ${email} (${commission} KWD)` : 'Cleared driver', details: { driver: email, commission } });
     } catch { toast.error('Failed to assign driver'); }
+  };
+
+  const handleEditCommission = async (id: string, currentCommission?: number) => {
+    const input = window.prompt('Update driver commission (KWD):', String(Number(currentCommission ?? 1) || 1));
+    if (input === null) return;
+    const parsed = Number(input);
+    if (!Number.isFinite(parsed) || parsed < 0) { toast.error('Invalid commission amount'); return; }
+    try {
+      await updateOrder.mutateAsync({ id, driver_commission: parsed } as any);
+      toast.success(`Commission updated to ${parsed} KWD`);
+      logActivity({ action: 'order.update_commission', entity_type: 'order', entity_id: id, description: `Commission set to ${parsed} KWD`, details: { commission: parsed } });
+    } catch { toast.error('Failed to update commission'); }
   };
 
   const handleCashCollected = async (id: string) => {
