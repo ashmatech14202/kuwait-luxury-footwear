@@ -305,12 +305,30 @@ const CustomersPage = () => {
 
       {/* From Orders */}
       <section>
-        <h2 className="font-heading text-lg font-bold uppercase tracking-wider text-foreground mb-3">From Orders</h2>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+          <h2 className="font-heading text-lg font-bold uppercase tracking-wider text-foreground">From Orders</h2>
+          <div className="relative">
+            <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={orderSearch}
+              onChange={e => setOrderSearch(e.target.value)}
+              placeholder="Search name, phone, email…"
+              className="pl-9 h-9 w-56"
+            />
+            {orderSearch && (
+              <button onClick={() => setOrderSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
         {isLoading ? (
           <p className="text-center py-6 text-muted-foreground text-sm">Loading…</p>
-        ) : ordersAgg.length === 0 ? (
+        ) : filteredOrdersAgg.length === 0 ? (
           <div className="text-center py-12 bg-card border border-border rounded-lg">
-            <p className="font-body text-sm text-muted-foreground">No order-based customers yet</p>
+            <p className="font-body text-sm text-muted-foreground">
+              {ordersAgg.length === 0 ? 'No order-based customers yet' : 'No customers match your search.'}
+            </p>
           </div>
         ) : (
           <div className="bg-card border border-border rounded-lg overflow-x-auto">
@@ -326,7 +344,7 @@ const CustomersPage = () => {
                 </tr>
               </thead>
               <tbody>
-                {ordersAgg.map(c => (
+                {filteredOrdersAgg.map(c => (
                   <tr key={(c.email || c.phone) + c.lastOrder} className="border-b border-border last:border-0 hover:bg-secondary/50 transition-colors">
                     <td className="p-3">
                       <div className="flex items-center gap-3">
