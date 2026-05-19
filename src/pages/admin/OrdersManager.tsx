@@ -112,20 +112,7 @@ const OrdersManager = () => {
 
   const handleAssignDriver = async (id: string, email: string, currentCommission?: number) => {
     try {
-      let commission = Number(currentCommission ?? 1) || 1;
-      if (email) {
-        const input = window.prompt(
-          `Driver commission for this order (KWD).\nDefault is 1 KWD. Enter a different amount if extra commission was agreed.`,
-          String(commission)
-        );
-        if (input === null) return; // cancelled
-        const parsed = Number(input);
-        if (!Number.isFinite(parsed) || parsed < 0) {
-          toast.error('Invalid commission amount');
-          return;
-        }
-        commission = parsed;
-      }
+      const commission = Number(currentCommission ?? 1) || 1;
       await updateOrder.mutateAsync({
         id,
         assigned_driver_email: email || null,
@@ -137,15 +124,13 @@ const OrdersManager = () => {
     } catch { toast.error('Failed to assign driver'); }
   };
 
-  const handleEditCommission = async (id: string, currentCommission?: number) => {
-    const input = window.prompt('Update driver commission (KWD):', String(Number(currentCommission ?? 1) || 1));
-    if (input === null) return;
-    const parsed = Number(input);
-    if (!Number.isFinite(parsed) || parsed < 0) { toast.error('Invalid commission amount'); return; }
+  const saveCommission = async (id: string, value: number, prev: number) => {
+    if (!Number.isFinite(value) || value < 0) { toast.error('Invalid commission amount'); return; }
+    if (value === prev) return;
     try {
-      await updateOrder.mutateAsync({ id, driver_commission: parsed } as any);
-      toast.success(`Commission updated to ${parsed} KWD`);
-      logActivity({ action: 'order.update_commission', entity_type: 'order', entity_id: id, description: `Commission set to ${parsed} KWD`, details: { commission: parsed } });
+      await updateOrder.mutateAsync({ id, driver_commission: value } as any);
+      toast.success(`Commission set to ${value} KWD`);
+      logActivity({ action: 'order.update_commission', entity_type: 'order', entity_id: id, description: `Commission set to ${value} KWD`, details: { commission: value } });
     } catch { toast.error('Failed to update commission'); }
   };
 
