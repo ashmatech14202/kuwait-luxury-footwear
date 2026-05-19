@@ -141,8 +141,10 @@ const Dashboard = () => {
     .sort((a, b) => b.profit - a.profit)
     .slice(0, 8);
 
-  // Driver cost: 1 KWD per delivered order (paid out, not our profit)
-  const totalDriverCost = deliveredOrders * DRIVER_COST_PER_DELIVERED_ORDER;
+  // Driver cost: per-order commission (default 1 KWD, admin can override per order). Paid out, not our profit.
+  const totalDriverCost = orders
+    .filter(o => o.status === 'delivered')
+    .reduce((sum, o) => sum + (Number((o as any).driver_commission ?? DRIVER_COST_PER_DELIVERED_ORDER) || 0), 0);
   const netProfitAfterDriver = totalProfit - totalDriverCost;
   const profitMargin = totalSoldRevenue > 0 ? (netProfitAfterDriver / totalSoldRevenue) * 100 : 0;
 
@@ -150,7 +152,7 @@ const Dashboard = () => {
     { label: 'Total Revenue', value: `${totalRevenue.toFixed(3)} KWD`, icon: DollarSign, change: `${orders.length} orders`, tone: 'primary' as const },
     { label: 'Net Profit', value: `${netProfitAfterDriver.toFixed(3)} KWD`, icon: TrendingUp, change: `${profitMargin.toFixed(1)}% margin`, tone: 'profit' as const },
     { label: 'Total Cost', value: `${totalCost.toFixed(3)} KWD`, icon: Wallet, change: `${unitsSold} units sold`, tone: 'cost' as const },
-    { label: 'Driver Cost', value: `${totalDriverCost.toFixed(3)} KWD`, icon: Truck, change: `${deliveredOrders} delivered × 1 KWD`, tone: 'cost' as const },
+    { label: 'Driver Cost', value: `${totalDriverCost.toFixed(3)} KWD`, icon: Truck, change: `${deliveredOrders} delivered (commissions)`, tone: 'cost' as const },
     {
       label: 'Promotion Cost',
       value: `$${promotionCostUsd.toFixed(2)}`,
