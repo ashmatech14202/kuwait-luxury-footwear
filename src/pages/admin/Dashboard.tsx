@@ -1,18 +1,65 @@
 import { Link } from 'react-router-dom';
+import { useMemo, useState } from 'react';
 import { useOrders, useProducts, useSettings } from '@/hooks/useDatabase';
 import { useAllVariationsForProducts } from '@/hooks/useProductVariations';
-import { Package, ShoppingCart, DollarSign, Clock, AlertTriangle, TrendingUp, Wallet, Truck, Megaphone } from 'lucide-react';
+import { Package, ShoppingCart, DollarSign, Clock, AlertTriangle, TrendingUp, Wallet, Truck, Megaphone, Calendar } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 
 const LOW_STOCK_THRESHOLD = 5;
 const DRIVER_COST_PER_DELIVERED_ORDER = 1; // KWD paid to driver per delivered order
 
+type RangePreset = 'today' | '7d' | '30d' | '90d' | 'all' | 'custom';
+
 const Dashboard = () => {
-  const { data: orders = [] } = useOrders();
+  const { data: allOrders = [] } = useOrders();
   const { data: products = [] } = useProducts();
   const { data: settings } = useSettings();
   const { data: allVariations = [] } = useAllVariationsForProducts(products.map(p => p.id));
   const promotionCostUsd = Number((settings as any)?.promotion_cost_usd) || 0;
+
+  // ===== Date range filter =====
+  const today = new Date();
+  const toISODate = (d: Date) => d.toISOString().slice(0, 10);
+  const [preset, setPreset] = useState<RangePreset>('30d');
+  const [fromDate, setFromDate] = useState<string>(toISODate(new Date(today.getTime() - 29 * 86400000)));
+  const [toDate, setToDate] = useState<string>(toISODate(today));
+
+  const applyPreset = (p: RangePreset) => {
+    setPreset(p);
+    const now = new Date();
+    if (p === 'today') {
+      setFromDate(toISODate(now));
+      setToDate(toISODate(now));
+    } else if (p === '7d') {
+      setFromDate(toISODate(new Date(now.getTime() - 6 * 86400000)));
+      setToDate(toISODate(now));
+    } else if (p === '30d') {
+      setFromDate(toISODate(new Date(now.getTime() - 29 * 86400000)));
+      setToDate(toISODate(now));
+    } else if (p === '90d') {
+      setFromDate(toISODate(new Date(now.getTime() - 89 * 86400000)));
+      setToDate(toISODate(now));
+    } else if (p === 'all') {
+      setFromDate('2000-01-01');
+      setToDate(toISODate(now));
+    }
+  };
+
+  const orders = useMemo(() => {
+    const from = new Date(fromDate + 'T00:00:00').getTime();
+    const to = new Date(toDate + 'T23:59:59').getTime();
+    return allOrders.filter(o => {
+      const t = new Date(o.created_at).getTime();
+      return t >= from && t <= to;
+    });
+  }, [allOrders, fromDate, toDate]);
+
+  // Status breakdown counts (filtered)
+  const cancelledOrders = orders.filter(o => o.status === 'cancelled').length;
+  const confirmedOrders = orders.filter(o => o.status === 'confirmed').length;
+  const shippedOrders = orders.filter(o => o.status === 'shipped').length;
+
+
 
   // Build low-stock list: include variations under threshold, plus products with no variations whose own stock is low
   const productsWithVariations = new Set(allVariations.map(v => v.product_id));
