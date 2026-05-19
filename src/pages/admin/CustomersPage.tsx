@@ -218,8 +218,6 @@ const CustomersPage = () => {
     const cleaned = sanitizePhone(phone);
     if (!cleaned) return toast.error('Invalid phone');
     setWaTarget({ name: name || 'Customer', phone: cleaned });
-    setTemplateKey('elite');
-    setMessage(templates.elite);
     setWaOpen(true);
   };
 
