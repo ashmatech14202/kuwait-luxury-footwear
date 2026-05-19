@@ -355,26 +355,21 @@ const OrdersManager = () => {
                     </p>
                   )}
                   {!driverOnly && (order as any).assigned_driver_email && (
-                    <p className="font-body text-xs text-muted-foreground mt-0.5">
-                      Driver: <span className="font-semibold text-foreground">{(order as any).assigned_driver_email}</span>
-                      <button
-                        onClick={() => handleEditCommission(order.id, (order as any).driver_commission)}
-                        className="ml-2 px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-bold uppercase hover:bg-blue-100"
-                        title="Edit commission"
-                      >
-                        Commission: {Number((order as any).driver_commission ?? 1).toFixed(3)} KWD
-                      </button>
+                    <div className="flex items-center gap-2 flex-wrap mt-0.5">
+                      <p className="font-body text-xs text-muted-foreground">
+                        Driver: <span className="font-semibold text-foreground">{(order as any).assigned_driver_email}</span>
+                      </p>
                       {(order as any).cash_collected ? (
-                        <span className="ml-2 px-2 py-0.5 rounded-full bg-green-100 text-green-700 text-[10px] font-bold uppercase">Cash Collected</span>
+                        <span className="px-2 py-0.5 rounded-full bg-green-100 text-green-700 text-[10px] font-bold uppercase">Cash Collected</span>
                       ) : order.status === 'delivered' ? (
-                        <span className="ml-2 px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold uppercase">Cash Pending</span>
+                        <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold uppercase">Cash Pending</span>
                       ) : null}
                       {order.status === 'undelivered' && ((order as any).products_returned ? (
-                        <span className="ml-2 px-2 py-0.5 rounded-full bg-green-100 text-green-700 text-[10px] font-bold uppercase">Products Returned</span>
+                        <span className="px-2 py-0.5 rounded-full bg-green-100 text-green-700 text-[10px] font-bold uppercase">Products Returned</span>
                       ) : (
-                        <span className="ml-2 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold uppercase">Return Pending</span>
+                        <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold uppercase">Return Pending</span>
                       ))}
-                    </p>
+                    </div>
                   )}
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
