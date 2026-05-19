@@ -43,6 +43,7 @@ import TeamManager from "./pages/admin/TeamManager.tsx";
 import ActivityLogsPage from "./pages/admin/ActivityLogsPage.tsx";
 import BulkWhatsAppPage from "./pages/admin/BulkWhatsAppPage.tsx";
 import CustomerLookupPage from "./pages/admin/CustomerLookupPage.tsx";
+import ImportedCustomersPage from "./pages/admin/ImportedCustomersPage.tsx";
 import AboutPage from "./pages/AboutPage.tsx";
 import ContactPage from "./pages/ContactPage.tsx";
 import NotFound from "./pages/NotFound.tsx";
@@ -87,6 +88,7 @@ const App = () => (
                 <Route path="visitor-analytics" element={<VisitorAnalyticsPage />} />
                 <Route path="best-sellers" element={<BestSellersPage />} />
                 <Route path="customers" element={<CustomersPage />} />
+                <Route path="imported-customers" element={<ImportedCustomersPage />} />
                 <Route path="settings" element={<SettingsPage />} />
                 <Route path="marketing" element={<MarketingTrackingPage />} />
                 <Route path="shipping" element={<ShippingMethodsManager />} />
