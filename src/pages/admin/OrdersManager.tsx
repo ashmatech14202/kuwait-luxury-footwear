@@ -272,7 +272,7 @@ const OrdersManager = () => {
         <div className="mb-6 bg-card border border-border rounded-lg p-4">
           <div className="flex items-center justify-between mb-3">
             <h2 className="font-heading text-sm font-bold uppercase tracking-wider text-foreground">Driver Settlements</h2>
-            <span className="font-body text-xs text-muted-foreground">Commission 1 KWD/delivered order — settled when cash collected</span>
+            <span className="font-body text-xs text-muted-foreground">Default commission 1 KWD/order — admin can override per order</span>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {driverSettlements.map(d => (
