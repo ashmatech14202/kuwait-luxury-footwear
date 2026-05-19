@@ -142,11 +142,36 @@ const OrdersManager = () => {
 
   const handleStatusChange = async (id: string, status: string) => {
     try {
-      await updateStatus.mutateAsync({ id, status });
+      if (status === 'cancelled') {
+        const note = window.prompt('Why is this order being cancelled? (saved & searchable by customer phone)');
+        if (note === null) return;
+        await updateOrder.mutateAsync({
+          id,
+          status,
+          cancellation_note: note,
+          cancelled_at: new Date().toISOString(),
+          cancelled_by_email: user?.email ?? null,
+          status_updated_by_email: user?.email ?? null,
+        } as any);
+      } else {
+        await updateStatus.mutateAsync({ id, status });
+      }
       toast.success(`Order updated to ${status}`);
       logActivity({ action: 'order.status_change', entity_type: 'order', entity_id: id, description: `Status → ${status}`, details: { status } });
     } catch { toast.error('Failed to update'); }
   };
+
+  const deliveredCountByPhone = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const o of orders) {
+      if (o.status === 'delivered') {
+        const k = (o.customer_phone || '').replace(/\D/g, '');
+        if (!k) continue;
+        m.set(k, (m.get(k) || 0) + 1);
+      }
+    }
+    return m;
+  }, [orders]);
 
   const handleDelete = async (id: string, orderNumber: string) => {
     if (!window.confirm(`Are you sure you want to delete order ${orderNumber}?`)) return;
