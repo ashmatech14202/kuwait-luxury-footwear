@@ -206,12 +206,51 @@ const CustomersPage = () => {
 
       {/* Saved Customer Profiles */}
       <section className="mb-10">
-        <h2 className="font-heading text-lg font-bold uppercase tracking-wider text-foreground mb-3">Saved Profiles</h2>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+          <h2 className="font-heading text-lg font-bold uppercase tracking-wider text-foreground">Saved Profiles</h2>
+          <div className="flex items-center gap-2 flex-wrap">
+            {allTags.length > 0 && (
+              <div className="flex items-center gap-1 flex-wrap">
+                <button
+                  onClick={() => setManualTagFilter('')}
+                  className={`px-2.5 py-1 rounded-md text-xs font-medium border transition-colors ${!manualTagFilter ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:border-primary/30'}`}
+                >
+                  All
+                </button>
+                {allTags.map(tag => (
+                  <button
+                    key={tag}
+                    onClick={() => setManualTagFilter(tag)}
+                    className={`px-2.5 py-1 rounded-md text-xs font-medium border transition-colors ${manualTagFilter === tag ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:border-primary/30'}`}
+                  >
+                    {tag}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="relative">
+              <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={manualSearch}
+                onChange={e => setManualSearch(e.target.value)}
+                placeholder="Search name, phone, email, notes…"
+                className="pl-9 h-9 w-56"
+              />
+              {manualSearch && (
+                <button onClick={() => setManualSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
         {loadingManual ? (
           <p className="text-center py-6 text-muted-foreground text-sm">Loading…</p>
-        ) : manual.length === 0 ? (
+        ) : filteredManual.length === 0 ? (
           <div className="text-center py-12 bg-card border border-border rounded-lg">
-            <p className="font-body text-sm text-muted-foreground">No saved customer profiles yet. Click <b>Add Customer</b> to create one.</p>
+            <p className="font-body text-sm text-muted-foreground">
+              {manual.length === 0 ? 'No saved customer profiles yet. Click Add Customer to create one.' : 'No customers match your search / filter.'}
+            </p>
           </div>
         ) : (
           <div className="bg-card border border-border rounded-lg overflow-x-auto">
@@ -226,7 +265,7 @@ const CustomersPage = () => {
                 </tr>
               </thead>
               <tbody>
-                {manual.map(c => (
+                {filteredManual.map(c => (
                   <tr key={c.id} className="border-b border-border last:border-0 hover:bg-secondary/50 transition-colors">
                     <td className="p-3">
                       <div className="flex items-center gap-3">
