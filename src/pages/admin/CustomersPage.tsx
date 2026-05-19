@@ -51,6 +51,11 @@ const CustomersPage = () => {
   const [manual, setManual] = useState<ManualCustomer[]>([]);
   const [loadingManual, setLoadingManual] = useState(true);
 
+  const [manualSearch, setManualSearch] = useState('');
+  const [manualTagFilter, setManualTagFilter] = useState('');
+
+  const [orderSearch, setOrderSearch] = useState('');
+
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<ManualCustomer | null>(null);
   const [form, setForm] = useState(emptyForm);
