@@ -257,7 +257,7 @@ const OrdersManager = () => {
             <div className="border border-border rounded-md p-3 bg-background">
               <p className="font-body text-[10px] uppercase text-muted-foreground">Commission Due</p>
               <p className="font-heading text-lg font-bold text-amber-600">{mySettlement.commissionDue.toFixed(2)}</p>
-              <p className="font-body text-[10px] text-muted-foreground mt-1">KWD (1/delivered)</p>
+              <p className="font-body text-[10px] text-muted-foreground mt-1">KWD pending</p>
             </div>
             <div className="border border-border rounded-md p-3 bg-background">
               <p className="font-body text-[10px] uppercase text-muted-foreground">Commission Paid</p>
