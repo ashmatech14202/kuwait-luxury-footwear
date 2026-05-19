@@ -441,13 +441,15 @@ const OrdersManager = () => {
                       <div className="flex items-center gap-1.5 border border-border rounded-md bg-background pr-2 flex-wrap">
                         <select
                           value={(order as any).assigned_driver_email || ''}
-                          onChange={e => handleAssignDriver(order.id, e.target.value, (order as any).driver_commission, (order as any).driver_name, (order as any).driver_phone)}
+                          onChange={e => handleAssignDriver(order.id, e.target.value, (order as any).driver_commission)}
                           className="px-3 py-2 bg-transparent rounded-md font-body text-sm text-foreground focus:outline-none border-0"
                           title="Assign driver"
                         >
                           <option value="">— Assign driver —</option>
                           {drivers.map(d => (
-                            <option key={d.email} value={d.email}>{d.email}</option>
+                            <option key={d.email} value={d.email}>
+                              {d.name ? `${d.name} (${d.email})` : d.email}
+                            </option>
                           ))}
                         </select>
                         {(order as any).assigned_driver_email && (
@@ -465,27 +467,6 @@ const OrdersManager = () => {
                               title="Driver commission (KWD)"
                             />
                             <span className="text-[10px] font-bold uppercase text-muted-foreground">KWD</span>
-                            <span className="h-5 w-px bg-border hidden sm:block" />
-                            <input
-                              type="text"
-                              placeholder="Driver name"
-                              defaultValue={(order as any).driver_name || ''}
-                              key={`dname-${order.id}-${(order as any).driver_name || ''}`}
-                              onBlur={e => saveDriverName(order.id, e.target.value, (order as any).driver_name || '')}
-                              onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
-                              className="w-28 px-2 py-1 bg-transparent text-sm font-body text-foreground placeholder:text-muted-foreground/50 focus:outline-none"
-                              title="Driver name"
-                            />
-                            <input
-                              type="tel"
-                              placeholder="Phone"
-                              defaultValue={(order as any).driver_phone || ''}
-                              key={`dphone-${order.id}-${(order as any).driver_phone || ''}`}
-                              onBlur={e => saveDriverPhone(order.id, e.target.value, (order as any).driver_phone || '')}
-                              onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
-                              className="w-28 px-2 py-1 bg-transparent text-sm font-body text-foreground placeholder:text-muted-foreground/50 focus:outline-none"
-                              title="Driver phone"
-                            />
                           </>
                         )}
                       </div>
