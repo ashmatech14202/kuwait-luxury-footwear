@@ -30,6 +30,7 @@ const OrdersManager = () => {
   const { isDriver, isAdmin, user } = useAdminAuth();
   const driverOnly = isDriver && !isAdmin;
   const [statusFilter, setStatusFilter] = useState(driverOnly ? 'shipped' : 'all');
+  const [phoneQuery, setPhoneQuery] = useState('');
   const [drivers, setDrivers] = useState<{ email: string }[]>([]);
 
   useEffect(() => {
@@ -61,9 +62,13 @@ const OrdersManager = () => {
         return false;
       });
     }
-    if (statusFilter === 'all') return orders;
-    return orders.filter(o => o.status === statusFilter);
-  }, [orders, statusFilter, driverOnly, user?.email]);
+    let list = statusFilter === 'all' ? orders : orders.filter(o => o.status === statusFilter);
+    const q = phoneQuery.replace(/\D/g, '');
+    if (q.length >= 3) {
+      list = list.filter(o => (o.customer_phone || '').replace(/\D/g, '').includes(q));
+    }
+    return list;
+  }, [orders, statusFilter, driverOnly, user?.email, phoneQuery]);
 
   // Per-driver settlement: only assigned orders that are not yet settled (cash collected / products returned)
   const driverSettlements = useMemo(() => {
@@ -270,6 +275,29 @@ const OrdersManager = () => {
         </div>
       )}
 
+      {!driverOnly && (
+        <div className="mb-4 flex items-center gap-2 max-w-md">
+          <div className="relative flex-1">
+            <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input
+              type="tel"
+              value={phoneQuery}
+              onChange={e => setPhoneQuery(e.target.value)}
+              placeholder="Search by customer phone..."
+              className="w-full pl-10 pr-4 py-2 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary"
+            />
+          </div>
+          {phoneQuery && (
+            <button
+              onClick={() => setPhoneQuery('')}
+              className="px-3 py-2 text-xs font-body text-muted-foreground hover:text-foreground"
+            >Clear</button>
+          )}
+          {phoneQuery.replace(/\D/g, '').length >= 3 && (
+            <span className="font-body text-xs text-muted-foreground whitespace-nowrap">{filtered.length} match{filtered.length === 1 ? '' : 'es'}</span>
+          )}
+        </div>
+      )}
       {!driverOnly && (
         <div className="flex flex-wrap gap-2 mb-6">
           {['all', ...statuses].map(s => (
