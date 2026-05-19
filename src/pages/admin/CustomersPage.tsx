@@ -29,6 +29,7 @@ const templates: Record<string, string> = {
   new_arrival: `Hi {name}! 👟✨\n\nFresh new arrivals just landed at {site}!\n\nCheck out the latest Nike, Adidas & Puma collection — exclusive styles, limited stock.\n\n👉 https://srkcollection.shop/shop\n\nFree delivery + COD available 🇰🇼\n\n— {site}`,
   first_order: `Hi {name}! 🎉\n\nWelcome to the {site} family! ❤️\n\nThank you for your *first order* with us. We are preparing it with extra care and it will be on its way to you very soon. 🚚\n\nAs a warm welcome, here is a special gift for your *next order*:\n🎁 Use code *WELCOME20* for 20% OFF\n\n👉 Browse more: https://srkcollection.shop/shop\n\n— {site} Team 🇰🇼`,
   follow_up: `Hi {name}! 👋\n\nThis is {site} — just checking in! 😊\n\nWe have some amazing new arrivals and exclusive offers waiting for you.\n\n🚚 FREE Delivery across Kuwait\n💵 Cash on Delivery available\n\n👉 https://srkcollection.shop/shop\n\nReply here if you need any help picking the right pair!\n\n— {site} Team 🇰🇼`,
+  tiktok_old: `Hello {name}! 👋\n\nYou already bought shoes from us on TikTok — thank you for that trust! 🙏\n\nWe have exciting news: {site} is now LIVE on our own website! 🎉\n\n🛒 All top brands in one place — Nike, Adidas, Puma, Jordan & more\n⭐ Better quality, 100% authentic products\n🔥 New collections dropping every week\n🚚 FREE Delivery across Kuwait\n💵 Cash on Delivery available\n\nNo more scrolling TikTok — browse everything easily on our site:\n👉 https://srkcollection.shop/shop\n\nWe saved something special for our TikTok family. ❤️\n\n— {site} Team 🇰🇼`,
   custom: '',
 };
 
@@ -38,6 +39,7 @@ const templateLabels: Record<string, string> = {
   new_arrival: '✨ New Arrivals',
   first_order: '🎉 Welcome',
   follow_up: '💬 Follow Up',
+  tiktok_old: '📱 TikTok → Website',
   custom: '✍️ Custom',
 };
 

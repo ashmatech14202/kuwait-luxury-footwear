@@ -31,6 +31,7 @@ const buildTemplates = (order: DbOrder, siteName: string) => {
     cod_emotional: `Dear ${name}, 💔\n\nWe noticed you placed a Cash on Delivery order ${num} (Total: ${total}) with us at ${siteName}, but we are unable to reach you on call. 📞\n\nWe are a small business 🏪 — every single order matters to us. When a COD order is cancelled without picking our call, it causes us a *huge loss*:\n\n• We pay the courier both ways 🚚\n• Products are reserved & blocked from other customers 📦\n• Our team spends hours preparing & packing your order 👨‍💼\n• Delivery fuel & time is wasted ⛽\n\nIf you no longer want the order, please just reply with *"Cancel"* — we will understand. 🙏\nBut if you still want it, kindly answer our call or reply *"Confirm"* and we will deliver it to you with a smile. 😊\n\nYour one small reply means the world to us. ❤️\n\nWith love,\n${siteName} Team`,
     elite_promo: `Hello ${name}! 👑✨\n\nYou are one of our *Elite Customers* at ${siteName} — and we are truly grateful you trusted us with your order ${num}. ❤️\n\nAs a thank-you, we have something special waiting for you:\n\n🎁 *EXCLUSIVE NEW ARRIVALS* — fresh sports shoes from Nike, Adidas, Puma & more\n🔥 *LIMITED-TIME DEALS* — only for our loyal customers\n🚚 *FREE Delivery* across Kuwait\n💵 *Cash on Delivery* available\n\n👉 Visit now: https://srkcollection.shop/shop\n\nUse this message as your VIP pass — just reply with your favourite product and we'll reserve it for you instantly. 🙌\n\nThank you for being part of the ${siteName} family. 🇰🇼\n\n— ${siteName} Team`,
     video_review: `Hello ${name}! 🎉\n\nGreat news — your order ${num} has been delivered successfully! ✅ We hope you love your new shoes.\n\nWe have an *exclusive offer* just for you:\n\n🎥 *Give us a quick video review* wearing/using your product\n🎁 *Get 40% OFF* on *any ONE pair* of your choice!\n\nHow it works:\n1️⃣ Record a short video (10-30 sec) of your product\n2️⃣ Send it to us on WhatsApp\n3️⃣ We will send you a personal *40% discount code* instantly\n\nIt's our way of saying THANK YOU for trusting ${siteName}. ❤️\n\nReady? Just reply with *"I want to review!"* and we will guide you.\n\n— ${siteName} Team 🇰🇼`,
+    tiktok_old: `Hello ${name}! 👋\n\nYou already bought shoes from us on TikTok — thank you for that trust! 🙏\n\nWe have exciting news: ${siteName} is now LIVE on our own website! 🎉\n\n🛒 All top brands in one place — Nike, Adidas, Puma, Jordan & more\n⭐ Better quality, 100% authentic products\n🔥 New collections dropping every week\n🚚 FREE Delivery across Kuwait\n💵 Cash on Delivery available\n\nNo more scrolling TikTok — browse everything easily on our site:\n👉 https://srkcollection.shop/shop\n\nWe saved something special for our TikTok family. ❤️\n\n— ${siteName} Team 🇰🇼`,
     custom: `Hi ${name},\n\nRegarding your order ${num}:\n\n`,
   } as const;
 };
@@ -47,6 +48,7 @@ const templateLabels: Record<TemplateKey, string> = {
   cod_emotional: '💔 COD Emotional Plea',
   elite_promo: '👑 Elite Customer Promo',
   video_review: '🎥 Video Review Offer',
+  tiktok_old: '📱 TikTok → Website',
   custom: 'Custom Message',
 };
 
