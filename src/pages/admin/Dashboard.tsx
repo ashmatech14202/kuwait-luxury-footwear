@@ -152,7 +152,7 @@ const Dashboard = () => {
     { label: 'Total Revenue', value: `${totalRevenue.toFixed(3)} KWD`, icon: DollarSign, change: `${orders.length} orders`, tone: 'primary' as const },
     { label: 'Net Profit', value: `${netProfitAfterDriver.toFixed(3)} KWD`, icon: TrendingUp, change: `${profitMargin.toFixed(1)}% margin`, tone: 'profit' as const },
     { label: 'Total Cost', value: `${totalCost.toFixed(3)} KWD`, icon: Wallet, change: `${unitsSold} units sold`, tone: 'cost' as const },
-    { label: 'Driver Cost', value: `${totalDriverCost.toFixed(3)} KWD`, icon: Truck, change: `${deliveredOrders} delivered × 1 KWD`, tone: 'cost' as const },
+    { label: 'Driver Cost', value: `${totalDriverCost.toFixed(3)} KWD`, icon: Truck, change: `${deliveredOrders} delivered (commissions)`, tone: 'cost' as const },
     {
       label: 'Promotion Cost',
       value: `$${promotionCostUsd.toFixed(2)}`,
