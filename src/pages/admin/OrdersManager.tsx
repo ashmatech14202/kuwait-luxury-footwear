@@ -112,20 +112,7 @@ const OrdersManager = () => {
 
   const handleAssignDriver = async (id: string, email: string, currentCommission?: number) => {
     try {
-      let commission = Number(currentCommission ?? 1) || 1;
-      if (email) {
-        const input = window.prompt(
-          `Driver commission for this order (KWD).\nDefault is 1 KWD. Enter a different amount if extra commission was agreed.`,
-          String(commission)
-        );
-        if (input === null) return; // cancelled
-        const parsed = Number(input);
-        if (!Number.isFinite(parsed) || parsed < 0) {
-          toast.error('Invalid commission amount');
-          return;
-        }
-        commission = parsed;
-      }
+      const commission = Number(currentCommission ?? 1) || 1;
       await updateOrder.mutateAsync({
         id,
         assigned_driver_email: email || null,
@@ -137,15 +124,13 @@ const OrdersManager = () => {
     } catch { toast.error('Failed to assign driver'); }
   };
 
-  const handleEditCommission = async (id: string, currentCommission?: number) => {
-    const input = window.prompt('Update driver commission (KWD):', String(Number(currentCommission ?? 1) || 1));
-    if (input === null) return;
-    const parsed = Number(input);
-    if (!Number.isFinite(parsed) || parsed < 0) { toast.error('Invalid commission amount'); return; }
+  const saveCommission = async (id: string, value: number, prev: number) => {
+    if (!Number.isFinite(value) || value < 0) { toast.error('Invalid commission amount'); return; }
+    if (value === prev) return;
     try {
-      await updateOrder.mutateAsync({ id, driver_commission: parsed } as any);
-      toast.success(`Commission updated to ${parsed} KWD`);
-      logActivity({ action: 'order.update_commission', entity_type: 'order', entity_id: id, description: `Commission set to ${parsed} KWD`, details: { commission: parsed } });
+      await updateOrder.mutateAsync({ id, driver_commission: value } as any);
+      toast.success(`Commission set to ${value} KWD`);
+      logActivity({ action: 'order.update_commission', entity_type: 'order', entity_id: id, description: `Commission set to ${value} KWD`, details: { commission: value } });
     } catch { toast.error('Failed to update commission'); }
   };
 
@@ -370,26 +355,21 @@ const OrdersManager = () => {
                     </p>
                   )}
                   {!driverOnly && (order as any).assigned_driver_email && (
-                    <p className="font-body text-xs text-muted-foreground mt-0.5">
-                      Driver: <span className="font-semibold text-foreground">{(order as any).assigned_driver_email}</span>
-                      <button
-                        onClick={() => handleEditCommission(order.id, (order as any).driver_commission)}
-                        className="ml-2 px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-bold uppercase hover:bg-blue-100"
-                        title="Edit commission"
-                      >
-                        Commission: {Number((order as any).driver_commission ?? 1).toFixed(3)} KWD
-                      </button>
+                    <div className="flex items-center gap-2 flex-wrap mt-0.5">
+                      <p className="font-body text-xs text-muted-foreground">
+                        Driver: <span className="font-semibold text-foreground">{(order as any).assigned_driver_email}</span>
+                      </p>
                       {(order as any).cash_collected ? (
-                        <span className="ml-2 px-2 py-0.5 rounded-full bg-green-100 text-green-700 text-[10px] font-bold uppercase">Cash Collected</span>
+                        <span className="px-2 py-0.5 rounded-full bg-green-100 text-green-700 text-[10px] font-bold uppercase">Cash Collected</span>
                       ) : order.status === 'delivered' ? (
-                        <span className="ml-2 px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold uppercase">Cash Pending</span>
+                        <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold uppercase">Cash Pending</span>
                       ) : null}
                       {order.status === 'undelivered' && ((order as any).products_returned ? (
-                        <span className="ml-2 px-2 py-0.5 rounded-full bg-green-100 text-green-700 text-[10px] font-bold uppercase">Products Returned</span>
+                        <span className="px-2 py-0.5 rounded-full bg-green-100 text-green-700 text-[10px] font-bold uppercase">Products Returned</span>
                       ) : (
-                        <span className="ml-2 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold uppercase">Return Pending</span>
+                        <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold uppercase">Return Pending</span>
                       ))}
-                    </p>
+                    </div>
                   )}
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
@@ -445,17 +425,36 @@ const OrdersManager = () => {
                           </Button>
                         }
                       />
-                      <select
-                        value={(order as any).assigned_driver_email || ''}
-                        onChange={e => handleAssignDriver(order.id, e.target.value, (order as any).driver_commission)}
-                        className="px-3 py-2 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary"
-                        title="Assign driver"
-                      >
-                        <option value="">— Assign driver —</option>
-                        {drivers.map(d => (
-                          <option key={d.email} value={d.email}>{d.email}</option>
-                        ))}
-                      </select>
+                      <div className="flex items-center gap-1.5 border border-border rounded-md bg-background pr-2">
+                        <select
+                          value={(order as any).assigned_driver_email || ''}
+                          onChange={e => handleAssignDriver(order.id, e.target.value, (order as any).driver_commission)}
+                          className="px-3 py-2 bg-transparent rounded-md font-body text-sm text-foreground focus:outline-none border-0"
+                          title="Assign driver"
+                        >
+                          <option value="">— Assign driver —</option>
+                          {drivers.map(d => (
+                            <option key={d.email} value={d.email}>{d.email}</option>
+                          ))}
+                        </select>
+                        {(order as any).assigned_driver_email && (
+                          <>
+                            <span className="h-5 w-px bg-border" />
+                            <input
+                              type="number"
+                              step="0.001"
+                              min="0"
+                              defaultValue={Number((order as any).driver_commission ?? 1)}
+                              key={`comm-${order.id}-${(order as any).driver_commission ?? 1}`}
+                              onBlur={e => saveCommission(order.id, Number(e.target.value), Number((order as any).driver_commission ?? 1))}
+                              onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
+                              className="w-20 px-2 py-1 bg-transparent text-sm font-body text-foreground focus:outline-none"
+                              title="Driver commission (KWD)"
+                            />
+                            <span className="text-[10px] font-bold uppercase text-muted-foreground">KWD</span>
+                          </>
+                        )}
+                      </div>
                       {order.status === 'delivered' && (order as any).assigned_driver_email && !(order as any).cash_collected && (
                         <Button
                           size="sm"
