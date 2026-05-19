@@ -43,6 +43,18 @@ const templateLabels: Record<string, string> = {
 
 const emptyForm = { name: '', phone: '', email: '', address: '', notes: '', tag: '' };
 
+type ImportedCustomer = {
+  id: string;
+  name: string;
+  phone: string;
+  tag: string;
+  notes: string;
+  source: string;
+  created_at: string;
+};
+
+const IMPORTED_PAGE_SIZE = 50;
+
 const CustomersPage = () => {
   const { data: orders = [], isLoading } = useOrders();
   const { data: settings } = useSettings();
@@ -55,6 +67,13 @@ const CustomersPage = () => {
   const [manualTagFilter, setManualTagFilter] = useState('');
 
   const [orderSearch, setOrderSearch] = useState('');
+
+  // Imported customers (bulk vCard import)
+  const [imported, setImported] = useState<ImportedCustomer[]>([]);
+  const [importedCount, setImportedCount] = useState(0);
+  const [importedSearch, setImportedSearch] = useState('');
+  const [importedPage, setImportedPage] = useState(0);
+  const [loadingImported, setLoadingImported] = useState(true);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<ManualCustomer | null>(null);
@@ -73,6 +92,40 @@ const CustomersPage = () => {
     setLoadingManual(false);
   };
   useEffect(() => { loadManual(); }, []);
+
+  const loadImported = async () => {
+    setLoadingImported(true);
+    const from = importedPage * IMPORTED_PAGE_SIZE;
+    const to = from + IMPORTED_PAGE_SIZE - 1;
+    let query = (supabase as any)
+      .from('imported_customers')
+      .select('*', { count: 'exact' })
+      .order('created_at', { ascending: false })
+      .range(from, to);
+    const s = importedSearch.trim();
+    if (s) query = query.or(`name.ilike.%${s}%,phone.ilike.%${s}%`);
+    const { data, error, count } = await query;
+    if (error) toast.error(error.message);
+    else {
+      setImported((data || []) as ImportedCustomer[]);
+      setImportedCount(count || 0);
+    }
+    setLoadingImported(false);
+  };
+  useEffect(() => { loadImported(); /* eslint-disable-next-line */ }, [importedPage]);
+  useEffect(() => {
+    const t = setTimeout(() => { setImportedPage(0); loadImported(); }, 300);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line
+  }, [importedSearch]);
+
+  const deleteImported = async (c: ImportedCustomer) => {
+    if (!window.confirm(`Delete ${c.name || c.phone}?`)) return;
+    const { error } = await (supabase as any).from('imported_customers').delete().eq('id', c.id);
+    if (error) return toast.error(error.message);
+    toast.success('Deleted');
+    loadImported();
+  };
 
   // Aggregate from orders
   const ordersAgg = useMemo(() => {
