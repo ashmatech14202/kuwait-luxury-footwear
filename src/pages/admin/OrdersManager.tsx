@@ -110,7 +110,7 @@ const OrdersManager = () => {
     return counts;
   }, [orders]);
 
-  const handleAssignDriver = async (id: string, email: string, currentCommission?: number) => {
+  const handleAssignDriver = async (id: string, email: string, currentCommission?: number, driverName?: string, driverPhone?: string) => {
     try {
       const commission = Number(currentCommission ?? 1) || 1;
       await updateOrder.mutateAsync({
@@ -118,6 +118,8 @@ const OrdersManager = () => {
         assigned_driver_email: email || null,
         assigned_at: email ? new Date().toISOString() : null,
         driver_commission: email ? commission : 1,
+        driver_name: email ? (driverName ?? '') : '',
+        driver_phone: email ? (driverPhone ?? '') : '',
       } as any);
       toast.success(email ? `Assigned to ${email} · ${commission} KWD commission` : 'Driver cleared');
       logActivity({ action: email ? 'order.assign_driver' : 'order.unassign_driver', entity_type: 'order', entity_id: id, description: email ? `Assigned driver ${email} (${commission} KWD)` : 'Cleared driver', details: { driver: email, commission } });
@@ -132,6 +134,24 @@ const OrdersManager = () => {
       toast.success(`Commission set to ${value} KWD`);
       logActivity({ action: 'order.update_commission', entity_type: 'order', entity_id: id, description: `Commission set to ${value} KWD`, details: { commission: value } });
     } catch { toast.error('Failed to update commission'); }
+  };
+
+  const saveDriverName = async (id: string, value: string, prev: string) => {
+    if (value === prev) return;
+    try {
+      await updateOrder.mutateAsync({ id, driver_name: value || '' } as any);
+      toast.success('Driver name saved');
+      logActivity({ action: 'order.update_driver_name', entity_type: 'order', entity_id: id, description: `Driver name set to ${value}`, details: { driver_name: value } });
+    } catch { toast.error('Failed to save driver name'); }
+  };
+
+  const saveDriverPhone = async (id: string, value: string, prev: string) => {
+    if (value === prev) return;
+    try {
+      await updateOrder.mutateAsync({ id, driver_phone: value || '' } as any);
+      toast.success('Driver phone saved');
+      logActivity({ action: 'order.update_driver_phone', entity_type: 'order', entity_id: id, description: `Driver phone set to ${value}`, details: { driver_phone: value } });
+    } catch { toast.error('Failed to save driver phone'); }
   };
 
   const handleCashCollected = async (id: string) => {
