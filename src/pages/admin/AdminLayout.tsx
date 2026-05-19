@@ -19,6 +19,7 @@ const navItems = [
   { path: '/admin/best-sellers', label: 'Best Sellers', icon: TrendingUp },
   { path: '/admin/visitor-analytics', label: 'Visitor Tracker', icon: Activity },
   { path: '/admin/customers', label: 'Customers', icon: Users },
+  { path: '/admin/customer-lookup', label: 'Customer Lookup', icon: UserSearch },
   { path: '/admin/marketing', label: 'Marketing', icon: Megaphone },
   { path: '/admin/bulk-whatsapp', label: 'Bulk WhatsApp', icon: Send },
   { path: '/admin/shipping', label: 'Shipping Methods', icon: Truck },
