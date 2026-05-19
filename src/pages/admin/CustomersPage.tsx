@@ -94,6 +94,36 @@ const CustomersPage = () => {
     return Array.from(map.values()).sort((a, b) => b.totalSpent - a.totalSpent);
   }, [orders]);
 
+  // Filter helpers
+  const q = (s: string) => s.toLowerCase().trim();
+  const matchesSearch = (c: ManualCustomer, search: string) => {
+    if (!search.trim()) return true;
+    const s = q(search);
+    return q(c.name).includes(s) || q(c.phone).includes(s) || q(c.email).includes(s) || q(c.notes).includes(s) || q(c.tag).includes(s);
+  };
+
+  const filteredManual = useMemo(() => {
+    return manual.filter(c => {
+      const searchOk = matchesSearch(c, manualSearch);
+      const tagOk = !manualTagFilter || q(c.tag) === q(manualTagFilter);
+      return searchOk && tagOk;
+    });
+  }, [manual, manualSearch, manualTagFilter]);
+
+  const filteredOrdersAgg = useMemo(() => {
+    if (!orderSearch.trim()) return ordersAgg;
+    const s = q(orderSearch);
+    return ordersAgg.filter(c =>
+      q(c.name).includes(s) || q(c.phone).includes(s) || q(c.email).includes(s) || q(c.address).includes(s)
+    );
+  }, [ordersAgg, orderSearch]);
+
+  const allTags = useMemo(() => {
+    const tags = new Set<string>();
+    manual.forEach(c => { if (c.tag?.trim()) tags.add(c.tag.trim()); });
+    return Array.from(tags).sort();
+  }, [manual]);
+
   const openCreate = () => { setEditing(null); setForm(emptyForm); setFormOpen(true); };
   const openEdit = (c: ManualCustomer) => {
     setEditing(c);
