@@ -1,5 +1,6 @@
 import { useParams, Link } from 'react-router-dom';
-import { useOrders, useUpdateOrderStatus } from '@/hooks/useDatabase';
+import { useOrders, useUpdateOrderStatus, useUpdateOrder } from '@/hooks/useDatabase';
+import { supabase } from '@/integrations/supabase/client';
 import { printInvoice, printCourierSlip } from '@/components/admin/InvoicePrint';
 import { Printer, Truck, ArrowLeft, Package, User, MapPin, CreditCard, Clock, Pencil, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
