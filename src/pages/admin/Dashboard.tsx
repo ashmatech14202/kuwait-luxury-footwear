@@ -198,10 +198,56 @@ const Dashboard = () => {
 
   return (
     <div>
-      <div className="mb-8">
+      <div className="mb-6">
         <h1 className="font-heading text-3xl font-bold uppercase tracking-wider text-foreground">Dashboard</h1>
         <p className="font-body text-sm text-muted-foreground mt-1">Welcome back to SRK Collection admin</p>
       </div>
+
+      {/* Date range filter */}
+      <div className="mb-6 bg-card border border-border rounded-lg p-4 flex flex-wrap items-center gap-3">
+        <div className="flex items-center gap-2 text-foreground">
+          <Calendar className="w-4 h-4 text-primary" />
+          <span className="font-heading text-xs font-bold uppercase tracking-wider">Date Range</span>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {([
+            { k: 'today', l: 'Today' },
+            { k: '7d', l: '7 Days' },
+            { k: '30d', l: '30 Days' },
+            { k: '90d', l: '90 Days' },
+            { k: 'all', l: 'All Time' },
+          ] as { k: RangePreset; l: string }[]).map(p => (
+            <button
+              key={p.k}
+              onClick={() => applyPreset(p.k)}
+              className={`px-3 py-1.5 rounded-md font-body text-xs font-medium border transition-colors ${
+                preset === p.k ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:text-foreground'
+              }`}
+            >
+              {p.l}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-2 ml-auto">
+          <input
+            type="date"
+            value={fromDate}
+            onChange={e => { setFromDate(e.target.value); setPreset('custom'); }}
+            className="px-2 py-1.5 rounded-md border border-border bg-background font-body text-xs text-foreground"
+          />
+          <span className="text-muted-foreground text-xs">to</span>
+          <input
+            type="date"
+            value={toDate}
+            onChange={e => { setToDate(e.target.value); setPreset('custom'); }}
+            className="px-2 py-1.5 rounded-md border border-border bg-background font-body text-xs text-foreground"
+          />
+        </div>
+        <div className="w-full text-xs text-muted-foreground font-body">
+          Showing <strong className="text-foreground">{orders.length}</strong> orders · {deliveredOrders} delivered · {pendingOrders} pending · {confirmedOrders} confirmed · {shippedOrders} shipped · {cancelledOrders} cancelled
+        </div>
+      </div>
+
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
         {stats.map(stat => {
