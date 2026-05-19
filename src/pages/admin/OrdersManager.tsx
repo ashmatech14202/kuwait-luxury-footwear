@@ -31,18 +31,26 @@ const OrdersManager = () => {
   const driverOnly = isDriver && !isAdmin;
   const [statusFilter, setStatusFilter] = useState(driverOnly ? 'shipped' : 'all');
   const [phoneQuery, setPhoneQuery] = useState('');
-  const [drivers, setDrivers] = useState<{ email: string }[]>([]);
+  const [drivers, setDrivers] = useState<{ email: string; name?: string; phone?: string }[]>([]);
 
   useEffect(() => {
     if (!isAdmin) return;
     let cancelled = false;
     (async () => {
       try {
-        const { data, error } = await callAssignRole({ action: 'list' });
+        const [{ data, error }, { data: profiles }] = await Promise.all([
+          callAssignRole({ action: 'list' }),
+          (await import('@/integrations/supabase/client')).supabase.from('driver_profiles' as any).select('email,name,phone'),
+        ]);
         if (cancelled || error) return;
+        const profileMap = new Map<string, { name: string; phone: string }>();
+        (profiles || []).forEach((p: any) => { profileMap.set((p.email || '').toLowerCase(), { name: p.name || '', phone: p.phone || '' }); });
         const list = (data?.users || [])
           .filter((u: any) => u.roles?.includes('driver'))
-          .map((u: any) => ({ email: u.email }));
+          .map((u: any) => {
+            const p = profileMap.get((u.email || '').toLowerCase());
+            return { email: u.email, name: p?.name || '', phone: p?.phone || '' };
+          });
         setDrivers(list);
       } catch { /* silently ignore — drivers list is optional */ }
     })();
@@ -110,19 +118,20 @@ const OrdersManager = () => {
     return counts;
   }, [orders]);
 
-  const handleAssignDriver = async (id: string, email: string, currentCommission?: number, driverName?: string, driverPhone?: string) => {
+  const handleAssignDriver = async (id: string, email: string, currentCommission?: number) => {
     try {
       const commission = Number(currentCommission ?? 1) || 1;
+      const profile = drivers.find(d => d.email?.toLowerCase() === email.toLowerCase());
       await updateOrder.mutateAsync({
         id,
         assigned_driver_email: email || null,
         assigned_at: email ? new Date().toISOString() : null,
         driver_commission: email ? commission : 1,
-        driver_name: email ? (driverName ?? '') : '',
-        driver_phone: email ? (driverPhone ?? '') : '',
+        driver_name: email ? (profile?.name || '') : '',
+        driver_phone: email ? (profile?.phone || '') : '',
       } as any);
-      toast.success(email ? `Assigned to ${email} · ${commission} KWD commission` : 'Driver cleared');
-      logActivity({ action: email ? 'order.assign_driver' : 'order.unassign_driver', entity_type: 'order', entity_id: id, description: email ? `Assigned driver ${email} (${commission} KWD)` : 'Cleared driver', details: { driver: email, commission } });
+      toast.success(email ? `Assigned to ${profile?.name || email} · ${commission} KWD` : 'Driver cleared');
+      logActivity({ action: email ? 'order.assign_driver' : 'order.unassign_driver', entity_type: 'order', entity_id: id, description: email ? `Assigned driver ${email} (${commission} KWD)` : 'Cleared driver', details: { driver: email, commission, name: profile?.name, phone: profile?.phone } });
     } catch { toast.error('Failed to assign driver'); }
   };
 
@@ -134,24 +143,6 @@ const OrdersManager = () => {
       toast.success(`Commission set to ${value} KWD`);
       logActivity({ action: 'order.update_commission', entity_type: 'order', entity_id: id, description: `Commission set to ${value} KWD`, details: { commission: value } });
     } catch { toast.error('Failed to update commission'); }
-  };
-
-  const saveDriverName = async (id: string, value: string, prev: string) => {
-    if (value === prev) return;
-    try {
-      await updateOrder.mutateAsync({ id, driver_name: value || '' } as any);
-      toast.success('Driver name saved');
-      logActivity({ action: 'order.update_driver_name', entity_type: 'order', entity_id: id, description: `Driver name set to ${value}`, details: { driver_name: value } });
-    } catch { toast.error('Failed to save driver name'); }
-  };
-
-  const saveDriverPhone = async (id: string, value: string, prev: string) => {
-    if (value === prev) return;
-    try {
-      await updateOrder.mutateAsync({ id, driver_phone: value || '' } as any);
-      toast.success('Driver phone saved');
-      logActivity({ action: 'order.update_driver_phone', entity_type: 'order', entity_id: id, description: `Driver phone set to ${value}`, details: { driver_phone: value } });
-    } catch { toast.error('Failed to save driver phone'); }
   };
 
   const handleCashCollected = async (id: string) => {
@@ -450,13 +441,15 @@ const OrdersManager = () => {
                       <div className="flex items-center gap-1.5 border border-border rounded-md bg-background pr-2 flex-wrap">
                         <select
                           value={(order as any).assigned_driver_email || ''}
-                          onChange={e => handleAssignDriver(order.id, e.target.value, (order as any).driver_commission, (order as any).driver_name, (order as any).driver_phone)}
+                          onChange={e => handleAssignDriver(order.id, e.target.value, (order as any).driver_commission)}
                           className="px-3 py-2 bg-transparent rounded-md font-body text-sm text-foreground focus:outline-none border-0"
                           title="Assign driver"
                         >
                           <option value="">— Assign driver —</option>
                           {drivers.map(d => (
-                            <option key={d.email} value={d.email}>{d.email}</option>
+                            <option key={d.email} value={d.email}>
+                              {d.name ? `${d.name} (${d.email})` : d.email}
+                            </option>
                           ))}
                         </select>
                         {(order as any).assigned_driver_email && (
@@ -474,27 +467,6 @@ const OrdersManager = () => {
                               title="Driver commission (KWD)"
                             />
                             <span className="text-[10px] font-bold uppercase text-muted-foreground">KWD</span>
-                            <span className="h-5 w-px bg-border hidden sm:block" />
-                            <input
-                              type="text"
-                              placeholder="Driver name"
-                              defaultValue={(order as any).driver_name || ''}
-                              key={`dname-${order.id}-${(order as any).driver_name || ''}`}
-                              onBlur={e => saveDriverName(order.id, e.target.value, (order as any).driver_name || '')}
-                              onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
-                              className="w-28 px-2 py-1 bg-transparent text-sm font-body text-foreground placeholder:text-muted-foreground/50 focus:outline-none"
-                              title="Driver name"
-                            />
-                            <input
-                              type="tel"
-                              placeholder="Phone"
-                              defaultValue={(order as any).driver_phone || ''}
-                              key={`dphone-${order.id}-${(order as any).driver_phone || ''}`}
-                              onBlur={e => saveDriverPhone(order.id, e.target.value, (order as any).driver_phone || '')}
-                              onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
-                              className="w-28 px-2 py-1 bg-transparent text-sm font-body text-foreground placeholder:text-muted-foreground/50 focus:outline-none"
-                              title="Driver phone"
-                            />
                           </>
                         )}
                       </div>
