@@ -372,6 +372,13 @@ const OrdersManager = () => {
                   {!driverOnly && (order as any).assigned_driver_email && (
                     <p className="font-body text-xs text-muted-foreground mt-0.5">
                       Driver: <span className="font-semibold text-foreground">{(order as any).assigned_driver_email}</span>
+                      <button
+                        onClick={() => handleEditCommission(order.id, (order as any).driver_commission)}
+                        className="ml-2 px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-bold uppercase hover:bg-blue-100"
+                        title="Edit commission"
+                      >
+                        Commission: {Number((order as any).driver_commission ?? 1).toFixed(3)} KWD
+                      </button>
                       {(order as any).cash_collected ? (
                         <span className="ml-2 px-2 py-0.5 rounded-full bg-green-100 text-green-700 text-[10px] font-bold uppercase">Cash Collected</span>
                       ) : order.status === 'delivered' ? (
