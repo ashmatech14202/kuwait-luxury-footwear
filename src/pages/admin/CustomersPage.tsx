@@ -356,6 +356,85 @@ const CustomersPage = () => {
         )}
       </section>
 
+      {/* Imported Customers */}
+      <section className="mb-10">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+          <div>
+            <h2 className="font-heading text-lg font-bold uppercase tracking-wider text-foreground">Imported Customers</h2>
+            <p className="font-body text-xs text-muted-foreground mt-0.5">
+              {importedCount.toLocaleString()} contacts imported from your phonebook
+            </p>
+          </div>
+          <div className="relative">
+            <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={importedSearch}
+              onChange={e => setImportedSearch(e.target.value)}
+              placeholder="Search name or phone…"
+              className="pl-9 h-9 w-64"
+            />
+            {importedSearch && (
+              <button onClick={() => setImportedSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+        {loadingImported ? (
+          <p className="text-center py-6 text-muted-foreground text-sm">Loading…</p>
+        ) : imported.length === 0 ? (
+          <div className="text-center py-12 bg-card border border-border rounded-lg">
+            <p className="font-body text-sm text-muted-foreground">No imported contacts match your search.</p>
+          </div>
+        ) : (
+          <>
+            <div className="bg-card border border-border rounded-lg overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-border">
+                    <th className="text-left p-3 font-heading text-xs uppercase tracking-wider text-muted-foreground">Name</th>
+                    <th className="text-left p-3 font-heading text-xs uppercase tracking-wider text-muted-foreground">Phone</th>
+                    <th className="text-right p-3 font-heading text-xs uppercase tracking-wider text-muted-foreground">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {imported.map(c => (
+                    <tr key={c.id} className="border-b border-border last:border-0 hover:bg-secondary/50 transition-colors">
+                      <td className="p-3">
+                        <div className="flex items-center gap-3">
+                          <div className="w-9 h-9 bg-primary/10 rounded-full flex items-center justify-center font-heading font-bold text-primary">{(c.name || '?').charAt(0).toUpperCase()}</div>
+                          <p className="font-body text-sm font-semibold text-foreground">{c.name || '—'}</p>
+                        </div>
+                      </td>
+                      <td className="p-3">
+                        <p className="font-body text-xs text-muted-foreground flex items-center gap-1"><Phone className="w-3 h-3" /> {c.phone}</p>
+                      </td>
+                      <td className="p-3">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <Button size="sm" variant="outline" onClick={() => openWhatsApp(c.name, c.phone)} className="gap-1.5 text-green-700 border-green-600/40 hover:bg-green-50">
+                            <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
+                          </Button>
+                          <Button size="icon" variant="ghost" onClick={() => deleteImported(c)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="flex items-center justify-between mt-3">
+              <p className="text-xs text-muted-foreground">
+                Page {importedPage + 1} of {Math.max(1, Math.ceil(importedCount / IMPORTED_PAGE_SIZE))}
+              </p>
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" disabled={importedPage === 0} onClick={() => setImportedPage(p => Math.max(0, p - 1))}>Previous</Button>
+                <Button size="sm" variant="outline" disabled={(importedPage + 1) * IMPORTED_PAGE_SIZE >= importedCount} onClick={() => setImportedPage(p => p + 1)}>Next</Button>
+              </div>
+            </div>
+          </>
+        )}
+      </section>
+
       {/* From Orders */}
       <section>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
