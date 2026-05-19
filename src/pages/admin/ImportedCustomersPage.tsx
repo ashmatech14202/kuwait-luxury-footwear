@@ -207,11 +207,36 @@ const ImportedCustomersPage = () => {
               </tbody>
             </table>
           </div>
-          <div className="flex items-center justify-between mt-3">
-            <p className="text-xs text-muted-foreground">Page {page + 1} of {totalPages}</p>
-            <div className="flex gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 mt-3">
+            <p className="text-xs text-muted-foreground">Page {page + 1} of {totalPages} · {count.toLocaleString()} contacts</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button size="sm" variant="outline" disabled={page === 0} onClick={() => setPage(0)}>« First</Button>
               <Button size="sm" variant="outline" disabled={page === 0} onClick={() => setPage(p => Math.max(0, p - 1))}>Previous</Button>
+              <div className="flex items-center gap-1.5">
+                <Label className="text-xs text-muted-foreground whitespace-nowrap">Go to</Label>
+                <Input
+                  type="number"
+                  min={1}
+                  max={totalPages}
+                  defaultValue={page + 1}
+                  key={page}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter') {
+                      const val = parseInt((e.target as HTMLInputElement).value, 10);
+                      if (!isNaN(val) && val >= 1 && val <= totalPages) setPage(val - 1);
+                      else toast.error(`Enter a page between 1 and ${totalPages}`);
+                    }
+                  }}
+                  onBlur={e => {
+                    const val = parseInt(e.target.value, 10);
+                    if (!isNaN(val) && val >= 1 && val <= totalPages && val - 1 !== page) setPage(val - 1);
+                  }}
+                  className="h-8 w-20 text-center"
+                />
+                <span className="text-xs text-muted-foreground">/ {totalPages}</span>
+              </div>
               <Button size="sm" variant="outline" disabled={(page + 1) * PAGE_SIZE >= count} onClick={() => setPage(p => p + 1)}>Next</Button>
+              <Button size="sm" variant="outline" disabled={page >= totalPages - 1} onClick={() => setPage(totalPages - 1)}>Last »</Button>
             </div>
           </div>
         </>
