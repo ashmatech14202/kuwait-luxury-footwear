@@ -222,6 +222,16 @@ const OrderDetailsPage = () => {
             </select>
           </div>
 
+          {order.status === 'cancelled' && (order as any).cancellation_note && (
+            <div className="bg-red-50 border border-red-200 rounded-lg p-6">
+              <h3 className="font-heading text-sm font-bold uppercase tracking-wider text-red-700 mb-2">Cancellation Reason</h3>
+              <p className="font-body text-sm text-red-900">{(order as any).cancellation_note}</p>
+              {(order as any).cancelled_by_email && (
+                <p className="font-body text-xs text-red-700/80 mt-2">By {(order as any).cancelled_by_email}{(order as any).cancelled_at && ` · ${new Date((order as any).cancelled_at).toLocaleString()}`}</p>
+              )}
+            </div>
+          )}
+
           {/* Customer Info */}
           <div className="bg-card border border-border rounded-lg p-6">
             <div className="flex items-center gap-2 mb-4">
@@ -229,9 +239,17 @@ const OrderDetailsPage = () => {
               <h3 className="font-heading text-sm font-bold uppercase tracking-wider text-muted-foreground">Customer</h3>
             </div>
             <div className="space-y-3">
-              <div>
+              <div className="flex items-center gap-2 flex-wrap">
                 <p className="font-body text-sm font-semibold text-foreground">{order.customer_name}</p>
+                {deliveredCount > 0 && (
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold uppercase">
+                    {deliveredCount}× Delivered
+                  </span>
+                )}
               </div>
+              <Link to={`/admin/customer-lookup?phone=${encodeURIComponent(order.customer_phone || '')}`} className="font-body text-xs text-primary hover:underline">
+                View full customer history →
+              </Link>
               <div>
                 <p className="font-body text-xs uppercase tracking-wider text-muted-foreground mb-0.5">Phone</p>
                 <a href={`tel:${order.customer_phone}`} className="font-body text-sm text-primary hover:underline">{order.customer_phone}</a>
