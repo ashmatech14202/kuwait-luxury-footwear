@@ -425,17 +425,36 @@ const OrdersManager = () => {
                           </Button>
                         }
                       />
-                      <select
-                        value={(order as any).assigned_driver_email || ''}
-                        onChange={e => handleAssignDriver(order.id, e.target.value, (order as any).driver_commission)}
-                        className="px-3 py-2 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary"
-                        title="Assign driver"
-                      >
-                        <option value="">— Assign driver —</option>
-                        {drivers.map(d => (
-                          <option key={d.email} value={d.email}>{d.email}</option>
-                        ))}
-                      </select>
+                      <div className="flex items-center gap-1.5 border border-border rounded-md bg-background pr-2">
+                        <select
+                          value={(order as any).assigned_driver_email || ''}
+                          onChange={e => handleAssignDriver(order.id, e.target.value, (order as any).driver_commission)}
+                          className="px-3 py-2 bg-transparent rounded-md font-body text-sm text-foreground focus:outline-none border-0"
+                          title="Assign driver"
+                        >
+                          <option value="">— Assign driver —</option>
+                          {drivers.map(d => (
+                            <option key={d.email} value={d.email}>{d.email}</option>
+                          ))}
+                        </select>
+                        {(order as any).assigned_driver_email && (
+                          <>
+                            <span className="h-5 w-px bg-border" />
+                            <input
+                              type="number"
+                              step="0.001"
+                              min="0"
+                              defaultValue={Number((order as any).driver_commission ?? 1)}
+                              key={`comm-${order.id}-${(order as any).driver_commission ?? 1}`}
+                              onBlur={e => saveCommission(order.id, Number(e.target.value), Number((order as any).driver_commission ?? 1))}
+                              onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
+                              className="w-20 px-2 py-1 bg-transparent text-sm font-body text-foreground focus:outline-none"
+                              title="Driver commission (KWD)"
+                            />
+                            <span className="text-[10px] font-bold uppercase text-muted-foreground">KWD</span>
+                          </>
+                        )}
+                      </div>
                       {order.status === 'delivered' && (order as any).assigned_driver_email && !(order as any).cash_collected && (
                         <Button
                           size="sm"
