@@ -30,6 +30,10 @@ const templateLabels: Record<string, string> = {
   sale: '🔥 Flash Sale',
   new_arrival: '✨ New Arrivals',
   video_review: '🎥 Video Review Offer',
+  first_order: '🎉 First Order Welcome',
+  abandoned_cart: '🛒 Abandoned Cart',
+  referral: '💙 Refer & Earn',
+  weekend_special: '🌟 Weekend Special',
   custom: '✍️ Custom Message',
 };
 
