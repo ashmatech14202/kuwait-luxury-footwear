@@ -45,17 +45,7 @@ const templateLabels: Record<string, string> = {
 
 const emptyForm = { name: '', phone: '', email: '', address: '', notes: '', tag: '' };
 
-type ImportedCustomer = {
-  id: string;
-  name: string;
-  phone: string;
-  tag: string;
-  notes: string;
-  source: string;
-  created_at: string;
-};
-
-const IMPORTED_PAGE_SIZE = 50;
+const emptyForm2 = null;
 
 const CustomersPage = () => {
   const { data: orders = [], isLoading } = useOrders();
