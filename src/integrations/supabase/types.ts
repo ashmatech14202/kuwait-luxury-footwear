@@ -251,6 +251,7 @@ export type Database = {
           customer_phone: string
           delivered_at: string | null
           delivered_by_email: string | null
+          driver_commission: number
           id: string
           items: Json
           notes: string | null
@@ -280,6 +281,7 @@ export type Database = {
           customer_phone: string
           delivered_at?: string | null
           delivered_by_email?: string | null
+          driver_commission?: number
           id?: string
           items?: Json
           notes?: string | null
@@ -309,6 +311,7 @@ export type Database = {
           customer_phone?: string
           delivered_at?: string | null
           delivered_by_email?: string | null
+          driver_commission?: number
           id?: string
           items?: Json
           notes?: string | null
