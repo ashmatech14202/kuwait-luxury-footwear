@@ -60,12 +60,6 @@ const CustomersPage = () => {
 
   const [orderSearch, setOrderSearch] = useState('');
 
-  // Imported customers (bulk vCard import)
-  const [imported, setImported] = useState<ImportedCustomer[]>([]);
-  const [importedCount, setImportedCount] = useState(0);
-  const [importedSearch, setImportedSearch] = useState('');
-  const [importedPage, setImportedPage] = useState(0);
-  const [loadingImported, setLoadingImported] = useState(true);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<ManualCustomer | null>(null);
