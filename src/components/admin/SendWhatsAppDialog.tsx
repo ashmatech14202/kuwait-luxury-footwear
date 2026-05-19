@@ -43,6 +43,7 @@ const templateLabels: Record<TemplateKey, string> = {
   no_answer: '📞 Not Picking Call',
   cod_emotional: '💔 COD Emotional Plea',
   elite_promo: '👑 Elite Customer Promo',
+  video_review: '🎥 Video Review Offer',
   custom: 'Custom Message',
 };
 
