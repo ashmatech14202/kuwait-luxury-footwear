@@ -9,7 +9,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import ProductCard from '@/components/ProductCard';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
-import heroImage from '@/assets/hero-sports.jpg';
+import heroImage from '@/assets/hero-banner.png';
 import { useState, useEffect, useCallback } from 'react';
 
 import basketballImg from '@/assets/shoe-basketball.jpg';
