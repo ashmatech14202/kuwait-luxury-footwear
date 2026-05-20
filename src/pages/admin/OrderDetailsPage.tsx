@@ -1,12 +1,25 @@
+import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useOrders, useUpdateOrderStatus, useUpdateOrder } from '@/hooks/useDatabase';
 import { supabase } from '@/integrations/supabase/client';
 import { printInvoice, printCourierSlip } from '@/components/admin/InvoicePrint';
-import { Printer, Truck, ArrowLeft, Package, User, MapPin, CreditCard, Clock, Pencil, MessageCircle } from 'lucide-react';
+import { Printer, Truck, ArrowLeft, Package, User, MapPin, CreditCard, Clock, Pencil, MessageCircle, StickyNote, Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import AddOrderDialog from '@/components/admin/AddOrderDialog';
 import SendWhatsAppDialog from '@/components/admin/SendWhatsAppDialog';
+
+const driverNoteTemplates = [
+  "Customer didn't pick up the phone",
+  "Customer phone switched off",
+  "Customer asked to reschedule delivery",
+  "Wrong / incomplete address",
+  "Customer not at home",
+  "Customer refused to receive the order",
+  "Customer wants to change size/color",
+  "Delivered successfully",
+];
 
 const statusColors: Record<string, string> = {
   pending: 'bg-yellow-100 text-yellow-700 border-yellow-200',
@@ -31,6 +44,34 @@ const OrderDetailsPage = () => {
   const deliveredCount = order
     ? orders.filter(o => o.status === 'delivered' && (o.customer_phone || '').replace(/\D/g, '') === (order.customer_phone || '').replace(/\D/g, '')).length
     : 0;
+
+  const [driverNote, setDriverNote] = useState('');
+  const [savingNote, setSavingNote] = useState(false);
+
+  useEffect(() => {
+    setDriverNote((order as any)?.driver_note || '');
+  }, [order?.id, (order as any)?.driver_note]);
+
+  const appendTemplate = (t: string) => {
+    setDriverNote(prev => {
+      const stamp = new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+      const line = `[${stamp}] ${t}`;
+      return prev ? `${prev}\n${line}` : line;
+    });
+  };
+
+  const saveDriverNote = async () => {
+    if (!order) return;
+    setSavingNote(true);
+    try {
+      await updateOrder.mutateAsync({ id: order.id, driver_note: driverNote } as any);
+      toast.success('Driver note saved');
+    } catch {
+      toast.error('Failed to save driver note');
+    } finally {
+      setSavingNote(false);
+    }
+  };
 
   const handleStatusChange = async (status: string) => {
     if (!order) return;
@@ -204,6 +245,41 @@ const OrderDetailsPage = () => {
               <p className="font-body text-sm text-foreground">{order.notes}</p>
             </div>
           )}
+
+          {/* Driver Notes */}
+          <div className="bg-card border border-border rounded-lg p-6">
+            <div className="flex items-center gap-2 mb-3">
+              <StickyNote className="w-4 h-4 text-muted-foreground" />
+              <h3 className="font-heading text-sm font-bold uppercase tracking-wider text-muted-foreground">Driver Notes</h3>
+            </div>
+            <p className="font-body text-xs text-muted-foreground mb-3">
+              Quick templates — tap to append:
+            </p>
+            <div className="flex flex-wrap gap-2 mb-3">
+              {driverNoteTemplates.map(t => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => appendTemplate(t)}
+                  className="px-3 py-1.5 text-xs font-body border border-border rounded-full bg-secondary hover:bg-primary hover:text-primary-foreground transition-colors"
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+            <Textarea
+              value={driverNote}
+              onChange={e => setDriverNote(e.target.value)}
+              placeholder="Driver can write delivery notes here (e.g. customer didn't pick up, asked to come later, etc.)"
+              rows={5}
+              className="font-body text-sm"
+            />
+            <div className="flex justify-end mt-3">
+              <Button size="sm" onClick={saveDriverNote} disabled={savingNote} className="gap-1.5">
+                <Save className="h-3.5 w-3.5" /> {savingNote ? 'Saving...' : 'Save Note'}
+              </Button>
+            </div>
+          </div>
         </div>
 
         {/* Right Column - Customer & Actions */}

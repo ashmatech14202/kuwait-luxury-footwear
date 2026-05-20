@@ -349,6 +349,7 @@ export type Database = {
           delivered_by_email: string | null
           driver_commission: number
           driver_name: string | null
+          driver_note: string | null
           driver_phone: string | null
           id: string
           items: Json
@@ -381,6 +382,7 @@ export type Database = {
           delivered_by_email?: string | null
           driver_commission?: number
           driver_name?: string | null
+          driver_note?: string | null
           driver_phone?: string | null
           id?: string
           items?: Json
@@ -413,6 +415,7 @@ export type Database = {
           delivered_by_email?: string | null
           driver_commission?: number
           driver_name?: string | null
+          driver_note?: string | null
           driver_phone?: string | null
           id?: string
           items?: Json
