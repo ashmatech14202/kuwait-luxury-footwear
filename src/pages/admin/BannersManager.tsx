@@ -11,7 +11,29 @@ const BannersManager = () => {
   const deleteBanner = useDeleteBanner();
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<DbBanner | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [form, setForm] = useState({ title: '', subtitle: '', image_url: '', link_url: '/shop', is_active: true, position: 'hero' as string });
+
+  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) { toast.error('Image must be under 5MB'); return; }
+    setUploading(true);
+    try {
+      const ext = file.name.split('.').pop();
+      const path = `banners/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const { error } = await supabase.storage.from('product-images').upload(path, file, { cacheControl: '3600', upsert: false });
+      if (error) throw error;
+      const { data } = supabase.storage.from('product-images').getPublicUrl(path);
+      setForm(f => ({ ...f, image_url: data.publicUrl }));
+      toast.success('Image uploaded');
+    } catch (err: any) {
+      toast.error(err.message || 'Upload failed');
+    } finally {
+      setUploading(false);
+      e.target.value = '';
+    }
+  };
 
   const openAdd = () => { setEditing(null); setForm({ title: '', subtitle: '', image_url: '', link_url: '/shop', is_active: true, position: 'hero' }); setShowForm(true); };
   const openEdit = (b: DbBanner) => { setEditing(b); setForm({ title: b.title, subtitle: b.subtitle || '', image_url: b.image_url, link_url: b.link_url || '/shop', is_active: b.is_active ?? true, position: b.position }); setShowForm(true); };
