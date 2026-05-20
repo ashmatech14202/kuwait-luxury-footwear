@@ -139,7 +139,7 @@ const ShopPage = () => {
           <div className="w-full flex flex-col">
             {shopTopBanners.map(b => {
               const content = (
-                <div className="relative w-full h-16 sm:h-20 md:h-24 overflow-hidden">
+                <div className="relative w-full h-28 sm:h-36 md:h-48 overflow-hidden">
                   <img src={b.image_url} alt={b.title} className="w-full h-full object-cover" />
                   {(b.title || b.subtitle) && (
                     <div className="absolute inset-0 bg-gradient-to-r from-primary/60 via-primary/20 to-transparent flex items-center px-4 md:px-8">
