@@ -245,6 +245,41 @@ const OrderDetailsPage = () => {
               <p className="font-body text-sm text-foreground">{order.notes}</p>
             </div>
           )}
+
+          {/* Driver Notes */}
+          <div className="bg-card border border-border rounded-lg p-6">
+            <div className="flex items-center gap-2 mb-3">
+              <StickyNote className="w-4 h-4 text-muted-foreground" />
+              <h3 className="font-heading text-sm font-bold uppercase tracking-wider text-muted-foreground">Driver Notes</h3>
+            </div>
+            <p className="font-body text-xs text-muted-foreground mb-3">
+              Quick templates — tap to append:
+            </p>
+            <div className="flex flex-wrap gap-2 mb-3">
+              {driverNoteTemplates.map(t => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => appendTemplate(t)}
+                  className="px-3 py-1.5 text-xs font-body border border-border rounded-full bg-secondary hover:bg-primary hover:text-primary-foreground transition-colors"
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+            <Textarea
+              value={driverNote}
+              onChange={e => setDriverNote(e.target.value)}
+              placeholder="Driver can write delivery notes here (e.g. customer didn't pick up, asked to come later, etc.)"
+              rows={5}
+              className="font-body text-sm"
+            />
+            <div className="flex justify-end mt-3">
+              <Button size="sm" onClick={saveDriverNote} disabled={savingNote} className="gap-1.5">
+                <Save className="h-3.5 w-3.5" /> {savingNote ? 'Saving...' : 'Save Note'}
+              </Button>
+            </div>
+          </div>
         </div>
 
         {/* Right Column - Customer & Actions */}
