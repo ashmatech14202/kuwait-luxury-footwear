@@ -1,12 +1,8 @@
 import { useState } from 'react';
 import { useBanners, useAddBanner, useUpdateBanner, useDeleteBanner, type DbBanner } from '@/hooks/useDatabase';
-import { Plus, Pencil, Trash2, X, Eye, EyeOff } from 'lucide-react';
+import { Plus, Pencil, Trash2, X, Eye, EyeOff, Upload, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-
-const images = [
-  '/assets/hero-sports.jpg', '/assets/shoe-basketball.jpg', '/assets/shoe-runner-1.jpg',
-  '/assets/shoe-training.jpg', '/assets/shoe-football.jpg', '/assets/shoe-trail.jpg',
-];
+import { supabase } from '@/integrations/supabase/client';
 
 const BannersManager = () => {
   const { data: banners = [], isLoading } = useBanners();
