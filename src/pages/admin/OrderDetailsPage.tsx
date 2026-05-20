@@ -1,12 +1,25 @@
+import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useOrders, useUpdateOrderStatus, useUpdateOrder } from '@/hooks/useDatabase';
 import { supabase } from '@/integrations/supabase/client';
 import { printInvoice, printCourierSlip } from '@/components/admin/InvoicePrint';
-import { Printer, Truck, ArrowLeft, Package, User, MapPin, CreditCard, Clock, Pencil, MessageCircle } from 'lucide-react';
+import { Printer, Truck, ArrowLeft, Package, User, MapPin, CreditCard, Clock, Pencil, MessageCircle, StickyNote, Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import AddOrderDialog from '@/components/admin/AddOrderDialog';
 import SendWhatsAppDialog from '@/components/admin/SendWhatsAppDialog';
+
+const driverNoteTemplates = [
+  "Customer didn't pick up the phone",
+  "Customer phone switched off",
+  "Customer asked to reschedule delivery",
+  "Wrong / incomplete address",
+  "Customer not at home",
+  "Customer refused to receive the order",
+  "Customer wants to change size/color",
+  "Delivered successfully",
+];
 
 const statusColors: Record<string, string> = {
   pending: 'bg-yellow-100 text-yellow-700 border-yellow-200',
