@@ -104,14 +104,21 @@ const BannersManager = () => {
                 <input value={form.subtitle} onChange={e => setForm({ ...form, subtitle: e.target.value })} className="w-full px-4 py-2.5 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary" />
               </div>
               <div>
-                <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">Image URL</label>
-                <input value={form.image_url} onChange={e => setForm({ ...form, image_url: e.target.value })} placeholder="Paste image URL" required className="w-full px-4 py-2.5 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary mb-2" />
+                <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">Banner Image</label>
+                <div className="flex gap-2 mb-2">
+                  <input value={form.image_url} onChange={e => setForm({ ...form, image_url: e.target.value })} placeholder="Paste URL or upload" required className="flex-1 px-4 py-2.5 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary" />
+                  <label className={`flex items-center gap-2 px-4 py-2.5 border border-border rounded-md font-body text-xs uppercase tracking-wider cursor-pointer hover:bg-secondary transition-colors ${uploading ? 'opacity-50 pointer-events-none' : ''}`}>
+                    {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+                    {uploading ? 'Uploading' : 'Upload'}
+                    <input type="file" accept="image/*" className="hidden" onChange={handleUpload} disabled={uploading} />
+                  </label>
+                </div>
                 {form.image_url && (
                   <div className="aspect-video border border-border rounded-md overflow-hidden">
                     <img src={form.image_url} alt="Preview" className="w-full h-full object-cover" />
                   </div>
                 )}
-                <p className="font-body text-xs text-muted-foreground mt-1">Use a high-quality wide image for best results on all screen sizes</p>
+                <p className="font-body text-xs text-muted-foreground mt-1">Recommended: wide image (1920×800), under 5MB</p>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
