@@ -1,7 +1,8 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, SlidersHorizontal } from 'lucide-react';
-import { useActiveProducts } from '@/hooks/useDatabase';
+import { Link } from 'react-router-dom';
+import { useActiveProducts, useActiveBanners } from '@/hooks/useDatabase';
 import { useActiveCategories } from '@/hooks/useCategories';
 import { useAllProductCategories } from '@/hooks/useProductCategories';
 import { useAllVariationsForProducts } from '@/hooks/useProductVariations';
@@ -17,6 +18,8 @@ const ShopPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: dbProducts = [], isLoading } = useActiveProducts();
   const { data: dbCategories = [] } = useActiveCategories();
+  const { data: allBanners = [] } = useActiveBanners();
+  const shopTopBanners = allBanners.filter(b => b.position === 'shop_top');
   const { data: productCategoryLinks = [] } = useAllProductCategories();
   const { t } = useLanguage();
 
@@ -132,6 +135,28 @@ const ShopPage = () => {
     <div className="min-h-screen bg-background">
       <Navbar />
       <div className="pt-20 lg:pt-24">
+        {shopTopBanners.length > 0 && (
+          <div className="w-full flex flex-col">
+            {shopTopBanners.map(b => {
+              const content = (
+                <div className="relative w-full h-16 sm:h-20 md:h-24 overflow-hidden">
+                  <img src={b.image_url} alt={b.title} className="w-full h-full object-cover" />
+                  {(b.title || b.subtitle) && (
+                    <div className="absolute inset-0 bg-gradient-to-r from-primary/60 via-primary/20 to-transparent flex items-center px-4 md:px-8">
+                      <div>
+                        {b.title && <h3 className="font-heading text-sm md:text-lg font-bold uppercase tracking-wider text-primary-foreground leading-tight">{b.title}</h3>}
+                        {b.subtitle && <p className="font-body text-[10px] md:text-xs text-primary-foreground/80">{b.subtitle}</p>}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+              return b.link_url
+                ? <Link key={b.id} to={b.link_url} className="block hover:opacity-95 transition-opacity">{content}</Link>
+                : <div key={b.id}>{content}</div>;
+            })}
+          </div>
+        )}
         <div className="bg-card border-b border-border py-12">
           <div className="container mx-auto px-4 lg:px-8">
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
