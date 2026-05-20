@@ -45,6 +45,34 @@ const OrderDetailsPage = () => {
     ? orders.filter(o => o.status === 'delivered' && (o.customer_phone || '').replace(/\D/g, '') === (order.customer_phone || '').replace(/\D/g, '')).length
     : 0;
 
+  const [driverNote, setDriverNote] = useState('');
+  const [savingNote, setSavingNote] = useState(false);
+
+  useEffect(() => {
+    setDriverNote((order as any)?.driver_note || '');
+  }, [order?.id, (order as any)?.driver_note]);
+
+  const appendTemplate = (t: string) => {
+    setDriverNote(prev => {
+      const stamp = new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+      const line = `[${stamp}] ${t}`;
+      return prev ? `${prev}\n${line}` : line;
+    });
+  };
+
+  const saveDriverNote = async () => {
+    if (!order) return;
+    setSavingNote(true);
+    try {
+      await updateOrder.mutateAsync({ id: order.id, driver_note: driverNote } as any);
+      toast.success('Driver note saved');
+    } catch {
+      toast.error('Failed to save driver note');
+    } finally {
+      setSavingNote(false);
+    }
+  };
+
   const handleStatusChange = async (status: string) => {
     if (!order) return;
     try {
