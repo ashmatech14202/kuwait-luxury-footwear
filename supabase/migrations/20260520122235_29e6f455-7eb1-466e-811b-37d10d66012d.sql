@@ -1,0 +1,2 @@
+ALTER TABLE public.banners DROP CONSTRAINT banners_position_check;
+ALTER TABLE public.banners ADD CONSTRAINT banners_position_check CHECK (position = ANY (ARRAY['hero','promo','category','shop_top']));
