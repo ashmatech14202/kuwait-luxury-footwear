@@ -428,6 +428,7 @@ const OrdersManager = () => {
                     </div>
                   )}
                 </div>
+                </div>
                 <div className="flex items-center gap-2 flex-wrap">
                   {driverOnly ? (
                     order.status === 'shipped' && (
