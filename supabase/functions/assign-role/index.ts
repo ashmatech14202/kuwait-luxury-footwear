@@ -176,6 +176,28 @@ Deno.serve(async (req) => {
         });
       }
       await admin.from("user_roles").delete().eq("user_id", user_id).eq("role", role);
+      if (role === "staff") {
+        await admin.from("staff_permissions").delete().eq("user_id", user_id);
+      }
+      return new Response(JSON.stringify({ ok: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "set_permissions") {
+      if (!user_id || !Array.isArray(permissions)) {
+        return new Response(JSON.stringify({ error: "user_id and permissions[] required" }), {
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const { error } = await admin
+        .from("staff_permissions")
+        .upsert({ user_id, permissions }, { onConflict: "user_id" });
+      if (error) {
+        return new Response(JSON.stringify({ error: error.message }), {
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
       return new Response(JSON.stringify({ ok: true }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
