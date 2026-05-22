@@ -1,4 +1,5 @@
 import type { DbOrder } from '@/hooks/useDatabase';
+import { getOrderCharges } from '@/lib/order-charges';
 
 interface InvoicePrintProps {
   order: DbOrder;
@@ -74,10 +75,15 @@ export const printInvoice = (order: DbOrder) => {
       `).join('')}
     </tbody>
   </table>
-  <div class="totals">
-    <div class="row"><span>Subtotal:</span><span>${Number(order.total).toFixed(3)} KWD</span></div>
-    <div class="row total-row"><span>Total:</span><span>${Number(order.total).toFixed(3)} KWD</span></div>
-  </div>
+  ${(() => {
+    const c = getOrderCharges(order);
+    return `<div class="totals">
+      <div class="row"><span>Subtotal:</span><span>${c.itemsSubtotal.toFixed(3)} KWD</span></div>
+      <div class="row"><span>${c.deliveryLabel}:</span><span>${c.deliveryCharge === 0 ? 'Free' : c.deliveryCharge.toFixed(3) + ' KWD'}</span></div>
+      ${c.extraCharge > 0 ? `<div class="row"><span>Other Charges:</span><span>${c.extraCharge.toFixed(3)} KWD</span></div>` : ''}
+      <div class="row total-row"><span>Total:</span><span>${c.total.toFixed(3)} KWD</span></div>
+    </div>`;
+  })()}
   <div class="footer">
     <p>Thank you for shopping with SRK Collection · Kuwait</p>
   </div>
