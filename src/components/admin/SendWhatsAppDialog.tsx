@@ -26,6 +26,8 @@ const buildTemplates = (order: DbOrder, siteName: string) => {
   const items = (order.items as any[]) || [];
   const itemsLines = items.map((i: any) => `• ${i.productName} — ${i.size}/${i.color} ×${i.quantity} = ${(Number(i.price) * Number(i.quantity)).toFixed(3)} KWD`).join('\n');
   const invoice = `🧾 *INVOICE — ${num}*\n${siteName}\nDate: ${new Date(order.created_at).toLocaleDateString('en-GB')}\n\n*Bill To:*\n${name}\n${order.customer_phone}\n${order.shipping_address}\n\n*Items:*\n${itemsLines}\n\n*Subtotal:* ${c.itemsSubtotal.toFixed(3)} KWD\n*${c.deliveryLabel}:* ${c.deliveryCharge === 0 ? 'Free' : c.deliveryCharge.toFixed(3) + ' KWD'}${c.extraCharge > 0 ? `\n*Other Charges:* ${c.extraCharge.toFixed(3)} KWD` : ''}\n*TOTAL:* ${c.total.toFixed(3)} KWD\n\nPayment: ${order.payment_method.toUpperCase()}\n\nThank you for shopping with ${siteName}! ❤️`;
+  return {
+    invoice,
     pending: `Hi ${name},\n\nThank you for your order ${num} at ${siteName}!\nTotal: ${total}\n\nWe have received your order and will confirm it shortly.\n\n— ${siteName}`,
     confirmed: `Hi ${name},\n\nGreat news! Your order ${num} has been confirmed.\nTotal: ${total}\n\nWe will prepare it for shipping soon.\n\n— ${siteName}`,
     shipped: `Hi ${name},\n\nYour order ${num} has been shipped and is on the way! 🚚\nTotal: ${total}${hasDriver ? `\n\nYour delivery partner:\n👤 ${driverName || 'Driver'}${driverPhone ? `\n📞 ${driverPhone}` : ''}\n\nHe will contact you before delivery.` : '\n\nOur courier will contact you before delivery.'}\n\n— ${siteName}`,
@@ -43,6 +45,7 @@ const buildTemplates = (order: DbOrder, siteName: string) => {
 type TemplateKey = keyof ReturnType<typeof buildTemplates>;
 
 const templateLabels: Record<TemplateKey, string> = {
+  invoice: '🧾 Invoice / Receipt',
   pending: 'Order Received',
   confirmed: 'Order Confirmed',
   shipped: 'Order Shipped',
