@@ -33,6 +33,9 @@ const OrdersManager = () => {
   const [statusFilter, setStatusFilter] = useState(driverOnly ? 'shipped' : 'all');
   const [phoneQuery, setPhoneQuery] = useState('');
   const [drivers, setDrivers] = useState<{ email: string; name?: string; phone?: string }[]>([]);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const toggleSelect = (id: string) => setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const clearSelection = () => setSelectedIds(new Set());
 
   useEffect(() => {
     if (!isAdmin) return;
