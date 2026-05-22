@@ -1,11 +1,12 @@
 import { supabase } from '@/integrations/supabase/client';
 
 type AssignRoleBody = {
-  action: 'list' | 'assign' | 'remove';
+  action: 'list' | 'assign' | 'remove' | 'set_permissions';
   email?: string;
   password?: string;
-  role?: 'admin' | 'driver' | 'moderator' | 'user' | string;
+  role?: 'admin' | 'driver' | 'moderator' | 'user' | 'staff' | string;
   user_id?: string;
+  permissions?: string[];
 };
 
 export const callAssignRole = async (body: AssignRoleBody) => {

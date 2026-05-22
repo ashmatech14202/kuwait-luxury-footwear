@@ -77,28 +77,28 @@ const App = () => (
                 </ProtectedAdminRoute>
               }>
                 <Route index element={<Dashboard />} />
-                <Route path="products" element={<ProductsManager />} />
-                <Route path="orders" element={<OrdersManager />} />
-                <Route path="orders/:id" element={<OrderDetailsPage />} />
-                <Route path="categories" element={<CategoriesManager />} />
-                <Route path="coupons" element={<CouponsManager />} />
-                <Route path="checkout-leads" element={<CheckoutLeadsManager />} />
-                <Route path="banners" element={<BannersManager />} />
-                <Route path="analytics" element={<AnalyticsPage />} />
-                <Route path="visitor-analytics" element={<VisitorAnalyticsPage />} />
-                <Route path="best-sellers" element={<BestSellersPage />} />
-                <Route path="customers" element={<CustomersPage />} />
-                <Route path="imported-customers" element={<ImportedCustomersPage />} />
-                <Route path="settings" element={<SettingsPage />} />
-                <Route path="marketing" element={<MarketingTrackingPage />} />
-                <Route path="shipping" element={<ShippingMethodsManager />} />
-                <Route path="reviews" element={<ReviewsManager />} />
-                <Route path="pages" element={<PagesManager />} />
-                <Route path="reply-maker" element={<ReplyMakerPage />} />
-                <Route path="team" element={<TeamManager />} />
-                <Route path="activity-logs" element={<ActivityLogsPage />} />
-                <Route path="bulk-whatsapp" element={<BulkWhatsAppPage />} />
-                <Route path="customer-lookup" element={<CustomerLookupPage />} />
+                <Route path="products" element={<ProtectedAdminRoute permission="products"><ProductsManager /></ProtectedAdminRoute>} />
+                <Route path="orders" element={<ProtectedAdminRoute permission="orders"><OrdersManager /></ProtectedAdminRoute>} />
+                <Route path="orders/:id" element={<ProtectedAdminRoute permission="orders"><OrderDetailsPage /></ProtectedAdminRoute>} />
+                <Route path="categories" element={<ProtectedAdminRoute permission="categories"><CategoriesManager /></ProtectedAdminRoute>} />
+                <Route path="coupons" element={<ProtectedAdminRoute permission="coupons"><CouponsManager /></ProtectedAdminRoute>} />
+                <Route path="checkout-leads" element={<ProtectedAdminRoute permission="leads"><CheckoutLeadsManager /></ProtectedAdminRoute>} />
+                <Route path="banners" element={<ProtectedAdminRoute permission="banners"><BannersManager /></ProtectedAdminRoute>} />
+                <Route path="analytics" element={<ProtectedAdminRoute permission="analytics"><AnalyticsPage /></ProtectedAdminRoute>} />
+                <Route path="visitor-analytics" element={<ProtectedAdminRoute permission="visitor_analytics"><VisitorAnalyticsPage /></ProtectedAdminRoute>} />
+                <Route path="best-sellers" element={<ProtectedAdminRoute permission="best_sellers"><BestSellersPage /></ProtectedAdminRoute>} />
+                <Route path="customers" element={<ProtectedAdminRoute permission="customers"><CustomersPage /></ProtectedAdminRoute>} />
+                <Route path="imported-customers" element={<ProtectedAdminRoute permission="imported_customers"><ImportedCustomersPage /></ProtectedAdminRoute>} />
+                <Route path="settings" element={<ProtectedAdminRoute permission="settings"><SettingsPage /></ProtectedAdminRoute>} />
+                <Route path="marketing" element={<ProtectedAdminRoute permission="marketing"><MarketingTrackingPage /></ProtectedAdminRoute>} />
+                <Route path="shipping" element={<ProtectedAdminRoute permission="shipping"><ShippingMethodsManager /></ProtectedAdminRoute>} />
+                <Route path="reviews" element={<ProtectedAdminRoute permission="reviews"><ReviewsManager /></ProtectedAdminRoute>} />
+                <Route path="pages" element={<ProtectedAdminRoute permission="pages"><PagesManager /></ProtectedAdminRoute>} />
+                <Route path="reply-maker" element={<ProtectedAdminRoute permission="reply_maker"><ReplyMakerPage /></ProtectedAdminRoute>} />
+                <Route path="team" element={<ProtectedAdminRoute permission="team"><TeamManager /></ProtectedAdminRoute>} />
+                <Route path="activity-logs" element={<ProtectedAdminRoute permission="activity_logs"><ActivityLogsPage /></ProtectedAdminRoute>} />
+                <Route path="bulk-whatsapp" element={<ProtectedAdminRoute permission="bulk_whatsapp"><BulkWhatsAppPage /></ProtectedAdminRoute>} />
+                <Route path="customer-lookup" element={<ProtectedAdminRoute permission="customer_lookup"><CustomerLookupPage /></ProtectedAdminRoute>} />
               </Route>
               <Route path="*" element={<NotFound />} />
             </Routes>
