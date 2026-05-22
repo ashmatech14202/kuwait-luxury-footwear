@@ -884,6 +884,30 @@ export type Database = {
         }
         Relationships: []
       }
+      staff_permissions: {
+        Row: {
+          created_at: string
+          id: string
+          permissions: string[]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          permissions?: string[]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          permissions?: string[]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
@@ -975,10 +999,14 @@ export type Database = {
         }
         Returns: boolean
       }
+      has_staff_permission: {
+        Args: { _key: string; _user_id: string }
+        Returns: boolean
+      }
       resolve_order_item_product_id: { Args: { _item: Json }; Returns: string }
     }
     Enums: {
-      app_role: "admin" | "moderator" | "user" | "driver"
+      app_role: "admin" | "moderator" | "user" | "driver" | "staff"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1106,7 +1134,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "moderator", "user", "driver"],
+      app_role: ["admin", "moderator", "user", "driver", "staff"],
     },
   },
 } as const
