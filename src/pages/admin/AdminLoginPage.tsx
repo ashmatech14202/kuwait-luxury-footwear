@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { Lock, Mail, Eye, EyeOff, Loader2 } from 'lucide-react';
 
 const AdminLoginPage = () => {
-  const { signIn, signUp, user, isAdmin, isDriver, loading: authLoading } = useAdminAuth();
+  const { signIn, signUp, user, isAdmin, isDriver, isStaff, loading: authLoading } = useAdminAuth();
   const navigate = useNavigate();
   const [isSignUp, setIsSignUp] = useState(false);
   const [email, setEmail] = useState('');
@@ -15,10 +15,10 @@ const AdminLoginPage = () => {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!authLoading && user && (isAdmin || isDriver)) {
-      navigate(isDriver && !isAdmin ? '/admin/orders' : '/admin', { replace: true });
+    if (!authLoading && user && (isAdmin || isDriver || isStaff)) {
+      navigate(isDriver && !isAdmin && !isStaff ? '/admin/orders' : '/admin', { replace: true });
     }
-  }, [user, isAdmin, isDriver, authLoading, navigate]);
+  }, [user, isAdmin, isDriver, isStaff, authLoading, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
