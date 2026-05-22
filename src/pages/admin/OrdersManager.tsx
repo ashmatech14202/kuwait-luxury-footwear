@@ -2,8 +2,9 @@ import { useState, useMemo, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useOrders, useUpdateOrderStatus, useDeleteOrder, useUpdateOrder } from '@/hooks/useDatabase';
 import { toast } from 'sonner';
-import { printInvoice, printCourierSlip } from '@/components/admin/InvoicePrint';
+import { printInvoice, printCourierSlip, printBulkCourierSlips } from '@/components/admin/InvoicePrint';
 import { Printer, Truck, Trash2, Eye, Pencil, MessageCircle, Wallet, PackageCheck, XCircle } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import AddOrderDialog from '@/components/admin/AddOrderDialog';
 import SendWhatsAppDialog from '@/components/admin/SendWhatsAppDialog';
@@ -32,6 +33,9 @@ const OrdersManager = () => {
   const [statusFilter, setStatusFilter] = useState(driverOnly ? 'shipped' : 'all');
   const [phoneQuery, setPhoneQuery] = useState('');
   const [drivers, setDrivers] = useState<{ email: string; name?: string; phone?: string }[]>([]);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const toggleSelect = (id: string) => setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const clearSelection = () => setSelectedIds(new Set());
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -346,12 +350,51 @@ const OrdersManager = () => {
       )}
 
       <div className="space-y-4">
+        {!driverOnly && filtered.length > 0 && (
+          <div className="flex items-center justify-between gap-3 bg-card border border-border rounded-lg px-4 py-3 sticky top-2 z-10">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <Checkbox
+                checked={filtered.length > 0 && filtered.every(o => selectedIds.has(o.id))}
+                onCheckedChange={(v) => {
+                  if (v) setSelectedIds(new Set(filtered.map(o => o.id)));
+                  else clearSelection();
+                }}
+              />
+              <span className="font-body text-sm text-foreground">
+                {selectedIds.size > 0 ? `${selectedIds.size} selected` : 'Select all'}
+              </span>
+            </label>
+            {selectedIds.size > 0 && (
+              <div className="flex items-center gap-2">
+                <Button size="sm" variant="outline" onClick={clearSelection}>Clear</Button>
+                <Button
+                  size="sm"
+                  className="gap-1.5"
+                  onClick={() => {
+                    const selected = filtered.filter(o => selectedIds.has(o.id));
+                    printBulkCourierSlips(selected);
+                  }}
+                >
+                  <Printer className="h-3.5 w-3.5" /> Print {selectedIds.size} Slip{selectedIds.size === 1 ? '' : 's'} (10/A4)
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
         {filtered.map(order => {
           const items = (order.items as any[]) || [];
           return (
             <div key={order.id} className="bg-card border border-border p-6 rounded-lg hover:border-primary/20 transition-colors">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
-                <div>
+                <div className="flex items-start gap-3">
+                  {!driverOnly && (
+                    <Checkbox
+                      className="mt-1.5"
+                      checked={selectedIds.has(order.id)}
+                      onCheckedChange={() => toggleSelect(order.id)}
+                    />
+                  )}
+                  <div>
                   <div className="flex items-center gap-3">
                     <h3 className="font-heading text-lg font-bold uppercase text-foreground">{order.order_number}</h3>
                     <span className={`px-2 py-1 text-xs font-body font-bold rounded-full uppercase ${statusColors[order.status] || ''}`}>{order.status}</span>
@@ -384,6 +427,7 @@ const OrdersManager = () => {
                       ))}
                     </div>
                   )}
+                </div>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
                   {driverOnly ? (
