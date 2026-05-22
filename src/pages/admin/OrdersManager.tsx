@@ -350,7 +350,6 @@ const OrdersManager = () => {
       )}
 
       <div className="space-y-4">
-      <div className="space-y-4">
         {!driverOnly && filtered.length > 0 && (
           <div className="flex items-center justify-between gap-3 bg-card border border-border rounded-lg px-4 py-3 sticky top-2 z-10">
             <label className="flex items-center gap-2 cursor-pointer">
