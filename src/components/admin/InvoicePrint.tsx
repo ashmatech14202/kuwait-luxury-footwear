@@ -151,3 +151,64 @@ export const printCourierSlip = (order: DbOrder) => {
     win.onload = () => win.print();
   }
 };
+
+export const printBulkCourierSlips = (orders: DbOrder[]) => {
+  if (!orders.length) return;
+  const slipHtml = (order: DbOrder) => {
+    const items = (order.items as any[]) || [];
+    return `
+      <div class="slip">
+        <div class="slip-head">
+          <div class="brand">SRK Collection</div>
+          <div class="ord">${order.order_number}</div>
+        </div>
+        <div class="row"><strong>${order.customer_name}</strong> · ${order.customer_phone}</div>
+        <div class="row addr">${order.shipping_address}</div>
+        <div class="items">
+          ${items.map((i: any) => `• ${i.productName} — ${i.size}/${i.color} ×${i.quantity}`).join('<br/>')}
+        </div>
+        <div class="foot">
+          <span class="cod">COD</span>
+          <span class="total">${Number(order.total).toFixed(3)} KWD</span>
+        </div>
+      </div>
+    `;
+  };
+  const pages: DbOrder[][] = [];
+  for (let i = 0; i < orders.length; i += 10) pages.push(orders.slice(i, i + 10));
+  const html = `
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Courier Slips (${orders.length})</title>
+  <style>
+    @page { size: A4; margin: 8mm; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; color: #111; }
+    .page { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(5, 1fr); gap: 4mm; width: 194mm; height: 281mm; page-break-after: always; }
+    .page:last-child { page-break-after: auto; }
+    .slip { border: 1.5px dashed #111; padding: 6px 8px; display: flex; flex-direction: column; overflow: hidden; font-size: 10.5px; line-height: 1.35; }
+    .slip-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #111; padding-bottom: 3px; margin-bottom: 4px; }
+    .brand { font-weight: 900; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+    .ord { font-weight: 900; font-size: 12px; background: #111; color: #fff; padding: 1px 6px; border-radius: 2px; }
+    .row { margin-bottom: 2px; }
+    .addr { color: #333; font-size: 10px; }
+    .items { font-size: 9.5px; color: #222; margin: 3px 0; flex: 1; overflow: hidden; }
+    .foot { display: flex; justify-content: space-between; align-items: center; border-top: 1px dashed #999; padding-top: 3px; margin-top: auto; }
+    .cod { background: #fef3c7; color: #92400e; font-weight: 900; font-size: 9.5px; padding: 1px 6px; border: 1px solid #f59e0b; }
+    .total { font-weight: 900; font-size: 13px; }
+    @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+  </style>
+</head>
+<body>
+  ${pages.map(p => `<div class="page">${p.map(slipHtml).join('')}</div>`).join('')}
+</body>
+</html>`;
+  const win = window.open('', '_blank');
+  if (win) {
+    win.document.write(html);
+    win.document.close();
+    win.onload = () => win.print();
+  }
+};
+
