@@ -36,10 +36,43 @@ const ProtectedAdminRoute: React.FC<Props> = ({ children, permission }) => {
 
   // Staff → must have the section permission
   if (isStaff) {
-    // Dashboard (no permission key) and routes without a specified permission are allowed
     if (!permission) return <>{children}</>;
     if (permissions.includes(permission)) return <>{children}</>;
-    return <Navigate to="/admin" replace />;
+    // Redirect to first allowed section (fallback to login if none)
+    const sectionPath: Record<string, string> = {
+      dashboard: '/admin',
+      products: '/admin/products',
+      categories: '/admin/categories',
+      orders: '/admin/orders',
+      coupons: '/admin/coupons',
+      leads: '/admin/checkout-leads',
+      banners: '/admin/banners',
+      reviews: '/admin/reviews',
+      reply_maker: '/admin/reply-maker',
+      analytics: '/admin/analytics',
+      best_sellers: '/admin/best-sellers',
+      visitor_analytics: '/admin/visitor-analytics',
+      customers: '/admin/customers',
+      imported_customers: '/admin/imported-customers',
+      customer_lookup: '/admin/customer-lookup',
+      marketing: '/admin/marketing',
+      bulk_whatsapp: '/admin/bulk-whatsapp',
+      shipping: '/admin/shipping',
+      pages: '/admin/pages',
+      team: '/admin/team',
+      activity_logs: '/admin/activity-logs',
+      settings: '/admin/settings',
+    };
+    const first = permissions.map(p => sectionPath[p]).find(Boolean);
+    if (first && location.pathname !== first) return <Navigate to={first} replace />;
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <div className="text-center max-w-md">
+          <h1 className="font-heading text-2xl font-bold uppercase tracking-wider text-foreground mb-3">No Access</h1>
+          <p className="font-body text-sm text-muted-foreground">No sections have been assigned to your account yet. Please contact an admin.</p>
+        </div>
+      </div>
+    );
   }
 
   return (

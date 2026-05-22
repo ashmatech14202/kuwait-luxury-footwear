@@ -6,7 +6,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 
 const navItems: { path: string; label: string; icon: any; exact?: boolean; permission?: string }[] = [
-  { path: '/admin', label: 'Dashboard', icon: LayoutDashboard, exact: true },
+  { path: '/admin', label: 'Dashboard', icon: LayoutDashboard, exact: true, permission: 'dashboard' },
   { path: '/admin/products', label: 'Products', icon: Package, permission: 'products' },
   { path: '/admin/categories', label: 'Categories', icon: FolderTree, permission: 'categories' },
   { path: '/admin/orders', label: 'Orders', icon: ShoppingCart, permission: 'orders' },
