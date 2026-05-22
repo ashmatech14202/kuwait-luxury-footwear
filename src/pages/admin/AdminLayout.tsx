@@ -5,40 +5,44 @@ import { useAdminAuth } from '@/hooks/useAdminAuth';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 
-const navItems = [
+const navItems: { path: string; label: string; icon: any; exact?: boolean; permission?: string }[] = [
   { path: '/admin', label: 'Dashboard', icon: LayoutDashboard, exact: true },
-  { path: '/admin/products', label: 'Products', icon: Package },
-  { path: '/admin/categories', label: 'Categories', icon: FolderTree },
-  { path: '/admin/orders', label: 'Orders', icon: ShoppingCart },
-  { path: '/admin/coupons', label: 'Coupons', icon: Tag },
-  { path: '/admin/checkout-leads', label: 'Checkout Leads', icon: UserSearch },
-  { path: '/admin/banners', label: 'Banners', icon: Image },
-  { path: '/admin/reviews', label: 'Reviews', icon: MessageSquare },
-  { path: '/admin/reply-maker', label: 'AI Reply Maker', icon: Sparkles },
-  { path: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
-  { path: '/admin/best-sellers', label: 'Best Sellers', icon: TrendingUp },
-  { path: '/admin/visitor-analytics', label: 'Visitor Tracker', icon: Activity },
-  { path: '/admin/customers', label: 'Customers', icon: Users },
-  { path: '/admin/imported-customers', label: 'Imported Customers', icon: Upload },
-  { path: '/admin/customer-lookup', label: 'Customer Lookup', icon: UserSearch },
-  { path: '/admin/marketing', label: 'Marketing', icon: Megaphone },
-  { path: '/admin/bulk-whatsapp', label: 'Bulk WhatsApp', icon: Send },
-  { path: '/admin/shipping', label: 'Shipping Methods', icon: Truck },
-  { path: '/admin/pages', label: 'Pages', icon: FileText },
-  { path: '/admin/team', label: 'Team & Drivers', icon: UserCog },
-  { path: '/admin/activity-logs', label: 'Activity Logs', icon: History },
-  { path: '/admin/settings', label: 'Settings', icon: Settings },
+  { path: '/admin/products', label: 'Products', icon: Package, permission: 'products' },
+  { path: '/admin/categories', label: 'Categories', icon: FolderTree, permission: 'categories' },
+  { path: '/admin/orders', label: 'Orders', icon: ShoppingCart, permission: 'orders' },
+  { path: '/admin/coupons', label: 'Coupons', icon: Tag, permission: 'coupons' },
+  { path: '/admin/checkout-leads', label: 'Checkout Leads', icon: UserSearch, permission: 'leads' },
+  { path: '/admin/banners', label: 'Banners', icon: Image, permission: 'banners' },
+  { path: '/admin/reviews', label: 'Reviews', icon: MessageSquare, permission: 'reviews' },
+  { path: '/admin/reply-maker', label: 'AI Reply Maker', icon: Sparkles, permission: 'reply_maker' },
+  { path: '/admin/analytics', label: 'Analytics', icon: BarChart3, permission: 'analytics' },
+  { path: '/admin/best-sellers', label: 'Best Sellers', icon: TrendingUp, permission: 'best_sellers' },
+  { path: '/admin/visitor-analytics', label: 'Visitor Tracker', icon: Activity, permission: 'visitor_analytics' },
+  { path: '/admin/customers', label: 'Customers', icon: Users, permission: 'customers' },
+  { path: '/admin/imported-customers', label: 'Imported Customers', icon: Upload, permission: 'imported_customers' },
+  { path: '/admin/customer-lookup', label: 'Customer Lookup', icon: UserSearch, permission: 'customer_lookup' },
+  { path: '/admin/marketing', label: 'Marketing', icon: Megaphone, permission: 'marketing' },
+  { path: '/admin/bulk-whatsapp', label: 'Bulk WhatsApp', icon: Send, permission: 'bulk_whatsapp' },
+  { path: '/admin/shipping', label: 'Shipping Methods', icon: Truck, permission: 'shipping' },
+  { path: '/admin/pages', label: 'Pages', icon: FileText, permission: 'pages' },
+  { path: '/admin/team', label: 'Team & Drivers', icon: UserCog, permission: 'team' },
+  { path: '/admin/activity-logs', label: 'Activity Logs', icon: History, permission: 'activity_logs' },
+  { path: '/admin/settings', label: 'Settings', icon: Settings, permission: 'settings' },
 ];
 
 const AdminLayout = () => {
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { user, signOut, isDriver, isAdmin } = useAdminAuth();
+  const { user, signOut, isDriver, isAdmin, isStaff, permissions } = useAdminAuth();
   const isMobile = useIsMobile();
-  const visibleNav = isDriver && !isAdmin
-    ? navItems.filter(i => i.path === '/admin/orders')
-    : navItems;
+  const visibleNav = isAdmin
+    ? navItems
+    : isDriver && !isStaff
+      ? navItems.filter(i => i.path === '/admin/orders')
+      : isStaff
+        ? navItems.filter(i => !i.permission || permissions.includes(i.permission))
+        : navItems;
 
   const isActive = (path: string, exact?: boolean) => {
     if (exact) return location.pathname === path;
