@@ -239,10 +239,20 @@ const AddOrderDialog = ({ order, trigger, open: controlledOpen, onOpenChange }: 
                 <Input value={shippingAddress} onChange={e => setShippingAddress(e.target.value)} placeholder="Block, Street, Area" />
               </div>
             </div>
-            <div className="mt-3">
-              <Label className="font-body text-xs">Notes</Label>
-              <Textarea value={notes} onChange={e => setNotes(e.target.value)} placeholder="Order notes..." rows={2} />
-            </div>
+          </div>
+
+          {/* Special Note */}
+          <div>
+            <h3 className="font-heading text-sm font-bold uppercase tracking-wider text-muted-foreground mb-3">
+              Special Note <span className="text-muted-foreground/60 normal-case font-normal">(optional)</span>
+            </h3>
+            <Textarea
+              value={notes}
+              onChange={e => setNotes(e.target.value)}
+              placeholder="Add any special instructions, gift message, delivery preferences, or internal notes..."
+              rows={3}
+              className="resize-y"
+            />
           </div>
 
           {/* Status & Payment */}
