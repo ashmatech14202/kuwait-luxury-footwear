@@ -1,5 +1,6 @@
 // Section keys used to gate access for staff users.
 export const PERMISSION_SECTIONS: { key: string; label: string }[] = [
+  { key: 'dashboard', label: 'Dashboard' },
   { key: 'products', label: 'Products' },
   { key: 'categories', label: 'Categories' },
   { key: 'orders', label: 'Orders' },

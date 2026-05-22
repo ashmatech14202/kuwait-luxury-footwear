@@ -76,7 +76,7 @@ const App = () => (
                   <AdminLayout />
                 </ProtectedAdminRoute>
               }>
-                <Route index element={<Dashboard />} />
+                <Route index element={<ProtectedAdminRoute permission="dashboard"><Dashboard /></ProtectedAdminRoute>} />
                 <Route path="products" element={<ProtectedAdminRoute permission="products"><ProductsManager /></ProtectedAdminRoute>} />
                 <Route path="orders" element={<ProtectedAdminRoute permission="orders"><OrdersManager /></ProtectedAdminRoute>} />
                 <Route path="orders/:id" element={<ProtectedAdminRoute permission="orders"><OrderDetailsPage /></ProtectedAdminRoute>} />
