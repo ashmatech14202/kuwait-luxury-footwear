@@ -89,16 +89,22 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json();
-    const { action, email, password, role, user_id } = body as {
-      action: "list" | "assign" | "remove";
+    const { action, email, password, role, user_id, permissions } = body as {
+      action: "list" | "assign" | "remove" | "set_permissions";
       email?: string;
       password?: string;
-      role?: "admin" | "driver" | "moderator" | "user";
+      role?: "admin" | "driver" | "moderator" | "user" | "staff";
       user_id?: string;
+      permissions?: string[];
     };
 
     if (action === "list") {
-      const { data: roles } = await admin.from("user_roles").select("*");
+      const [{ data: roles }, { data: staffPerms }] = await Promise.all([
+        admin.from("user_roles").select("*"),
+        admin.from("staff_permissions").select("user_id, permissions"),
+      ]);
+      const permMap = new Map<string, string[]>();
+      (staffPerms || []).forEach((p: any) => permMap.set(p.user_id, p.permissions || []));
       const allUsers: any[] = [];
       for (let page = 1; page <= 20; page++) {
         const { data: pageList } = await admin.auth.admin.listUsers({ page, perPage: 200 });
@@ -111,6 +117,7 @@ Deno.serve(async (req) => {
         email: u.email,
         created_at: u.created_at,
         roles: (roles || []).filter((r: any) => r.user_id === u.id).map((r: any) => r.role),
+        permissions: permMap.get(u.id) || [],
       }));
       return new Response(JSON.stringify({ users }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
