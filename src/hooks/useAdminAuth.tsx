@@ -7,6 +7,9 @@ interface AdminAuthContextType {
   session: Session | null;
   isAdmin: boolean;
   isDriver: boolean;
+  isStaff: boolean;
+  permissions: string[];
+  hasPermission: (key: string) => boolean;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signUp: (email: string, password: string) => Promise<{ error: string | null }>;
@@ -20,83 +23,84 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [session, setSession] = useState<Session | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isDriver, setIsDriver] = useState(false);
+  const [isStaff, setIsStaff] = useState(false);
+  const [permissions, setPermissions] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const checkRoles = useCallback(async (userId: string) => {
-    const { data } = await supabase
-      .from('user_roles')
-      .select('role')
-      .eq('user_id', userId);
-    const roles = (data || []).map((r: any) => r.role);
-    return { admin: roles.includes('admin'), driver: roles.includes('driver') };
+  const loadAccess = useCallback(async (userId: string) => {
+    const [{ data: roleRows }, { data: permRow }] = await Promise.all([
+      supabase.from('user_roles').select('role').eq('user_id', userId),
+      supabase.from('staff_permissions' as any).select('permissions').eq('user_id', userId).maybeSingle(),
+    ]);
+    const roles = (roleRows || []).map((r: any) => r.role);
+    return {
+      admin: roles.includes('admin'),
+      driver: roles.includes('driver'),
+      staff: roles.includes('staff'),
+      permissions: ((permRow as any)?.permissions as string[]) || [],
+    };
   }, []);
 
   useEffect(() => {
-    // Safety timeout - never stay loading forever
-    const timeout = setTimeout(() => {
-      setLoading(false);
-    }, 5000);
+    const timeout = setTimeout(() => setLoading(false), 5000);
 
-    // Set up auth listener FIRST
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
         setTimeout(async () => {
-          const r = await checkRoles(session.user.id);
-          setIsAdmin(r.admin);
-          setIsDriver(r.driver);
+          const a = await loadAccess(session.user.id);
+          setIsAdmin(a.admin);
+          setIsDriver(a.driver);
+          setIsStaff(a.staff);
+          setPermissions(a.permissions);
           setLoading(false);
         }, 0);
       } else {
-        setIsAdmin(false);
-        setIsDriver(false);
+        setIsAdmin(false); setIsDriver(false); setIsStaff(false); setPermissions([]);
         setLoading(false);
       }
     });
 
-    // Then check existing session
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
-        const r = await checkRoles(session.user.id);
-        setIsAdmin(r.admin);
-        setIsDriver(r.driver);
+        const a = await loadAccess(session.user.id);
+        setIsAdmin(a.admin);
+        setIsDriver(a.driver);
+        setIsStaff(a.staff);
+        setPermissions(a.permissions);
       }
       setLoading(false);
-    }).catch(() => {
-      setLoading(false);
-    });
+    }).catch(() => setLoading(false));
 
-    return () => {
-      clearTimeout(timeout);
-      subscription.unsubscribe();
-    };
-  }, [checkRoles]);
+    return () => { clearTimeout(timeout); subscription.unsubscribe(); };
+  }, [loadAccess]);
 
   const signIn = useCallback(async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) return { error: error.message };
-    return { error: null };
+    return { error: error?.message ?? null };
   }, []);
 
   const signUp = useCallback(async (email: string, password: string) => {
     const { error } = await supabase.auth.signUp({ email, password });
-    if (error) return { error: error.message };
-    return { error: null };
+    return { error: error?.message ?? null };
   }, []);
 
   const signOut = useCallback(async () => {
     await supabase.auth.signOut();
-    setUser(null);
-    setSession(null);
-    setIsAdmin(false);
-    setIsDriver(false);
+    setUser(null); setSession(null);
+    setIsAdmin(false); setIsDriver(false); setIsStaff(false); setPermissions([]);
   }, []);
 
+  const hasPermission = useCallback(
+    (key: string) => isAdmin || permissions.includes(key),
+    [isAdmin, permissions]
+  );
+
   return (
-    <AdminAuthContext.Provider value={{ user, session, isAdmin, isDriver, loading, signIn, signUp, signOut }}>
+    <AdminAuthContext.Provider value={{ user, session, isAdmin, isDriver, isStaff, permissions, hasPermission, loading, signIn, signUp, signOut }}>
       {children}
     </AdminAuthContext.Provider>
   );
