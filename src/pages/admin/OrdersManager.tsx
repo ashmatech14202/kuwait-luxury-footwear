@@ -431,28 +431,35 @@ const OrdersManager = () => {
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
                   {driverOnly ? (
-                    order.status === 'shipped' && (
-                      <>
-                        <Button
-                          size="sm"
-                          onClick={() => handleStatusChange(order.id, 'delivered')}
-                          className="gap-1.5 bg-green-600 hover:bg-green-700 text-white"
-                        >
-                          <PackageCheck className="h-3.5 w-3.5" /> Mark Delivered
+                    <>
+                      <Link to={`/admin/orders/${order.id}`}>
+                        <Button variant="outline" size="sm" className="gap-1.5">
+                          <Eye className="h-3.5 w-3.5" /> View
                         </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => {
-                            if (!window.confirm('Mark this order as undelivered? You will need to return the products to admin.')) return;
-                            handleStatusChange(order.id, 'undelivered');
-                          }}
-                          className="gap-1.5 text-rose-700 border-rose-600/40 hover:bg-rose-50"
-                        >
-                          <XCircle className="h-3.5 w-3.5" /> Undelivered
-                        </Button>
-                      </>
-                    )
+                      </Link>
+                      {order.status === 'shipped' && (
+                        <>
+                          <Button
+                            size="sm"
+                            onClick={() => handleStatusChange(order.id, 'delivered')}
+                            className="gap-1.5 bg-green-600 hover:bg-green-700 text-white"
+                          >
+                            <PackageCheck className="h-3.5 w-3.5" /> Mark Delivered
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              if (!window.confirm('Mark this order as undelivered? You will need to return the products to admin.')) return;
+                              handleStatusChange(order.id, 'undelivered');
+                            }}
+                            className="gap-1.5 text-rose-700 border-rose-600/40 hover:bg-rose-50"
+                          >
+                            <XCircle className="h-3.5 w-3.5" /> Undelivered
+                          </Button>
+                        </>
+                      )}
+                    </>
                   ) : (
                     <>
                       <Link to={`/admin/orders/${order.id}`}>
