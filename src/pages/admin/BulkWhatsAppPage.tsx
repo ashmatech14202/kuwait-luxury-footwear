@@ -11,7 +11,7 @@ import { logActivity } from '@/lib/activity-log';
 
 const sanitizePhone = (phone: string) => phone.replace(/[^\d]/g, '');
 
-type Customer = { name: string; phone: string; lastOrder: string; orderCount: number; status: string };
+type Customer = { name: string; phone: string; lastOrder: string; orderCount: number; status: string; totalSpend: number };
 
 const templates: Record<string, string> = {
   elite: `Hello {name}! 👑✨\n\nYou are one of our Elite Customers at {site} — thank you for trusting us! ❤️\n\n🎁 NEW ARRIVALS just dropped — Nike, Adidas, Puma & more\n🔥 LIMITED-TIME DEALS only for our loyal customers\n🚚 FREE Delivery across Kuwait\n💵 Cash on Delivery available\n\n👉 Visit now: https://srkcollection.shop/shop\n\nReply with your favourite product and we'll reserve it instantly. 🙌\n\n— {site} Team 🇰🇼`,
@@ -46,7 +46,7 @@ const BulkWhatsAppPage = () => {
 
   const [templateKey, setTemplateKey] = useState<string>('elite');
   const [message, setMessage] = useState<string>(templates.elite);
-  const [filter, setFilter] = useState<'all' | 'delivered' | 'pending' | 'confirmed'>('delivered');
+  const [filter, setFilter] = useState<'all' | 'delivered' | 'pending' | 'confirmed' | 'high_value'>('delivered');
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [sent, setSent] = useState<Set<string>>(new Set());
@@ -59,6 +59,7 @@ const BulkWhatsAppPage = () => {
       const existing = map.get(phone);
       if (existing) {
         existing.orderCount += 1;
+        existing.totalSpend += Number(o.total || 0);
         if (new Date(o.created_at) > new Date(existing.lastOrder)) {
           existing.lastOrder = o.created_at;
           existing.status = o.status;
@@ -71,6 +72,7 @@ const BulkWhatsAppPage = () => {
           lastOrder: o.created_at,
           orderCount: 1,
           status: o.status,
+          totalSpend: Number(o.total || 0),
         });
       }
     }
@@ -79,6 +81,7 @@ const BulkWhatsAppPage = () => {
 
   const filtered = useMemo(() => {
     return customers.filter(c => {
+      if (filter === 'high_value') return c.totalSpend > 40;
       if (filter !== 'all' && c.status !== filter) return false;
       if (search) {
         const q = search.toLowerCase();
@@ -219,7 +222,7 @@ const BulkWhatsAppPage = () => {
               className="max-w-xs"
             />
             <div className="flex gap-1.5">
-              {(['all', 'delivered', 'confirmed', 'pending'] as const).map(f => (
+              {(['all', 'delivered', 'confirmed', 'pending', 'high_value'] as const).map(f => (
                 <button
                   key={f}
                   onClick={() => setFilter(f)}
@@ -227,7 +230,7 @@ const BulkWhatsAppPage = () => {
                     filter === f ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:text-foreground'
                   }`}
                 >
-                  {f}
+                  {f === 'high_value' ? '40K+' : f}
                 </button>
               ))}
             </div>
@@ -251,7 +254,7 @@ const BulkWhatsAppPage = () => {
                     <div className="flex-1 min-w-0">
                       <p className="font-body text-sm font-semibold text-foreground truncate">{c.name}</p>
                       <p className="font-body text-xs text-muted-foreground">
-                        +{c.phone} · {c.orderCount} order{c.orderCount > 1 ? 's' : ''} · last: {c.status}
+                        +{c.phone} · {c.orderCount} order{c.orderCount > 1 ? 's' : ''} · {c.totalSpend.toFixed(0)} KWD · last: {c.status}
                       </p>
                     </div>
                     {isSent ? (
