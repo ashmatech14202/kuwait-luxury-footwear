@@ -306,25 +306,25 @@ const AddOrderDialog = ({ order, trigger, open: controlledOpen, onOpenChange }: 
                   </div>
                   <div>
                     <Label className="font-body text-xs">Product *</Label>
-                    <select
-                      value={item.productId}
-                      onChange={e => selectProduct(index, e.target.value)}
-                      className="w-full px-3 py-2 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary"
-                    >
-                      <option value="">Select a product...</option>
-                      {products.filter(p => p.is_active).map(p => (
-                        <option key={p.id} value={p.id}>{p.name} - {p.price} KWD {p.brand ? `(${p.brand})` : ''}</option>
-                      ))}
-                    </select>
+                    <ProductPicker
+                      products={products.filter(p => p.is_active)}
+                      selectedId={item.productId}
+                      onSelect={pid => selectProduct(index, pid)}
+                    />
                     {item.productName && !item.productId && (
                       <p className="font-body text-xs text-muted-foreground mt-1">Current: {item.productName}</p>
                     )}
                     {item.productId && (() => {
                       const p = products.find(pr => pr.id === item.productId);
                       if (!p) return null;
+                      const img = p.image || p.images?.[0] || '';
                       return (
                         <div className="mt-2 flex items-center gap-3 p-2 border border-border rounded-md bg-muted/30">
-                          <img src={p.image} alt={p.name} className="w-14 h-14 object-cover rounded-md border border-border" loading="lazy" />
+                          {img ? (
+                            <img src={img} alt={p.name} className="w-14 h-14 object-cover rounded-md border border-border" loading="lazy" />
+                          ) : (
+                            <div className="w-14 h-14 rounded-md border border-border bg-muted flex items-center justify-center text-muted-foreground text-xs">No img</div>
+                          )}
                           <div className="flex-1 min-w-0">
                             <p className="font-body text-sm font-semibold text-foreground truncate">{p.name}</p>
                             <p className="font-body text-xs text-muted-foreground truncate">{p.brand} · {p.price} KWD</p>
