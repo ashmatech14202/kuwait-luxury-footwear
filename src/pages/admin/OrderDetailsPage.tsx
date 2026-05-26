@@ -246,6 +246,17 @@ const OrderDetailsPage = () => {
             </div>
           )}
 
+          {/* Order Note for Driver */}
+          {order.notes && (
+            <div className="bg-amber-50 border border-amber-200 rounded-lg p-6">
+              <div className="flex items-center gap-2 mb-3">
+                <StickyNote className="w-4 h-4 text-amber-700" />
+                <h3 className="font-heading text-sm font-bold uppercase tracking-wider text-amber-800">Special Note for Driver</h3>
+              </div>
+              <p className="font-body text-sm text-amber-900 whitespace-pre-wrap">{order.notes}</p>
+            </div>
+          )}
+
           {/* Driver Notes */}
           <div className="bg-card border border-border rounded-lg p-6">
             <div className="flex items-center gap-2 mb-3">
