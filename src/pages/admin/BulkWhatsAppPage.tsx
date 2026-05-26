@@ -22,6 +22,7 @@ const templates: Record<string, string> = {
   abandoned_cart: `Hi {name}! 👋\n\nWe noticed you were checking out some amazing shoes at {site} but didn't complete your order. 😊\n\nYour cart is still waiting for you — and so are these great deals!\n\n🚚 FREE Delivery across Kuwait\n💵 Cash on Delivery available\n🔥 Stocks are limited — don't miss out!\n\nComplete your order now:\n👉 https://srkcollection.shop/shop\n\nNeed help? Just reply here and we will assist you. 🙌\n\n— {site} Team 🇰🇼`,
   referral: `Hi {name}! 💙\n\nLove shopping at {site}? Share the love and *earn rewards*!\n\nRefer a friend and both of you get:\n🎁 *15% OFF* your next order\n🚚 FREE delivery on referral orders\n\nHow it works:\n1️⃣ Share this message with friends & family\n2️⃣ They place their first order\n3️⃣ You both receive a discount code automatically!\n\n👉 https://srkcollection.shop/shop\n\nThank you for being an amazing customer. ❤️\n\n— {site} Team 🇰🇼`,
   weekend_special: `Hi {name}! 🌟\n\nWEEKEND SPECIAL at {site}! 🎉\n\nThis weekend only — grab your favourite Nike, Adidas & Puma shoes at *unbeatable prices*!\n\n🔥 *BUY 2 GET 1 FREE* on selected items\n🚚 FREE delivery across Kuwait\n💵 Cash on Delivery\n⏰ Offer ends Sunday midnight!\n\nDon't wait — shop now:\n👉 https://srkcollection.shop/shop\n\n— {site} Team 🇰🇼`,
+  restock: `Hi {name}! 📦✨\n\nGREAT NEWS from {site}! 🎉\n\nThe sizes you were looking for are *BACK IN STOCK*! 🔥\n\nMany of our best-selling Nike, Adidas & Puma shoes — including the sizes that were sold out — have just been *restocked*. Don't miss your chance this time!\n\n👟 Fresh stock, all sizes available\n🚚 FREE Delivery across Kuwait\n💵 Cash on Delivery\n⏰ Stocks move fast — order before they're gone again!\n\n👉 Shop now: https://srkcollection.shop/shop\n\nReply with the product/size you want and we'll reserve it for you instantly. 🙌\n\n— {site} Team 🇰🇼`,
   custom: ``,
 };
 
@@ -34,6 +35,7 @@ const templateLabels: Record<string, string> = {
   abandoned_cart: '🛒 Abandoned Cart',
   referral: '💙 Refer & Earn',
   weekend_special: '🌟 Weekend Special',
+  restock: '📦 Back In Stock',
   custom: '✍️ Custom Message',
 };
 
