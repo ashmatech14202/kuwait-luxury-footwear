@@ -552,6 +552,12 @@ const OrdersManager = () => {
                   )}
                 </div>
               )}
+              {order.notes && (
+                <div className="mb-3 p-3 rounded-md border border-amber-200 bg-amber-50">
+                  <p className="font-body text-[10px] uppercase tracking-wider text-amber-700 font-bold">📝 Order Note {driverOnly ? '(for Driver)' : ''}</p>
+                  <p className="font-body text-sm text-amber-900 mt-0.5 whitespace-pre-wrap">{order.notes}</p>
+                </div>
+              )}
               <div className="grid md:grid-cols-2 gap-4">
                 <div>
                   <p className="font-body text-xs uppercase tracking-wider text-muted-foreground mb-2">Customer</p>
