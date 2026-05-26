@@ -162,6 +162,8 @@ export const printBulkCourierSlips = (orders: DbOrder[]) => {
   if (!orders.length) return;
   const slipHtml = (order: DbOrder) => {
     const items = (order.items as any[]) || [];
+    const c = getOrderCharges(order);
+    const multi = items.length > 1;
     return `
       <div class="slip">
         <div class="slip-head">
@@ -171,11 +173,19 @@ export const printBulkCourierSlips = (orders: DbOrder[]) => {
         <div class="row"><strong>${order.customer_name}</strong> · ${order.customer_phone}</div>
         <div class="row addr">${order.shipping_address}</div>
         <div class="items">
-          ${items.map((i: any) => `• ${i.productName} — ${i.size}/${i.color} ×${i.quantity}`).join('<br/>')}
+          ${items.map((i: any) => {
+            const line = (Number(i.price) * i.quantity).toFixed(3);
+            return `• ${i.productName} — ${i.size}/${i.color} ×${i.quantity}${multi ? ` <span class="ip">${line}</span>` : ''}`;
+          }).join('<br/>')}
+        </div>
+        <div class="charges">
+          <span>Items: <b>${c.itemsSubtotal.toFixed(3)}</b></span>
+          <span>Ship: <b>${c.deliveryCharge === 0 ? 'Free' : c.deliveryCharge.toFixed(3)}</b></span>
+          ${c.extraCharge > 0 ? `<span>Extra: <b>${c.extraCharge.toFixed(3)}</b></span>` : ''}
         </div>
         <div class="foot">
           <span class="cod">COD</span>
-          <span class="total">${Number(order.total).toFixed(3)} KWD</span>
+          <span class="total">${c.total.toFixed(3)} KWD</span>
         </div>
       </div>
     `;
@@ -200,7 +210,10 @@ export const printBulkCourierSlips = (orders: DbOrder[]) => {
     .row { margin-bottom: 2px; }
     .addr { color: #333; font-size: 10px; }
     .items { font-size: 9.5px; color: #222; margin: 3px 0; flex: 1; overflow: hidden; }
-    .foot { display: flex; justify-content: space-between; align-items: center; border-top: 1px dashed #999; padding-top: 3px; margin-top: auto; }
+    .items .ip { float: right; font-weight: 700; color: #111; }
+    .charges { display: flex; gap: 8px; flex-wrap: wrap; font-size: 9.5px; color: #444; border-top: 1px dashed #ccc; padding-top: 3px; margin-top: 3px; }
+    .charges b { color: #111; }
+    .foot { display: flex; justify-content: space-between; align-items: center; border-top: 1px dashed #999; padding-top: 3px; margin-top: 3px; }
     .cod { background: #fef3c7; color: #92400e; font-weight: 900; font-size: 9.5px; padding: 1px 6px; border: 1px solid #f59e0b; }
     .total { font-weight: 900; font-size: 13px; }
     @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
