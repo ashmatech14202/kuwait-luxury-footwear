@@ -4,7 +4,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, Trash2, PackagePlus } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Plus, Trash2, PackagePlus, Search, ChevronDown, X } from 'lucide-react';
 import { useAddOrder, useUpdateOrder, useProducts, type DbOrder } from '@/hooks/useDatabase';
 import { useShippingMethods } from '@/hooks/useShippingMethods';
 import { useQueryClient } from '@tanstack/react-query';
@@ -22,6 +24,102 @@ interface OrderItem {
 
 const statuses = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled'];
 const paymentMethods = ['cod', 'card', 'knet', 'bank_transfer'];
+
+interface ProductPickerProps {
+  products: { id: string; name: string; price: number; brand?: string; image?: string | null; images?: string[] | null; is_active?: boolean | null }[];
+  selectedId: string;
+  onSelect: (id: string) => void;
+}
+
+const ProductPicker = ({ products, selectedId, onSelect }: ProductPickerProps) => {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const selected = products.find(p => p.id === selectedId);
+
+  const filtered = products.filter(p => {
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    return p.name.toLowerCase().includes(q) || (p.brand || '').toLowerCase().includes(q);
+  });
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className="w-full flex items-center gap-2 px-3 py-2 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary text-left"
+        >
+          {selected ? (
+            <>
+              {(() => {
+                const img = selected.image || selected.images?.[0];
+                return img ? (
+                  <img src={img} alt={selected.name} className="w-6 h-6 object-cover rounded-sm" loading="lazy" />
+                ) : (
+                  <div className="w-6 h-6 rounded-sm bg-muted flex items-center justify-center text-[10px] text-muted-foreground">—</div>
+                );
+              })()}
+              <span className="flex-1 truncate">{selected.name} — {selected.price} KWD</span>
+            </>
+          ) : (
+            <span className="flex-1 text-muted-foreground">Select a product...</span>
+          )}
+          <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="w-80 p-0" align="start">
+        <div className="p-2 border-b border-border">
+          <div className="relative">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              placeholder="Search products..."
+              className="pl-9 pr-8"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        </div>
+        <ScrollArea className="h-64">
+          <div className="p-1">
+            {filtered.length === 0 && (
+              <p className="px-3 py-4 text-center font-body text-sm text-muted-foreground">No products found</p>
+            )}
+            {filtered.map(p => {
+              const img = p.image || p.images?.[0];
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => { onSelect(p.id); setOpen(false); setQuery(''); }}
+                  className={`w-full flex items-center gap-3 px-3 py-2 rounded-md text-left transition-colors hover:bg-accent ${selectedId === p.id ? 'bg-accent' : ''}`}
+                >
+                  {img ? (
+                    <img src={img} alt={p.name} className="w-10 h-10 object-cover rounded-md border border-border shrink-0" loading="lazy" />
+                  ) : (
+                    <div className="w-10 h-10 rounded-md border border-border bg-muted flex items-center justify-center text-[10px] text-muted-foreground shrink-0">No img</div>
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <p className="font-body text-sm font-medium text-foreground truncate">{p.name}</p>
+                    <p className="font-body text-xs text-muted-foreground truncate">{p.brand ? `${p.brand} · ` : ''}{p.price} KWD</p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </ScrollArea>
+      </PopoverContent>
+    </Popover>
+  );
+};
 
 interface AddOrderDialogProps {
   order?: DbOrder;
@@ -304,25 +402,25 @@ const AddOrderDialog = ({ order, trigger, open: controlledOpen, onOpenChange }: 
                   </div>
                   <div>
                     <Label className="font-body text-xs">Product *</Label>
-                    <select
-                      value={item.productId}
-                      onChange={e => selectProduct(index, e.target.value)}
-                      className="w-full px-3 py-2 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary"
-                    >
-                      <option value="">Select a product...</option>
-                      {products.filter(p => p.is_active).map(p => (
-                        <option key={p.id} value={p.id}>{p.name} - {p.price} KWD {p.brand ? `(${p.brand})` : ''}</option>
-                      ))}
-                    </select>
+                    <ProductPicker
+                      products={products.filter(p => p.is_active)}
+                      selectedId={item.productId}
+                      onSelect={pid => selectProduct(index, pid)}
+                    />
                     {item.productName && !item.productId && (
                       <p className="font-body text-xs text-muted-foreground mt-1">Current: {item.productName}</p>
                     )}
                     {item.productId && (() => {
                       const p = products.find(pr => pr.id === item.productId);
                       if (!p) return null;
+                      const img = p.image || p.images?.[0] || '';
                       return (
                         <div className="mt-2 flex items-center gap-3 p-2 border border-border rounded-md bg-muted/30">
-                          <img src={p.image} alt={p.name} className="w-14 h-14 object-cover rounded-md border border-border" loading="lazy" />
+                          {img ? (
+                            <img src={img} alt={p.name} className="w-14 h-14 object-cover rounded-md border border-border" loading="lazy" />
+                          ) : (
+                            <div className="w-14 h-14 rounded-md border border-border bg-muted flex items-center justify-center text-muted-foreground text-xs">No img</div>
+                          )}
                           <div className="flex-1 min-w-0">
                             <p className="font-body text-sm font-semibold text-foreground truncate">{p.name}</p>
                             <p className="font-body text-xs text-muted-foreground truncate">{p.brand} · {p.price} KWD</p>
