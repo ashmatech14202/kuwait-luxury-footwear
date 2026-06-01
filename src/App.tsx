@@ -20,6 +20,7 @@ import CartPage from "./pages/CartPage.tsx";
 import CheckoutPage from "./pages/CheckoutPage.tsx";
 import WishlistPage from "./pages/WishlistPage.tsx";
 import AdminLayout from "./pages/admin/AdminLayout.tsx";
+import DatabaseExportPage from "./pages/admin/DatabaseExportPage.tsx";
 import AdminLoginPage from "./pages/admin/AdminLoginPage.tsx";
 import Dashboard from "./pages/admin/Dashboard.tsx";
 import ProductsManager from "./pages/admin/ProductsManager.tsx";
