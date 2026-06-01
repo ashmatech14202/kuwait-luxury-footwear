@@ -27,6 +27,7 @@ const navItems: { path: string; label: string; icon: any; exact?: boolean; permi
   { path: '/admin/pages', label: 'Pages', icon: FileText, permission: 'pages' },
   { path: '/admin/team', label: 'Team & Drivers', icon: UserCog, permission: 'team' },
   { path: '/admin/activity-logs', label: 'Activity Logs', icon: History, permission: 'activity_logs' },
+  { path: '/admin/database-export', label: 'Database Export', icon: Database, permission: 'settings' },
   { path: '/admin/settings', label: 'Settings', icon: Settings, permission: 'settings' },
 ];
 
