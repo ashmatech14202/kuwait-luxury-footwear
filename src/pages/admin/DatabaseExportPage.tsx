@@ -155,17 +155,27 @@ const DatabaseExportPage = () => {
       <Card className="p-6 space-y-4">
         <h2 className="font-semibold">Export everything</h2>
         <div className="flex flex-wrap gap-3">
-          <Button onClick={exportAllSQL} disabled={!!busy}>
+          <Button
+            onClick={() => {
+              download(`schema-${stamp()}.sql`, DB_SCHEMA_SQL, 'application/sql');
+              toast.success('Schema SQL downloaded');
+            }}
+            disabled={!!busy}
+          >
+            <FileCode className="w-4 h-4 mr-2" />
+            Download schema (SQL)
+          </Button>
+          <Button onClick={exportAllSQL} disabled={!!busy} variant="secondary">
             {busy === 'all-sql' ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Database className="w-4 h-4 mr-2" />}
-            Download all as SQL
+            Download all data as SQL
           </Button>
           <Button onClick={exportAllCSV} disabled={!!busy} variant="secondary">
             {busy === 'all-csv' ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
-            Download all as CSV
+            Download all data as CSV
           </Button>
         </div>
         <p className="text-xs text-muted-foreground">
-          SQL export creates one combined file with INSERT statements. CSV export downloads one file per non-empty table.
+          Migration flow: (1) create a new Supabase project, (2) run the schema SQL there, (3) run the data SQL export to import your rows.
         </p>
       </Card>
 
