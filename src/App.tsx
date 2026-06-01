@@ -20,6 +20,7 @@ import CartPage from "./pages/CartPage.tsx";
 import CheckoutPage from "./pages/CheckoutPage.tsx";
 import WishlistPage from "./pages/WishlistPage.tsx";
 import AdminLayout from "./pages/admin/AdminLayout.tsx";
+import DatabaseExportPage from "./pages/admin/DatabaseExportPage.tsx";
 import AdminLoginPage from "./pages/admin/AdminLoginPage.tsx";
 import Dashboard from "./pages/admin/Dashboard.tsx";
 import ProductsManager from "./pages/admin/ProductsManager.tsx";
@@ -99,6 +100,7 @@ const App = () => (
                 <Route path="activity-logs" element={<ProtectedAdminRoute permission="activity_logs"><ActivityLogsPage /></ProtectedAdminRoute>} />
                 <Route path="bulk-whatsapp" element={<ProtectedAdminRoute permission="bulk_whatsapp"><BulkWhatsAppPage /></ProtectedAdminRoute>} />
                 <Route path="customer-lookup" element={<ProtectedAdminRoute permission="customer_lookup"><CustomerLookupPage /></ProtectedAdminRoute>} />
+                <Route path="database-export" element={<ProtectedAdminRoute permission="settings"><DatabaseExportPage /></ProtectedAdminRoute>} />
               </Route>
               <Route path="*" element={<NotFound />} />
             </Routes>
