@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Download, FileText, Database, Loader2 } from 'lucide-react';
+import { Download, FileText, Database, Loader2, FileCode } from 'lucide-react';
+import { DB_SCHEMA_SQL } from '@/lib/db-schema';
 import { toast } from 'sonner';
 
 const TABLES = [
