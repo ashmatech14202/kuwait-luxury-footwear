@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { useMemo, useState } from 'react';
 import { useOrders, useProducts, useSettings } from '@/hooks/useDatabase';
 import { useAllVariationsForProducts } from '@/hooks/useProductVariations';
-import { Package, ShoppingCart, DollarSign, Clock, AlertTriangle, TrendingUp, Wallet, Truck, Megaphone, Calendar } from 'lucide-react';
+import { Package, ShoppingCart, DollarSign, Clock, AlertTriangle, TrendingUp, Wallet, Truck, Megaphone, Calendar, Boxes, Tag } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 
 const LOW_STOCK_THRESHOLD = 5;
@@ -148,6 +148,27 @@ const Dashboard = () => {
   const netProfitAfterDriver = totalProfit - totalDriverCost;
   const profitMargin = totalSoldRevenue > 0 ? (netProfitAfterDriver / totalSoldRevenue) * 100 : 0;
 
+  // ===== Total inventory stock & value =====
+  let totalStock = 0;
+  let totalInventoryValue = 0;
+
+  // Products with variations
+  for (const v of allVariations) {
+    totalStock += v.stock;
+    const prod = products.find(p => p.id === v.product_id);
+    const unitPrice = (v.price != null ? Number(v.price) : (prod ? Number(prod.price) : 0));
+    totalInventoryValue += v.stock * unitPrice;
+  }
+
+  // Products without variations
+  for (const p of products) {
+    if (!productsWithVariations.has(p.id)) {
+      const stock = p.stock ?? 0;
+      totalStock += stock;
+      totalInventoryValue += stock * Number(p.price);
+    }
+  }
+
   const stats = [
     { label: 'Total Revenue', value: `${totalRevenue.toFixed(3)} KWD`, icon: DollarSign, change: `${orders.length} orders`, tone: 'primary' as const },
     { label: 'Net Profit', value: `${netProfitAfterDriver.toFixed(3)} KWD`, icon: TrendingUp, change: `${profitMargin.toFixed(1)}% margin`, tone: 'profit' as const },
@@ -165,6 +186,8 @@ const Dashboard = () => {
     { label: 'Total Orders', value: orders.length, icon: ShoppingCart, change: `${pendingOrders} pending`, tone: 'primary' as const },
     { label: 'Products', value: products.length, icon: Package, change: `${products.filter(p => p.is_active).length} active`, tone: 'primary' as const },
     { label: 'Delivered', value: deliveredOrders, icon: Clock, change: `${Math.round((deliveredOrders / (orders.length || 1)) * 100)}% rate`, tone: 'primary' as const },
+    { label: 'Total Stock', value: totalStock.toLocaleString(), icon: Boxes, change: `${allVariations.length} variations`, tone: 'primary' as const },
+    { label: 'Inventory Value', value: `${totalInventoryValue.toFixed(3)} KWD`, icon: Tag, change: 'at current prices', tone: 'profit' as const },
   ];
 
   // Build revenue by status
@@ -259,7 +282,7 @@ const Dashboard = () => {
       </div>
 
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
         {stats.map(stat => {
           const iconColor = stat.tone === 'profit'
             ? 'text-emerald-600'
