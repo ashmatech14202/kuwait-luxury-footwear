@@ -200,9 +200,17 @@ const Dashboard = () => {
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="font-heading text-3xl font-bold uppercase tracking-wider text-foreground">Dashboard</h1>
-        <p className="font-body text-sm text-muted-foreground mt-1">Welcome back to SRK Collection admin</p>
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="font-heading text-3xl font-bold uppercase tracking-wider text-foreground">Dashboard</h1>
+          <p className="font-body text-sm text-muted-foreground mt-1">Welcome back to SRK Collection admin</p>
+        </div>
+        <Link
+          to="/admin/product-feed"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-primary text-primary-foreground hover:opacity-90 transition font-body text-sm font-semibold"
+        >
+          <Megaphone className="w-4 h-4" /> Export Facebook Feed
+        </Link>
       </div>
 
       {/* Date range filter */}
