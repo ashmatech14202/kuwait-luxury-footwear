@@ -149,7 +149,6 @@ const Dashboard = () => {
   const profitMargin = totalSoldRevenue > 0 ? (netProfitAfterDriver / totalSoldRevenue) * 100 : 0;
 
   // ===== Total inventory stock & value =====
-  const productsWithVariations = new Set(allVariations.map(v => v.product_id));
   let totalStock = 0;
   let totalInventoryValue = 0;
 
