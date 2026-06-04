@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { useMemo, useState } from 'react';
 import { useOrders, useProducts, useSettings } from '@/hooks/useDatabase';
 import { useAllVariationsForProducts } from '@/hooks/useProductVariations';
-import { Package, ShoppingCart, DollarSign, Clock, AlertTriangle, TrendingUp, Wallet, Truck, Megaphone, Calendar } from 'lucide-react';
+import { Package, ShoppingCart, DollarSign, Clock, AlertTriangle, TrendingUp, Wallet, Truck, Megaphone, Calendar, Boxes, Tag } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 
 const LOW_STOCK_THRESHOLD = 5;
