@@ -282,7 +282,7 @@ const Dashboard = () => {
       </div>
 
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
         {stats.map(stat => {
           const iconColor = stat.tone === 'profit'
             ? 'text-emerald-600'
