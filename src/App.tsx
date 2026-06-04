@@ -102,6 +102,7 @@ const App = () => (
                 <Route path="bulk-whatsapp" element={<ProtectedAdminRoute permission="bulk_whatsapp"><BulkWhatsAppPage /></ProtectedAdminRoute>} />
                 <Route path="customer-lookup" element={<ProtectedAdminRoute permission="customer_lookup"><CustomerLookupPage /></ProtectedAdminRoute>} />
                 <Route path="database-export" element={<ProtectedAdminRoute permission="settings"><DatabaseExportPage /></ProtectedAdminRoute>} />
+                <Route path="product-feed" element={<ProtectedAdminRoute permission="marketing"><ProductFeedPage /></ProtectedAdminRoute>} />
               </Route>
               <Route path="*" element={<NotFound />} />
             </Routes>
