@@ -20,7 +20,7 @@ const useProductViews = (range: RangeKey) =>
     queryFn: async () => {
       let q = (supabase.from('page_views') as any)
         .select('page_url, visitor_id, created_at')
-        .like('page_url', '/product/%')
+        .like('page_url', '/product/*')
         .order('created_at', { ascending: false })
         .limit(10000);
       const since = sinceFor(range);
