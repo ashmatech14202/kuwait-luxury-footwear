@@ -13,6 +13,7 @@ import Footer from '@/components/Footer';
 import ProductReviews from '@/components/ProductReviews';
 import FakePurchaseNotification from '@/components/FakePurchaseNotification';
 import CountdownTimer from '@/components/CountdownTimer';
+import ImageZoomDialog from '@/components/ImageZoomDialog';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 
