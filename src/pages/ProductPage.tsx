@@ -166,8 +166,12 @@ const ProductPage = () => {
           <div className="grid lg:grid-cols-2 gap-12 lg:gap-16">
             <div>
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-                className="aspect-square bg-card overflow-hidden rounded-lg border border-border mb-4">
-                <img src={galleryImages[selectedImage]} alt={product.name} className="w-full h-full object-cover" />
+                onClick={() => setZoomOpen(true)}
+                className="relative aspect-square bg-card overflow-hidden rounded-lg border border-border mb-4 cursor-zoom-in group">
+                <img src={galleryImages[selectedImage]} alt={product.name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                <div className="absolute top-3 right-3 bg-background/90 backdrop-blur-sm border border-border rounded-full w-9 h-9 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                  <svg className="w-4 h-4 text-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6m-3-3h6"/></svg>
+                </div>
               </motion.div>
               {galleryImages.length > 1 && (
                 <div className="flex gap-2 overflow-x-auto pb-2">
