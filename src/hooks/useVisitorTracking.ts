@@ -54,6 +54,9 @@ export const useVisitorTracking = () => {
   const heartbeatRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
+    // Never track admin traffic — keeps visitor analytics accurate
+    if (location.pathname.startsWith('/admin')) return;
+
     const sessionId = getSessionId();
     const visitorId = getVisitorId();
 
