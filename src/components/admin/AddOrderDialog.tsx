@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,6 +11,7 @@ import { useAddOrder, useUpdateOrder, useProducts, type DbOrder } from '@/hooks/
 import { useShippingMethods } from '@/hooks/useShippingMethods';
 import { useQueryClient } from '@tanstack/react-query';
 import { getStockAvailabilityIssues, orderItemsToStockItems } from '@/lib/stock';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { toast } from 'sonner';
 
 interface OrderItem {
@@ -33,6 +35,7 @@ interface ProductPickerProps {
 const ProductPicker = ({ products, selectedId, onSelect }: ProductPickerProps) => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const isMobile = useIsMobile();
   const selected = products.find(p => p.id === selectedId);
 
   const filtered = products.filter(p => {
@@ -97,41 +100,34 @@ const ProductPicker = ({ products, selectedId, onSelect }: ProductPickerProps) =
     </div>
   );
 
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          className="w-full flex items-center gap-2 px-3 py-2 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary text-left"
-        >
-          {selected ? (
-            <>
-              {(() => {
-                const img = selected.image || selected.images?.[0];
-                return img ? (
-                  <img src={img} alt={selected.name} className="w-6 h-6 object-cover rounded-sm" loading="lazy" />
-                ) : (
-                  <div className="w-6 h-6 rounded-sm bg-muted flex items-center justify-center text-[10px] text-muted-foreground">—</div>
-                );
-              })()}
-              <span className="flex-1 truncate">{selected.name} — {selected.price} KWD</span>
-            </>
-          ) : (
-            <span className="flex-1 text-muted-foreground">Select a product...</span>
-          )}
-          <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />
-        </button>
-      </PopoverTrigger>
-      <PopoverContent className="hidden sm:block w-80 p-0" align="start">
-        <div className="p-2 border-b border-border">
-          {searchBox}
-        </div>
-        <div className="max-h-64 overflow-y-auto overscroll-contain" style={{ WebkitOverflowScrolling: 'touch' } as any}>
-          {productList()}
-        </div>
-      </PopoverContent>
-      {open && (
-        <div className="fixed inset-0 z-[70] sm:hidden bg-background flex flex-col">
+  const triggerButton = (
+    <button
+      type="button"
+      onClick={() => setOpen(true)}
+      className="w-full flex items-center gap-2 px-3 py-2 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary text-left"
+    >
+      {selected ? (
+        <>
+          {(() => {
+            const img = selected.image || selected.images?.[0];
+            return img ? (
+              <img src={img} alt={selected.name} className="w-6 h-6 object-cover rounded-sm" loading="lazy" />
+            ) : (
+              <div className="w-6 h-6 rounded-sm bg-muted flex items-center justify-center text-[10px] text-muted-foreground">—</div>
+            );
+          })()}
+          <span className="flex-1 truncate">{selected.name} — {selected.price} KWD</span>
+        </>
+      ) : (
+        <span className="flex-1 text-muted-foreground">Select a product...</span>
+      )}
+      <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />
+    </button>
+  );
+
+  const mobilePicker = open && typeof document !== 'undefined'
+    ? createPortal(
+        <div className="fixed inset-0 z-[100] sm:hidden bg-background flex flex-col">
           <div className="shrink-0 border-b border-border p-4 pt-[calc(env(safe-area-inset-top)+1rem)] space-y-3">
             <div className="flex items-center justify-between gap-3">
               <h2 className="font-heading text-base font-bold uppercase tracking-wider text-foreground">Select Product</h2>
@@ -147,8 +143,33 @@ const ProductPicker = ({ products, selectedId, onSelect }: ProductPickerProps) =
           >
             {productList(true)}
           </div>
+        </div>,
+        document.body,
+      )
+    : null;
+
+  if (isMobile) {
+    return (
+      <>
+        {triggerButton}
+        {mobilePicker}
+      </>
+    );
+  }
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        {triggerButton}
+      </PopoverTrigger>
+      <PopoverContent className="hidden sm:block w-80 p-0" align="start">
+        <div className="p-2 border-b border-border">
+          {searchBox}
         </div>
-      )}
+        <div className="max-h-64 overflow-y-auto overscroll-contain" style={{ WebkitOverflowScrolling: 'touch' } as any}>
+          {productList()}
+        </div>
+      </PopoverContent>
     </Popover>
   );
 };
