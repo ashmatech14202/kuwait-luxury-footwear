@@ -308,7 +308,7 @@ const AddOrderDialog = ({ order, trigger, open: controlledOpen, onOpenChange }: 
           </Button>
         </DialogTrigger>
       ) : null}
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-2xl w-[calc(100vw-1rem)] sm:w-full h-[100dvh] sm:h-auto sm:max-h-[90vh] overflow-y-auto overscroll-contain p-4 sm:p-6 rounded-none sm:rounded-lg top-0 left-0 translate-x-0 translate-y-0 sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2" style={{ WebkitOverflowScrolling: 'touch' } as any}>
         <DialogHeader>
           <DialogTitle className="font-heading text-xl font-bold uppercase tracking-wider">
             {isEdit ? `Edit Order ${order?.order_number}` : 'Create New Order'}
