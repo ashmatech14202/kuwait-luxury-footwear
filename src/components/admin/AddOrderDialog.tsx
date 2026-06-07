@@ -88,7 +88,7 @@ const ProductPicker = ({ products, selectedId, onSelect }: ProductPickerProps) =
             )}
           </div>
         </div>
-        <ScrollArea className="h-64">
+        <div className="max-h-64 overflow-y-auto overscroll-contain" style={{ WebkitOverflowScrolling: 'touch' } as any}>
           <div className="p-1">
             {filtered.length === 0 && (
               <p className="px-3 py-4 text-center font-body text-sm text-muted-foreground">No products found</p>
@@ -115,7 +115,7 @@ const ProductPicker = ({ products, selectedId, onSelect }: ProductPickerProps) =
               );
             })}
           </div>
-        </ScrollArea>
+        </div>
       </PopoverContent>
     </Popover>
   );
