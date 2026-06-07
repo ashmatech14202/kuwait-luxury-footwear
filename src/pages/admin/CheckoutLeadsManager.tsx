@@ -125,7 +125,7 @@ const CheckoutLeadsManager = () => {
               <th className="text-left p-4 font-heading text-xs uppercase tracking-wider text-muted-foreground hidden md:table-cell">Products</th>
               <th className="text-left p-4 font-heading text-xs uppercase tracking-wider text-muted-foreground">Total</th>
               <th className="text-left p-4 font-heading text-xs uppercase tracking-wider text-muted-foreground">Status</th>
-              <th className="text-left p-4 font-heading text-xs uppercase tracking-wider text-muted-foreground hidden md:table-cell">Updated</th>
+              <th className="text-left p-4 font-heading text-xs uppercase tracking-wider text-muted-foreground">Updated</th>
               <th className="text-right p-4 font-heading text-xs uppercase tracking-wider text-muted-foreground">Actions</th>
             </tr>
           </thead>
@@ -157,8 +157,8 @@ const CheckoutLeadsManager = () => {
                       {statusLabels[lead.status] || lead.status}
                     </span>
                   </td>
-                  <td className="p-4 hidden md:table-cell">
-                    <p className="font-body text-xs text-muted-foreground">{timeAgo(lead.updated_at)}</p>
+                  <td className="p-4">
+                    <p className="font-body text-xs text-muted-foreground whitespace-nowrap">{timeAgo(lead.updated_at)}</p>
                   </td>
                   <td className="p-4 text-right">
                     <div className="flex items-center justify-end gap-1">
