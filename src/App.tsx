@@ -46,6 +46,7 @@ import BulkWhatsAppPage from "./pages/admin/BulkWhatsAppPage.tsx";
 import CustomerLookupPage from "./pages/admin/CustomerLookupPage.tsx";
 import ImportedCustomersPage from "./pages/admin/ImportedCustomersPage.tsx";
 import ProductFeedPage from "./pages/admin/ProductFeedPage.tsx";
+import ProductViewsPage from "./pages/admin/ProductViewsPage.tsx";
 import AboutPage from "./pages/AboutPage.tsx";
 import ContactPage from "./pages/ContactPage.tsx";
 import NotFound from "./pages/NotFound.tsx";
