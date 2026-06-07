@@ -57,9 +57,51 @@ const usePageViews = () => useQuery({
   refetchInterval: 30_000,
 });
 
+// Accurate counts straight from the DB (not capped by row limits)
+const useAccurateStats = () => useQuery({
+  queryKey: ['visitor_accurate_stats'],
+  queryFn: async () => {
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const startOfYesterday = new Date(startOfToday.getTime() - 86400000);
+    const last7 = new Date(startOfToday.getTime() - 7 * 86400000);
+    const last30 = new Date(startOfToday.getTime() - 30 * 86400000);
+    const fiveMinAgo = new Date(Date.now() - 5 * 60000);
+
+    const countQ = (filter: (q: any) => any) =>
+      filter((supabase.from('visitor_sessions') as any).select('*', { count: 'exact', head: true }));
+    const pvCountQ = (filter: (q: any) => any) =>
+      filter((supabase.from('page_views') as any).select('*', { count: 'exact', head: true }));
+
+    const [total, today, yesterday, week, month, online, viewsToday, totalViews] = await Promise.all([
+      countQ(q => q),
+      countQ(q => q.gte('created_at', startOfToday.toISOString())),
+      countQ(q => q.gte('created_at', startOfYesterday.toISOString()).lt('created_at', startOfToday.toISOString())),
+      countQ(q => q.gte('created_at', last7.toISOString())),
+      countQ(q => q.gte('created_at', last30.toISOString())),
+      countQ(q => q.eq('is_online', true).gte('last_active_at', fiveMinAgo.toISOString())),
+      pvCountQ(q => q.gte('created_at', startOfToday.toISOString())),
+      pvCountQ(q => q),
+    ]);
+
+    return {
+      total: total.count ?? 0,
+      today: today.count ?? 0,
+      yesterday: yesterday.count ?? 0,
+      week: week.count ?? 0,
+      month: month.count ?? 0,
+      online: online.count ?? 0,
+      viewsToday: viewsToday.count ?? 0,
+      totalViews: totalViews.count ?? 0,
+    };
+  },
+  refetchInterval: 30_000,
+});
+
 const VisitorAnalyticsPage = () => {
   const { data: sessions = [], isLoading: loadingSessions } = useVisitorSessions();
   const { data: pageViews = [], isLoading: loadingViews } = usePageViews();
+  const { data: accurate } = useAccurateStats();
   const [search, setSearch] = useState('');
   const [dateFilter, setDateFilter] = useState('today');
   const [sourceFilter, setSourceFilter] = useState('all');
@@ -71,32 +113,22 @@ const VisitorAnalyticsPage = () => {
   const last30 = new Date(startOfToday.getTime() - 30 * 86400000);
 
   const stats = useMemo(() => {
-    const fiveMinAgo = new Date(Date.now() - 5 * 60000);
-    const online = sessions.filter(s => s.is_online && new Date(s.last_active_at) > fiveMinAgo).length;
     const todaySessions = sessions.filter(s => new Date(s.created_at) >= startOfToday);
-    const yesterdaySessions = sessions.filter(s => {
-      const d = new Date(s.created_at);
-      return d >= startOfYesterday && d < startOfToday;
-    });
-    const week = sessions.filter(s => new Date(s.created_at) >= last7);
-    const month = sessions.filter(s => new Date(s.created_at) >= last30);
-
     const uniqueToday = new Set(todaySessions.map(s => s.visitor_id)).size;
-    const viewsToday = pageViews.filter(p => new Date(p.created_at) >= startOfToday).length;
 
     return {
-      online,
-      totalVisitors: sessions.length,
-      todayVisitors: todaySessions.length,
-      yesterdayVisitors: yesterdaySessions.length,
-      weekVisitors: week.length,
-      monthVisitors: month.length,
+      online: accurate?.online ?? 0,
+      totalVisitors: accurate?.total ?? sessions.length,
+      todayVisitors: accurate?.today ?? todaySessions.length,
+      yesterdayVisitors: accurate?.yesterday ?? 0,
+      weekVisitors: accurate?.week ?? 0,
+      monthVisitors: accurate?.month ?? 0,
       uniqueToday,
-      viewsToday,
-      totalPageViews: pageViews.length,
+      viewsToday: accurate?.viewsToday ?? 0,
+      totalPageViews: accurate?.totalViews ?? pageViews.length,
       uniqueTotal: new Set(sessions.map(s => s.visitor_id)).size,
     };
-  }, [sessions, pageViews]);
+  }, [sessions, pageViews, accurate]);
 
   // Daily chart data
   const dailyData = useMemo(() => {
