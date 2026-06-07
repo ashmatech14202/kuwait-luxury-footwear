@@ -1,5 +1,5 @@
 import { Link, Outlet, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Package, ShoppingCart, Tag, Image, Settings, Users, BarChart3, ChevronLeft, Menu, Megaphone, LogOut, FolderTree, UserSearch, Activity, Truck, MessageSquare, FileText, X, TrendingUp, Sparkles, UserCog, History, Send, Upload, Database, Rss } from 'lucide-react';
+import { LayoutDashboard, Package, ShoppingCart, Tag, Image, Settings, Users, BarChart3, ChevronLeft, Menu, Megaphone, LogOut, FolderTree, UserSearch, Activity, Truck, MessageSquare, FileText, X, TrendingUp, Sparkles, UserCog, History, Send, Upload, Database, Rss, Eye } from 'lucide-react';
 import { useState } from 'react';
 import { useAdminAuth } from '@/hooks/useAdminAuth';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -18,6 +18,7 @@ const navItems: { path: string; label: string; icon: any; exact?: boolean; permi
   { path: '/admin/analytics', label: 'Analytics', icon: BarChart3, permission: 'analytics' },
   { path: '/admin/best-sellers', label: 'Best Sellers', icon: TrendingUp, permission: 'best_sellers' },
   { path: '/admin/visitor-analytics', label: 'Visitor Tracker', icon: Activity, permission: 'visitor_analytics' },
+  { path: '/admin/product-views', label: 'Product Views', icon: Eye, permission: 'visitor_analytics' },
   { path: '/admin/customers', label: 'Customers', icon: Users, permission: 'customers' },
   { path: '/admin/imported-customers', label: 'Imported Customers', icon: Upload, permission: 'imported_customers' },
   { path: '/admin/customer-lookup', label: 'Customer Lookup', icon: UserSearch, permission: 'customer_lookup' },
