@@ -1,16 +1,17 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Plus, Trash2, PackagePlus, Search, ChevronDown, X } from 'lucide-react';
 import { useAddOrder, useUpdateOrder, useProducts, type DbOrder } from '@/hooks/useDatabase';
 import { useShippingMethods } from '@/hooks/useShippingMethods';
 import { useQueryClient } from '@tanstack/react-query';
 import { getStockAvailabilityIssues, orderItemsToStockItems } from '@/lib/stock';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { toast } from 'sonner';
 
 interface OrderItem {
@@ -34,6 +35,7 @@ interface ProductPickerProps {
 const ProductPicker = ({ products, selectedId, onSelect }: ProductPickerProps) => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const isMobile = useIsMobile();
   const selected = products.find(p => p.id === selectedId);
 
   const filtered = products.filter(p => {
@@ -42,79 +44,130 @@ const ProductPicker = ({ products, selectedId, onSelect }: ProductPickerProps) =
     return p.name.toLowerCase().includes(q) || (p.brand || '').toLowerCase().includes(q);
   });
 
+  const closePicker = () => {
+    setOpen(false);
+    setQuery('');
+  };
+
+  const productList = (mobile = false) => (
+    <div className={mobile ? 'divide-y divide-border' : 'p-1'}>
+      {filtered.length === 0 && (
+        <p className="px-3 py-4 text-center font-body text-sm text-muted-foreground">No products found</p>
+      )}
+      {filtered.map(p => {
+        const img = p.image || p.images?.[0];
+        return (
+          <button
+            key={p.id}
+            type="button"
+            onClick={() => { onSelect(p.id); closePicker(); }}
+            className={`w-full flex items-center gap-3 px-3 text-left transition-colors hover:bg-accent ${mobile ? 'py-3' : 'py-2 rounded-md'} ${selectedId === p.id ? 'bg-accent' : ''}`}
+          >
+            {img ? (
+              <img src={img} alt={p.name} className="w-10 h-10 object-cover rounded-md border border-border shrink-0" loading="lazy" />
+            ) : (
+              <div className="w-10 h-10 rounded-md border border-border bg-muted flex items-center justify-center text-[10px] text-muted-foreground shrink-0">No img</div>
+            )}
+            <div className="flex-1 min-w-0">
+              <p className="font-body text-sm font-medium text-foreground truncate">{p.name}</p>
+              <p className="font-body text-xs text-muted-foreground truncate">{p.brand ? `${p.brand} · ` : ''}{p.price} KWD</p>
+            </div>
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const searchBox = (
+    <div className="relative">
+      <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+      <Input
+        value={query}
+        onChange={e => setQuery(e.target.value)}
+        placeholder="Search products..."
+        className="pl-9 pr-8"
+      />
+      {query && (
+        <button
+          type="button"
+          onClick={() => setQuery('')}
+          className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+          aria-label="Clear search"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      )}
+    </div>
+  );
+
+  const triggerButton = (
+    <button
+      type="button"
+      onClick={() => setOpen(true)}
+      className="w-full flex items-center gap-2 px-3 py-2 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary text-left"
+    >
+      {selected ? (
+        <>
+          {(() => {
+            const img = selected.image || selected.images?.[0];
+            return img ? (
+              <img src={img} alt={selected.name} className="w-6 h-6 object-cover rounded-sm" loading="lazy" />
+            ) : (
+              <div className="w-6 h-6 rounded-sm bg-muted flex items-center justify-center text-[10px] text-muted-foreground">—</div>
+            );
+          })()}
+          <span className="flex-1 truncate">{selected.name} — {selected.price} KWD</span>
+        </>
+      ) : (
+        <span className="flex-1 text-muted-foreground">Select a product...</span>
+      )}
+      <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />
+    </button>
+  );
+
+  const mobilePicker = open && typeof document !== 'undefined'
+    ? createPortal(
+        <div className="fixed inset-0 z-[100] sm:hidden bg-background flex flex-col">
+          <div className="shrink-0 border-b border-border p-4 pt-[calc(env(safe-area-inset-top)+1rem)] space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="font-heading text-base font-bold uppercase tracking-wider text-foreground">Select Product</h2>
+              <Button type="button" variant="ghost" size="sm" onClick={closePicker} className="h-9 w-9 p-0" aria-label="Close product picker">
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+            {searchBox}
+          </div>
+          <div
+            className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y pb-[calc(env(safe-area-inset-bottom)+1rem)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            style={{ WebkitOverflowScrolling: 'touch' } as any}
+          >
+            {productList(true)}
+          </div>
+        </div>,
+        document.body,
+      )
+    : null;
+
+  if (isMobile) {
+    return (
+      <>
+        {triggerButton}
+        {mobilePicker}
+      </>
+    );
+  }
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button
-          type="button"
-          className="w-full flex items-center gap-2 px-3 py-2 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary text-left"
-        >
-          {selected ? (
-            <>
-              {(() => {
-                const img = selected.image || selected.images?.[0];
-                return img ? (
-                  <img src={img} alt={selected.name} className="w-6 h-6 object-cover rounded-sm" loading="lazy" />
-                ) : (
-                  <div className="w-6 h-6 rounded-sm bg-muted flex items-center justify-center text-[10px] text-muted-foreground">—</div>
-                );
-              })()}
-              <span className="flex-1 truncate">{selected.name} — {selected.price} KWD</span>
-            </>
-          ) : (
-            <span className="flex-1 text-muted-foreground">Select a product...</span>
-          )}
-          <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />
-        </button>
+        {triggerButton}
       </PopoverTrigger>
-      <PopoverContent className="w-80 p-0" align="start">
+      <PopoverContent className="hidden sm:block w-80 p-0" align="start">
         <div className="p-2 border-b border-border">
-          <div className="relative">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input
-              value={query}
-              onChange={e => setQuery(e.target.value)}
-              placeholder="Search products..."
-              className="pl-9 pr-8"
-            />
-            {query && (
-              <button
-                type="button"
-                onClick={() => setQuery('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
-          </div>
+          {searchBox}
         </div>
         <div className="max-h-64 overflow-y-auto overscroll-contain" style={{ WebkitOverflowScrolling: 'touch' } as any}>
-          <div className="p-1">
-            {filtered.length === 0 && (
-              <p className="px-3 py-4 text-center font-body text-sm text-muted-foreground">No products found</p>
-            )}
-            {filtered.map(p => {
-              const img = p.image || p.images?.[0];
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => { onSelect(p.id); setOpen(false); setQuery(''); }}
-                  className={`w-full flex items-center gap-3 px-3 py-2 rounded-md text-left transition-colors hover:bg-accent ${selectedId === p.id ? 'bg-accent' : ''}`}
-                >
-                  {img ? (
-                    <img src={img} alt={p.name} className="w-10 h-10 object-cover rounded-md border border-border shrink-0" loading="lazy" />
-                  ) : (
-                    <div className="w-10 h-10 rounded-md border border-border bg-muted flex items-center justify-center text-[10px] text-muted-foreground shrink-0">No img</div>
-                  )}
-                  <div className="flex-1 min-w-0">
-                    <p className="font-body text-sm font-medium text-foreground truncate">{p.name}</p>
-                    <p className="font-body text-xs text-muted-foreground truncate">{p.brand ? `${p.brand} · ` : ''}{p.price} KWD</p>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+          {productList()}
         </div>
       </PopoverContent>
     </Popover>
