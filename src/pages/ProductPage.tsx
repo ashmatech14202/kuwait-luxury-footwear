@@ -315,6 +315,13 @@ const ProductPage = () => {
         </div>
       </div>
       <FakePurchaseNotification productNames={productNames} />
+      <ImageZoomDialog
+        images={galleryImages}
+        startIndex={selectedImage}
+        open={zoomOpen}
+        onClose={() => setZoomOpen(false)}
+        alt={product.name}
+      />
       <Footer />
     </div>
   );
