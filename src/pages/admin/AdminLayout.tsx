@@ -18,6 +18,7 @@ const navItems: { path: string; label: string; icon: any; exact?: boolean; permi
   { path: '/admin/analytics', label: 'Analytics', icon: BarChart3, permission: 'analytics' },
   { path: '/admin/best-sellers', label: 'Best Sellers', icon: TrendingUp, permission: 'best_sellers' },
   { path: '/admin/visitor-analytics', label: 'Visitor Tracker', icon: Activity, permission: 'visitor_analytics' },
+  { path: '/admin/product-views', label: 'Product Views', icon: Eye, permission: 'visitor_analytics' },
   { path: '/admin/customers', label: 'Customers', icon: Users, permission: 'customers' },
   { path: '/admin/imported-customers', label: 'Imported Customers', icon: Upload, permission: 'imported_customers' },
   { path: '/admin/customer-lookup', label: 'Customer Lookup', icon: UserSearch, permission: 'customer_lookup' },
