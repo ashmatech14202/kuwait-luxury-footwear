@@ -166,6 +166,16 @@ const CheckoutLeadsManager = () => {
                       <button onClick={() => setViewingLead(lead)} className="p-2 hover:bg-secondary rounded-md transition-colors" title="View details">
                         <Eye className="w-4 h-4 text-muted-foreground" />
                       </button>
+                      {lead.customer_phone && (
+                        <SendLeadWhatsAppDialog
+                          lead={lead}
+                          trigger={
+                            <button className="p-2 hover:bg-green-500/10 rounded-md transition-colors" title="Send WhatsApp">
+                              <MessageCircle className="w-4 h-4 text-green-600" />
+                            </button>
+                          }
+                        />
+                      )}
                       <button onClick={() => handleMarkContacted(lead)} className="p-2 hover:bg-secondary rounded-md transition-colors" title={lead.contacted ? 'Unmark contacted' : 'Mark contacted'}>
                         <Phone className={`w-4 h-4 ${lead.contacted ? 'text-green-500' : 'text-muted-foreground'}`} />
                       </button>
