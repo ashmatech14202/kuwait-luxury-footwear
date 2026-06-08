@@ -4,7 +4,7 @@ import { useProducts } from '@/hooks/useDatabase';
 import { useCategoryProductIds, useSyncCategoryProducts, useAllProductCategories } from '@/hooks/useProductCategories';
 import { useAllProductVariations } from '@/hooks/useProductVariations';
 import { uploadProductImage, deleteProductImage } from '@/lib/image-upload';
-import { Plus, Pencil, Trash2, X, Search, Upload, ImageIcon, Loader2, Package } from 'lucide-react';
+import { Plus, Pencil, Trash2, X, Search, Upload, ImageIcon, Loader2, Package, ArrowUp, ArrowDown, GripVertical } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -89,8 +89,24 @@ const CategoriesManager = () => {
     );
   }, [allProducts, productPickerSearch]);
 
+  const productById = useMemo(() => {
+    const map: Record<string, typeof allProducts[number]> = {};
+    for (const p of allProducts) map[p.id] = p;
+    return map;
+  }, [allProducts]);
+
   const togglePickedProduct = (id: string) => {
     setPickedProductIds(prev => prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id]);
+  };
+
+  const moveProduct = (idx: number, dir: -1 | 1) => {
+    setPickedProductIds(prev => {
+      const next = [...prev];
+      const j = idx + dir;
+      if (j < 0 || j >= next.length) return prev;
+      [next[idx], next[j]] = [next[j], next[idx]];
+      return next;
+    });
   };
 
   const saveCategoryProducts = async () => {
@@ -429,31 +445,68 @@ const CategoriesManager = () => {
               </button>
             </div>
             <p className="font-body text-sm text-muted-foreground mb-5">
-              Select all products that belong to this category. A product can be in multiple categories.
+              Select products that belong to this category. The order below controls how products appear on the shop page when this category is selected. Use the arrows to reorder.
             </p>
 
-            <div className="relative mb-4">
+            {pickedProductIds.length > 0 && (
+              <div className="mb-5">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="font-body text-xs uppercase tracking-wider text-muted-foreground">
+                    Display order ({pickedProductIds.length})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPickedProductIds([])}
+                    className="text-xs font-body text-muted-foreground hover:text-destructive transition-colors uppercase tracking-wider"
+                  >
+                    Clear all
+                  </button>
+                </div>
+                <div className="border border-border rounded-md max-h-[30vh] overflow-y-auto divide-y divide-border bg-secondary/30">
+                  {pickedProductIds.map((pid, idx) => {
+                    const p = productById[pid];
+                    if (!p) return null;
+                    return (
+                      <div key={pid} className="flex items-center gap-2 p-2 hover:bg-secondary/60 transition-colors">
+                        <GripVertical className="w-4 h-4 text-muted-foreground shrink-0" />
+                        <span className="font-body text-xs font-bold text-muted-foreground w-6 text-center">{idx + 1}</span>
+                        <img src={p.image} alt={p.name} className="w-9 h-9 object-cover rounded bg-secondary shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <p className="font-body text-sm font-semibold text-foreground truncate">{p.name}</p>
+                          <p className="font-body text-xs text-muted-foreground truncate">{p.brand} · {Number(p.price)} KWD</p>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button type="button" onClick={() => moveProduct(idx, -1)} disabled={idx === 0}
+                            className="p-1.5 rounded hover:bg-background disabled:opacity-30 disabled:cursor-not-allowed">
+                            <ArrowUp className="w-3.5 h-3.5" />
+                          </button>
+                          <button type="button" onClick={() => moveProduct(idx, 1)} disabled={idx === pickedProductIds.length - 1}
+                            className="p-1.5 rounded hover:bg-background disabled:opacity-30 disabled:cursor-not-allowed">
+                            <ArrowDown className="w-3.5 h-3.5" />
+                          </button>
+                          <button type="button" onClick={() => togglePickedProduct(pid)}
+                            className="p-1.5 rounded hover:bg-destructive/10 text-destructive">
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <div className="relative mb-3">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
                 value={productPickerSearch}
                 onChange={e => setProductPickerSearch(e.target.value)}
-                placeholder="Search products by name or brand..."
+                placeholder="Search products to add..."
                 className="pl-9"
               />
             </div>
 
-            <div className="flex items-center justify-between mb-3 text-xs font-body text-muted-foreground uppercase tracking-wider">
-              <span>{pickedProductIds.length} selected</span>
-              <button
-                type="button"
-                onClick={() => setPickedProductIds([])}
-                className="hover:text-foreground transition-colors"
-              >
-                Clear all
-              </button>
-            </div>
-
-            <div className="border border-border rounded-md max-h-[50vh] overflow-y-auto divide-y divide-border">
+            <div className="border border-border rounded-md max-h-[35vh] overflow-y-auto divide-y divide-border">
               {filteredPickerProducts.length === 0 ? (
                 <p className="p-6 text-center font-body text-sm text-muted-foreground">No products found</p>
               ) : filteredPickerProducts.map(p => {
@@ -469,10 +522,16 @@ const CategoriesManager = () => {
                       <p className="font-body text-sm font-semibold text-foreground truncate">{p.name}</p>
                       <p className="font-body text-xs text-muted-foreground truncate">{p.brand} · {Number(p.price)} KWD</p>
                     </div>
+                    {checked && (
+                      <span className="font-body text-[10px] font-bold uppercase tracking-wider text-primary bg-primary/10 px-2 py-1 rounded">
+                        #{pickedProductIds.indexOf(p.id) + 1}
+                      </span>
+                    )}
                   </label>
                 );
               })}
             </div>
+
 
             <div className="flex gap-3 pt-5">
               <Button
