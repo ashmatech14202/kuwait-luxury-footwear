@@ -43,34 +43,72 @@ const buildTemplates = (lead: CheckoutLead, siteName: string) => {
   } as const;
 };
 
+const buildArabicTemplates = (lead: CheckoutLead, siteName: string) => {
+  const name = lead.customer_name?.trim() || 'عميلنا العزيز';
+  const total = `${Number(lead.cart_total).toFixed(3)} د.ك`;
+  const items = (lead.cart_items as any[]) || [];
+  const itemsLines = items.length
+    ? items
+        .map((i: any) => {
+          const n = i.productName || i.name || 'منتج';
+          const size = i.size ? ` (المقاس ${i.size})` : '';
+          const color = i.color ? ` · اللون ${i.color}` : '';
+          const qty = i.quantity || 1;
+          const sub = ((Number(i.price) || 0) * qty).toFixed(3);
+          return `• ${n}${size}${color} ×${qty} = ${sub} د.ك`;
+        })
+        .join('\n')
+    : '—';
+  const firstItem = items[0]?.productName || items[0]?.name || 'المنتج';
+
+  return {
+    reminder: `مرحبا ${name}! 👋\n\nنحن ${siteName}. لاحظنا أنك كنت تنهي طلبك لكن لم تكمل الشراء. سلتك ما زالت محفوظة:\n\n${itemsLines}\n\n*الإجمالي: ${total}*\n\nهل تريد أن نؤكد الطلب ونوصله لك اليوم؟ فقط رد بـ *YES* وسنقوم بالباقي. 🚚💨\n\n— فريق ${siteName}`,
+    discount: `مرحبا ${name}! 🎁\n\nلاحظنا أنك كنت على وشك طلب *${firstItem}* من ${siteName} لكن لم تكمل.\n\nأخبار سارة — نقدم لك *خصم 10%* إذا أكدت الطلب اليوم!\n\nمحتويات سلتك:\n${itemsLines}\n\n*الإجمالي: ${total}* (قبل الخصم)\n\nرد بـ *CONFIRM* وسنطبق الخصم + توصيل مجاني + دفع عند الاستلام في جميع مناطق الكويت. 🇰🇼\n\n— فريق ${siteName}`,
+    stock_warning: `مرحبا ${name}، ⏰\n\nتنبيه سريع من ${siteName} — المنتجات في سلتك *على وشك النفاد*:\n\n${itemsLines}\n\n*الإجمالي: ${total}*\n\nلا تفوت مقاسك! رد بـ *YES* الآن وسنحجزه لك مع توصيل ودفع عند الاستلام. 🚚\n\n— فريق ${siteName}`,
+    help: `مرحبا ${name}! 👋\n\nنحن ${siteName}. لاحظنا أنك بدأت الطلب لكن لم تكمل. هل واجهت أي مشكلة؟ 🤔\n\n• مشكلة في الدفع؟ 💳\n• تحتاج مساعدة في اختيار المقاس/اللون؟ 👟\n• سؤال عن التوصيل؟ 🚚\n\nفقط رد هنا — وسنساعدك شخصياً لإنهاء طلبك. ❤️\n\nإجمالي سلتك: *${total}*\n\n— فريق ${siteName}`,
+    cod_offer: `عزيزي ${name}، 💵\n\nلاحظنا أنك لم تكمل طلبك في ${siteName}. لا تقلق — يمكنك الدفع *عند الاستلام* (لا حاجة لدفع مقدم!).\n\n${itemsLines}\n\n*الإجمالي: ${total}*\n🚚 توصيل مجاني في جميع مناطق الكويت\n💵 ادفع فقط عند استلام طلبك\n\nرد بـ *YES* للتأكيد وسنوصل لك خلال 1-2 يوم.\n\n— فريق ${siteName} 🇰🇼`,
+    last_chance: `مرحبا ${name}، ⚠️\n\n*تذكير أخير* من ${siteName} — سلتك ستنتهي قريباً وسنحرر المنتجات للعملاء الآخرين.\n\n${itemsLines}\n\n*الإجمالي: ${total}*\n\nإذا كنت ما زلت تريدها، رد بـ *CONFIRM* الآن وسنوصل لك اليوم/غداً مع دفع عند الاستلام. وإلا سنحرر المخزون. 🙏\n\n— فريق ${siteName}`,
+    custom: `مرحبا ${name}،\n\n`,
+  } as const;
+};
+
+
 type TemplateKey = keyof ReturnType<typeof buildTemplates>;
 
-const templateLabels: Record<TemplateKey, string> = {
-  reminder: '🛒 Cart Reminder',
-  discount: '🎁 10% Discount Offer',
-  stock_warning: '⏰ Low Stock Alert',
-  help: '❓ Need Help?',
-  cod_offer: '💵 COD Available',
-  last_chance: '⚠️ Last Chance',
-  custom: '✍️ Custom Message',
+const templateLabels: Record<TemplateKey, { en: string; ar: string }> = {
+  reminder: { en: '🛒 Cart Reminder', ar: '🛒 تذكير بالسلة' },
+  discount: { en: '🎁 10% Discount', ar: '🎁 خصم 10%' },
+  stock_warning: { en: '⏰ Low Stock', ar: '⏰ مخزون منخفض' },
+  help: { en: '❓ Need Help?', ar: '❓ هل تحتاج مساعدة؟' },
+  cod_offer: { en: '💵 COD Offer', ar: '💵 عرض الدفع عند الاستلام' },
+  last_chance: { en: '⚠️ Last Chance', ar: '⚠️ فرصة أخيرة' },
+  custom: { en: '✍️ Custom', ar: '✍️ رسالة مخصصة' },
 };
 
 const SendLeadWhatsAppDialog = ({ lead, trigger }: Props) => {
   const [open, setOpen] = useState(false);
+  const [lang, setLang] = useState<'en' | 'ar'>('en');
   const { data: settings } = useSettings();
   const siteName = settings?.site_name || 'SRK Collection';
 
-  const templates = useMemo(() => buildTemplates(lead, siteName), [lead, siteName]);
+  const enTemplates = useMemo(() => buildTemplates(lead, siteName), [lead, siteName]);
+  const arTemplates = useMemo(() => buildArabicTemplates(lead, siteName), [lead, siteName]);
+  const templates = lang === 'ar' ? arTemplates : enTemplates;
+
   const [templateKey, setTemplateKey] = useState<TemplateKey>('reminder');
-  const [message, setMessage] = useState<string>(templates.reminder);
+  const [message, setMessage] = useState<string>(enTemplates.reminder);
 
   useEffect(() => {
     if (open) {
       setTemplateKey('reminder');
-      setMessage(templates.reminder);
+      setMessage(lang === 'ar' ? arTemplates.reminder : enTemplates.reminder);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, lead.id]);
+
+  useEffect(() => {
+    setMessage(templates[templateKey]);
+  }, [lang, templateKey, templates]);
 
   const handleTemplateChange = (key: TemplateKey) => {
     setTemplateKey(key);
@@ -96,15 +134,37 @@ const SendLeadWhatsAppDialog = ({ lead, trigger }: Props) => {
       </DialogTrigger>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="font-heading text-lg font-bold uppercase tracking-wider">
-            WhatsApp {lead.customer_name || 'Customer'}
+          <DialogTitle className="font-heading text-lg font-bold uppercase tracking-wider flex items-center justify-between">
+            <span>WhatsApp {lead.customer_name || 'Customer'}</span>
           </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4 mt-2">
-          <div>
-            <Label className="font-body text-xs">Recipient</Label>
-            <p className="font-body text-sm text-foreground">{lead.customer_phone || '— no phone —'}</p>
+          <div className="flex items-center justify-between">
+            <div>
+              <Label className="font-body text-xs">Recipient</Label>
+              <p className="font-body text-sm text-foreground">{lead.customer_phone || '— no phone —'}</p>
+            </div>
+            <div className="flex items-center gap-1 bg-muted rounded-md p-0.5">
+              <button
+                type="button"
+                onClick={() => setLang('en')}
+                className={`px-2.5 py-1 rounded font-body text-xs font-medium transition-colors ${
+                  lang === 'en' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => setLang('ar')}
+                className={`px-2.5 py-1 rounded font-body text-xs font-medium transition-colors ${
+                  lang === 'ar' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                AR
+              </button>
+            </div>
           </div>
 
           <div>
@@ -121,7 +181,7 @@ const SendLeadWhatsAppDialog = ({ lead, trigger }: Props) => {
                       : 'bg-card text-muted-foreground border-border hover:border-primary/30 hover:text-foreground'
                   }`}
                 >
-                  {templateLabels[key]}
+                  {templateLabels[key][lang]}
                 </button>
               ))}
             </div>
@@ -133,7 +193,8 @@ const SendLeadWhatsAppDialog = ({ lead, trigger }: Props) => {
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               rows={10}
-              className="font-body text-sm"
+              className={`font-body text-sm ${lang === 'ar' ? 'text-right' : 'text-left'}`}
+              dir={lang === 'ar' ? 'rtl' : 'ltr'}
             />
             <p className="font-body text-xs text-muted-foreground mt-1">
               Opens WhatsApp with this message pre-filled. Tap "Send" inside WhatsApp to deliver.
