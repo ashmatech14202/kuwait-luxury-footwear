@@ -1,8 +1,9 @@
 import { useState, useMemo } from 'react';
 import { useCheckoutLeads, useUpdateCheckoutLead, useDeleteCheckoutLead, type CheckoutLead } from '@/hooks/useCheckoutLeads';
-import { Search, Trash2, Eye, Phone, CheckCircle, UserCheck, X } from 'lucide-react';
+import { Search, Trash2, Eye, Phone, CheckCircle, UserCheck, X, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
+import SendLeadWhatsAppDialog from '@/components/admin/SendLeadWhatsAppDialog';
 
 const statusColors: Record<string, string> = {
   pending_checkout: 'bg-yellow-100 text-yellow-700',
@@ -165,6 +166,16 @@ const CheckoutLeadsManager = () => {
                       <button onClick={() => setViewingLead(lead)} className="p-2 hover:bg-secondary rounded-md transition-colors" title="View details">
                         <Eye className="w-4 h-4 text-muted-foreground" />
                       </button>
+                      {lead.customer_phone && (
+                        <SendLeadWhatsAppDialog
+                          lead={lead}
+                          trigger={
+                            <button className="p-2 hover:bg-green-500/10 rounded-md transition-colors" title="Send WhatsApp">
+                              <MessageCircle className="w-4 h-4 text-green-600" />
+                            </button>
+                          }
+                        />
+                      )}
                       <button onClick={() => handleMarkContacted(lead)} className="p-2 hover:bg-secondary rounded-md transition-colors" title={lead.contacted ? 'Unmark contacted' : 'Mark contacted'}>
                         <Phone className={`w-4 h-4 ${lead.contacted ? 'text-green-500' : 'text-muted-foreground'}`} />
                       </button>
@@ -264,9 +275,19 @@ const CheckoutLeadsManager = () => {
                 <div>Updated: {new Date(viewingLead.updated_at).toLocaleString('en-GB')}</div>
               </div>
 
-              <div className="flex gap-2 pt-2">
-                <Button size="sm" variant={viewingLead.contacted ? 'outline' : 'default'} onClick={() => { handleMarkContacted(viewingLead); setViewingLead({ ...viewingLead, contacted: !viewingLead.contacted }); }} className="flex-1 gap-1.5">
-                  <Phone className="h-3.5 w-3.5" /> {viewingLead.contacted ? 'Unmark Contacted' : 'Mark Contacted'}
+              <div className="flex flex-wrap gap-2 pt-2">
+                {viewingLead.customer_phone && (
+                  <SendLeadWhatsAppDialog
+                    lead={viewingLead}
+                    trigger={
+                      <Button size="sm" className="gap-1.5 bg-green-600 hover:bg-green-700 text-white">
+                        <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
+                      </Button>
+                    }
+                  />
+                )}
+                <Button size="sm" variant={viewingLead.contacted ? 'outline' : 'default'} onClick={() => { handleMarkContacted(viewingLead); setViewingLead({ ...viewingLead, contacted: !viewingLead.contacted }); }} className="gap-1.5">
+                  <Phone className="h-3.5 w-3.5" /> {viewingLead.contacted ? 'Unmark' : 'Mark Contacted'}
                 </Button>
                 {viewingLead.status === 'pending_checkout' && (
                   <Button size="sm" variant="outline" onClick={() => { handleMarkAbandoned(viewingLead.id); setViewingLead({ ...viewingLead, status: 'abandoned' }); }} className="gap-1.5">
