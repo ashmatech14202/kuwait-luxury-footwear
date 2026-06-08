@@ -255,6 +255,8 @@ const CategoriesManager = () => {
                 <tr className="border-b border-border">
                   <th className="text-left p-4 font-heading text-xs uppercase tracking-wider text-muted-foreground">Image</th>
                   <th className="text-left p-4 font-heading text-xs uppercase tracking-wider text-muted-foreground">Name</th>
+                  <th className="text-left p-4 font-heading text-xs uppercase tracking-wider text-muted-foreground">Products</th>
+                  <th className="text-left p-4 font-heading text-xs uppercase tracking-wider text-muted-foreground">Stock</th>
                   <th className="text-left p-4 font-heading text-xs uppercase tracking-wider text-muted-foreground hidden md:table-cell">Slug</th>
                   <th className="text-left p-4 font-heading text-xs uppercase tracking-wider text-muted-foreground hidden md:table-cell">Parent</th>
                   <th className="text-left p-4 font-heading text-xs uppercase tracking-wider text-muted-foreground">Status</th>
@@ -262,7 +264,15 @@ const CategoriesManager = () => {
                 </tr>
               </thead>
               <tbody>
-                {paginated.map(cat => (
+                {paginated.map(cat => {
+                  const productCount = productCountByCategory[cat.id] || 0;
+                  const stockCount = stockByCategory[cat.id] || 0;
+                  const stockColor = stockCount === 0
+                    ? 'bg-destructive/10 text-destructive'
+                    : stockCount <= 10
+                      ? 'bg-yellow-500/10 text-yellow-700 dark:text-yellow-500'
+                      : 'bg-green-500/10 text-green-700 dark:text-green-500';
+                  return (
                   <tr key={cat.id} className="border-b border-border last:border-0 hover:bg-secondary/50 transition-colors">
                     <td className="p-4">
                       {cat.image_url ? (
@@ -277,6 +287,17 @@ const CategoriesManager = () => {
                       <p className="font-body text-sm font-semibold text-foreground">{cat.name}</p>
                       {cat.description && <p className="font-body text-xs text-muted-foreground truncate max-w-[200px]">{cat.description}</p>}
                     </td>
+                    <td className="p-4">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-secondary text-foreground font-body text-xs font-semibold">
+                        <Package className="w-3 h-3" />
+                        {productCount}
+                      </span>
+                    </td>
+                    <td className="p-4">
+                      <span className={`inline-flex items-center px-2.5 py-1 rounded-md font-body text-xs font-semibold ${stockColor}`}>
+                        {stockCount}
+                      </span>
+                    </td>
                     <td className="p-4 font-body text-sm text-muted-foreground hidden md:table-cell">{cat.slug}</td>
                     <td className="p-4 font-body text-sm text-muted-foreground hidden md:table-cell">{getParentName(cat.parent_id)}</td>
                     <td className="p-4">
@@ -287,21 +308,19 @@ const CategoriesManager = () => {
                         <button
                           onClick={() => { setProductPickerCat(cat); setProductPickerSearch(''); }}
                           title="Manage products"
-                          className="p-2 hover:bg-secondary rounded-md transition-colors flex items-center gap-1"
+                          className="p-2 hover:bg-secondary rounded-md transition-colors"
                         >
                           <Package className="w-4 h-4 text-muted-foreground" />
-                          <span className="hidden md:inline font-body text-xs text-muted-foreground">
-                            {productCountByCategory[cat.id] || 0}
-                          </span>
                         </button>
                         <button onClick={() => openEdit(cat)} className="p-2 hover:bg-secondary rounded-md transition-colors"><Pencil className="w-4 h-4 text-muted-foreground" /></button>
                         <button onClick={() => handleDelete(cat.id, cat.name)} className="p-2 hover:bg-destructive/10 rounded-md transition-colors"><Trash2 className="w-4 h-4 text-destructive" /></button>
                       </div>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
                 {paginated.length === 0 && (
-                  <tr><td colSpan={6} className="p-8 text-center text-muted-foreground font-body text-sm">No categories found</td></tr>
+                  <tr><td colSpan={8} className="p-8 text-center text-muted-foreground font-body text-sm">No categories found</td></tr>
                 )}
               </tbody>
             </table>
