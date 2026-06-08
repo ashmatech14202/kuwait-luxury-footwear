@@ -56,6 +56,27 @@ export const useSaveVariations = () => {
   });
 };
 
+export const useAllProductVariations = () => useQuery({
+  queryKey: ['product-variations', 'all'],
+  queryFn: async () => {
+    const pageSize = 1000;
+    const all: ProductVariation[] = [];
+    let from = 0;
+    while (true) {
+      const { data, error } = await supabase
+        .from('product_variations')
+        .select('*')
+        .range(from, from + pageSize - 1);
+      if (error) throw error;
+      const rows = (data || []) as ProductVariation[];
+      all.push(...rows);
+      if (rows.length < pageSize) break;
+      from += pageSize;
+    }
+    return all;
+  },
+});
+
 export const useAllVariationsForProducts = (productIds: string[]) => useQuery({
   queryKey: ['product-variations', 'bulk', [...productIds].sort().join(',')],
   queryFn: async () => {
