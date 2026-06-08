@@ -141,6 +141,31 @@ const ShopPage = () => {
         return (indexByProduct.get(a.id)! - indexByProduct.get(b.id)!);
       });
     }
+
+    // No specific category selected: order products by the best (lowest > 0) sort_order
+    // of any category they belong to. Products in unranked categories (sort_order 0/null)
+    // keep their default newest-first position at the end.
+    if (!activeCategory) {
+      const categoryRank = new Map<string, number>();
+      dbCategories.forEach(c => {
+        const so = c.sort_order ?? 0;
+        if (so > 0) categoryRank.set(c.id, so);
+      });
+      const productRank = new Map<string, number>();
+      productCategoryLinks.forEach(l => {
+        const r = categoryRank.get(l.category_id);
+        if (r === undefined) return;
+        const cur = productRank.get(l.product_id);
+        if (cur === undefined || r < cur) productRank.set(l.product_id, r);
+      });
+      const indexByProduct = new Map(list.map((p, i) => [p.id, i]));
+      list.sort((a, b) => {
+        const ra = productRank.get(a.id) ?? Infinity;
+        const rb = productRank.get(b.id) ?? Infinity;
+        if (ra !== rb) return ra - rb;
+        return (indexByProduct.get(a.id)! - indexByProduct.get(b.id)!);
+      });
+    }
     return list;
     }, [products, categoryFilter, search, priceRange, sizeFilter, inStockSizesByProduct, dbCategories, productCategoryLinks]);
 
