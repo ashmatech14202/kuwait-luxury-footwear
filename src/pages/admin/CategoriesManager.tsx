@@ -341,17 +341,26 @@ const CategoriesManager = () => {
                     </td>
                     <td className="p-4 text-right">
                       <div className="flex items-center justify-end gap-1 flex-wrap">
-                        <div className="flex items-center mr-1 border border-border rounded-md overflow-hidden" title="Display order on shop">
-                          <button onClick={() => moveCategoryPriority(cat, -1)} className="p-1.5 hover:bg-secondary transition-colors" title="Move up">
-                            <ArrowUp className="w-3.5 h-3.5 text-muted-foreground" />
-                          </button>
-                          <span className="px-2 font-body text-xs font-bold text-foreground min-w-[1.5rem] text-center">
-                            {cat.sort_order && cat.sort_order > 0 ? cat.sort_order : '—'}
-                          </span>
-                          <button onClick={() => moveCategoryPriority(cat, 1)} className="p-1.5 hover:bg-secondary transition-colors" title="Move down">
-                            <ArrowDown className="w-3.5 h-3.5 text-muted-foreground" />
-                          </button>
-                        </div>
+                        <input
+                          type="number"
+                          min={0}
+                          defaultValue={cat.sort_order ?? 0}
+                          key={`so-${cat.id}-${cat.sort_order ?? 0}`}
+                          onBlur={async (e) => {
+                            const val = parseInt(e.target.value, 10);
+                            const next = isNaN(val) || val < 0 ? 0 : val;
+                            if (next === (cat.sort_order ?? 0)) return;
+                            try {
+                              await updateCategory.mutateAsync({ id: cat.id, sort_order: next });
+                              toast.success(`Order set to ${next}`);
+                            } catch {
+                              toast.error('Failed to update order');
+                            }
+                          }}
+                          onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
+                          className="w-16 px-2 py-1 mr-1 border border-border bg-background rounded-md font-body text-xs text-center text-foreground focus:outline-none focus:border-primary"
+                          title="Display order (1 = first, 0 = default newest-first)"
+                        />
                         <button
                           onClick={() => { setProductPickerCat(cat); setProductPickerSearch(''); }}
                           title="Manage products"
