@@ -75,32 +75,40 @@ const buildArabicTemplates = (lead: CheckoutLead, siteName: string) => {
 
 type TemplateKey = keyof ReturnType<typeof buildTemplates>;
 
-const templateLabels: Record<TemplateKey, string> = {
-  reminder: '🛒 Cart Reminder',
-  discount: '🎁 10% Discount Offer',
-  stock_warning: '⏰ Low Stock Alert',
-  help: '❓ Need Help?',
-  cod_offer: '💵 COD Available',
-  last_chance: '⚠️ Last Chance',
-  custom: '✍️ Custom Message',
+const templateLabels: Record<TemplateKey, { en: string; ar: string }> = {
+  reminder: { en: '🛒 Cart Reminder', ar: '🛒 تذكير بالسلة' },
+  discount: { en: '🎁 10% Discount', ar: '🎁 خصم 10%' },
+  stock_warning: { en: '⏰ Low Stock', ar: '⏰ مخزون منخفض' },
+  help: { en: '❓ Need Help?', ar: '❓ هل تحتاج مساعدة؟' },
+  cod_offer: { en: '💵 COD Offer', ar: '💵 عرض الدفع عند الاستلام' },
+  last_chance: { en: '⚠️ Last Chance', ar: '⚠️ فرصة أخيرة' },
+  custom: { en: '✍️ Custom', ar: '✍️ رسالة مخصصة' },
 };
 
 const SendLeadWhatsAppDialog = ({ lead, trigger }: Props) => {
   const [open, setOpen] = useState(false);
+  const [lang, setLang] = useState<'en' | 'ar'>('en');
   const { data: settings } = useSettings();
   const siteName = settings?.site_name || 'SRK Collection';
 
-  const templates = useMemo(() => buildTemplates(lead, siteName), [lead, siteName]);
+  const enTemplates = useMemo(() => buildTemplates(lead, siteName), [lead, siteName]);
+  const arTemplates = useMemo(() => buildArabicTemplates(lead, siteName), [lead, siteName]);
+  const templates = lang === 'ar' ? arTemplates : enTemplates;
+
   const [templateKey, setTemplateKey] = useState<TemplateKey>('reminder');
-  const [message, setMessage] = useState<string>(templates.reminder);
+  const [message, setMessage] = useState<string>(enTemplates.reminder);
 
   useEffect(() => {
     if (open) {
       setTemplateKey('reminder');
-      setMessage(templates.reminder);
+      setMessage(lang === 'ar' ? arTemplates.reminder : enTemplates.reminder);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, lead.id]);
+
+  useEffect(() => {
+    setMessage(templates[templateKey]);
+  }, [lang, templateKey, templates]);
 
   const handleTemplateChange = (key: TemplateKey) => {
     setTemplateKey(key);
@@ -126,15 +134,37 @@ const SendLeadWhatsAppDialog = ({ lead, trigger }: Props) => {
       </DialogTrigger>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="font-heading text-lg font-bold uppercase tracking-wider">
-            WhatsApp {lead.customer_name || 'Customer'}
+          <DialogTitle className="font-heading text-lg font-bold uppercase tracking-wider flex items-center justify-between">
+            <span>WhatsApp {lead.customer_name || 'Customer'}</span>
           </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4 mt-2">
-          <div>
-            <Label className="font-body text-xs">Recipient</Label>
-            <p className="font-body text-sm text-foreground">{lead.customer_phone || '— no phone —'}</p>
+          <div className="flex items-center justify-between">
+            <div>
+              <Label className="font-body text-xs">Recipient</Label>
+              <p className="font-body text-sm text-foreground">{lead.customer_phone || '— no phone —'}</p>
+            </div>
+            <div className="flex items-center gap-1 bg-muted rounded-md p-0.5">
+              <button
+                type="button"
+                onClick={() => setLang('en')}
+                className={`px-2.5 py-1 rounded font-body text-xs font-medium transition-colors ${
+                  lang === 'en' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => setLang('ar')}
+                className={`px-2.5 py-1 rounded font-body text-xs font-medium transition-colors ${
+                  lang === 'ar' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                AR
+              </button>
+            </div>
           </div>
 
           <div>
@@ -151,7 +181,7 @@ const SendLeadWhatsAppDialog = ({ lead, trigger }: Props) => {
                       : 'bg-card text-muted-foreground border-border hover:border-primary/30 hover:text-foreground'
                   }`}
                 >
-                  {templateLabels[key]}
+                  {templateLabels[key][lang]}
                 </button>
               ))}
             </div>
@@ -163,7 +193,8 @@ const SendLeadWhatsAppDialog = ({ lead, trigger }: Props) => {
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               rows={10}
-              className="font-body text-sm"
+              className={`font-body text-sm ${lang === 'ar' ? 'text-right' : 'text-left'}`}
+              dir={lang === 'ar' ? 'rtl' : 'ltr'}
             />
             <p className="font-body text-xs text-muted-foreground mt-1">
               Opens WhatsApp with this message pre-filled. Tap "Send" inside WhatsApp to deliver.
