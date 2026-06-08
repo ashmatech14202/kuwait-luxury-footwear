@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useMemo } from 'react';
 import { useCategories, useAddCategory, useUpdateCategory, useDeleteCategory, type DbCategory } from '@/hooks/useCategories';
 import { useProducts } from '@/hooks/useDatabase';
 import { useCategoryProductIds, useSyncCategoryProducts, useAllProductCategories } from '@/hooks/useProductCategories';
+import { useAllProductVariations } from '@/hooks/useProductVariations';
 import { uploadProductImage, deleteProductImage } from '@/lib/image-upload';
 import { Plus, Pencil, Trash2, X, Search, Upload, ImageIcon, Loader2, Package } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';

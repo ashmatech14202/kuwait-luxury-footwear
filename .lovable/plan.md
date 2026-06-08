@@ -1,46 +1,57 @@
 ## Goal
-Let admins create **staff** users with granular per-section access (e.g. only Products, only Orders, etc.). Admin can edit/revoke their permissions at any time.
+Admin Categories page এ প্রতিটি ক্যাটাগরির জন্য দুটি মেট্রিক দেখাতে হবে:
+1. **Product Count** — ক্যাটাগরিতে কতটি প্রোডাক্ট আছে
+2. **Total Stock** — ক্যাটাগরির সব প্রোডাক্ট মিলিয়ে মোট স্টক কত
 
-## Approach
+## Current State
+- `CategoriesManager` page এ ইতিমধ্যে `productCountByCategory` calculate করা হয়েছে (ছোট icon badge এ দেখানো হয়)
+- Product count ও stock কোনো dedicated column এ দেখানো হয় না
+- `useProducts()` ডেটা আসে, `useAllProductCategories()` link আসে
+- Product variations এর stock আলাদা `product_variations` table এ
 
-### 1. Database
-- Add `'staff'` value to the existing `app_role` enum (so it lives alongside `admin` / `driver`).
-- New table `staff_permissions`:
-  - `user_id uuid` (one row per staff user)
-  - `permissions text[]` — list of allowed section keys (e.g. `products`, `orders`, `categories`, `banners`, `coupons`, `reviews`, `shipping`, `pages`, `customers`, `analytics`, `marketing`, `settings`, `team`, `leads`, `best_sellers`)
-  - RLS: admins manage all, staff can read their own row.
-- Security definer helper `has_staff_permission(_user_id, _key text)` → boolean, used by frontend guards.
+## Plan
 
-### 2. Edge function `assign-role`
-- Allow `role: 'staff'`.
-- New actions:
-  - `set_permissions` — admin sets `permissions[]` for a given `user_id`.
-  - `list` already returns roles; extend response to include each user's `staff_permissions`.
+### 1. Backend Query — All Variations Hook
+`src/hooks/useProductVariations.ts` এ একটি নতুন hook যোগ করব:
+```tsx
+export const useAllProductVariations = () => useQuery({
+  queryKey: ['product-variations', 'all'],
+  queryFn: async () => {
+    const { data, error } = await supabase.from('product_variations').select('*');
+    if (error) throw error;
+    return data as ProductVariation[];
+  },
+});
+```
 
-### 3. Auth hook
-- Extend `useAdminAuth` with `isStaff` and `permissions: string[]` (loaded from `staff_permissions` table for the signed-in user).
-- `isAdmin` keeps full access; `isStaff` is gated by `permissions`.
+### 2. Stock Calculation Logic in CategoriesManager
+`CategoriesManager` এ নতুন `useMemo`:
 
-### 4. Route protection
-- Update `ProtectedAdminRoute` to accept an optional `permission` prop.
-  - Admin → always allowed.
-  - Staff → allowed only if `permissions` includes the key.
-  - Otherwise → redirect to admin dashboard with toast "Access denied".
-- Apply per-route in `App.tsx` (each admin route gets its section key).
+- `categoryStockById`: category_id → total stock
+- প্রতিটি category এর জন্য:
+  - linked product IDs বের করো
+  - প্রতিটি product এর জন্য:
+    - যদি product এর variations থাকে → সব variation.stock যোগ করো
+    - নাহলে → product.stock যোগ করো
 
-### 5. Admin Layout
-- Hide sidebar/nav items the staff user doesn't have permission for. Dashboard remains visible to everyone signed in.
+### 3. UI — Table Columns
+Category table এ দুটি নতুন column যোগ করব (Slug ও Parent এর মাঝে/পাশে):
 
-### 6. TeamManager UI
-- Add **Staff** to the role dropdown (alongside Driver / Admin).
-- When the selected role is `staff`, show a checkbox grid of all section keys to pick initial permissions.
-- For each existing staff member in the list, show an inline "Permissions" editor (checkbox grid + Save) — admin can update or revoke any time.
-- Removing the `staff` role also clears their permissions row.
+| Image | Name | Products | Stock | Slug | Parent | Status | Actions |
 
-## Sections (permission keys)
-`products, categories, orders, leads, customers, imported_customers, banners, coupons, reviews, shipping, pages, analytics, visitor_analytics, marketing, settings, team, best_sellers, activity_logs, bulk_whatsapp, reply_maker, customer_lookup`
+- **Products column**: badge style এ count দেখাবে (যেমন ৪টি প্রোডাক্ট)
+- **Stock column**: সংখ্যা দেখাবে, color coding:
+  - 0 → red/destructive
+  - ১-১০ → yellow/warning
+  - ১০+ → green/success
 
-## Out of scope
-- No change to driver flow.
-- No change to public storefront.
-- Existing admins keep full unrestricted access.
+### 4. Responsive
+- Mobile এ Products ও Stock column hide হবে (`hidden md:table-cell`)
+- Action button এর badge remove করা হবে (যাতে UI cluttered না হয়)
+
+### 5. No DB Migration Needed
+কোনো schema change নেই, শুধু frontend calculation ও UI change.
+
+## Files to Change
+- `src/hooks/useProductVariations.ts` — new hook
+- `src/pages/admin/CategoriesManager.tsx` — stock calculation + new table columns
