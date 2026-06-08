@@ -1,8 +1,9 @@
 import { useState, useMemo } from 'react';
 import { useCheckoutLeads, useUpdateCheckoutLead, useDeleteCheckoutLead, type CheckoutLead } from '@/hooks/useCheckoutLeads';
-import { Search, Trash2, Eye, Phone, CheckCircle, UserCheck, X } from 'lucide-react';
+import { Search, Trash2, Eye, Phone, CheckCircle, UserCheck, X, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
+import SendLeadWhatsAppDialog from '@/components/admin/SendLeadWhatsAppDialog';
 
 const statusColors: Record<string, string> = {
   pending_checkout: 'bg-yellow-100 text-yellow-700',
