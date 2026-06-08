@@ -43,6 +43,36 @@ const buildTemplates = (lead: CheckoutLead, siteName: string) => {
   } as const;
 };
 
+const buildArabicTemplates = (lead: CheckoutLead, siteName: string) => {
+  const name = lead.customer_name?.trim() || 'عميلنا العزيز';
+  const total = `${Number(lead.cart_total).toFixed(3)} د.ك`;
+  const items = (lead.cart_items as any[]) || [];
+  const itemsLines = items.length
+    ? items
+        .map((i: any) => {
+          const n = i.productName || i.name || 'منتج';
+          const size = i.size ? ` (المقاس ${i.size})` : '';
+          const color = i.color ? ` · اللون ${i.color}` : '';
+          const qty = i.quantity || 1;
+          const sub = ((Number(i.price) || 0) * qty).toFixed(3);
+          return `• ${n}${size}${color} ×${qty} = ${sub} د.ك`;
+        })
+        .join('\n')
+    : '—';
+  const firstItem = items[0]?.productName || items[0]?.name || 'المنتج';
+
+  return {
+    reminder: `مرحبا ${name}! 👋\n\nنحن ${siteName}. لاحظنا أنك كنت تنهي طلبك لكن لم تكمل الشراء. سلتك ما زالت محفوظة:\n\n${itemsLines}\n\n*الإجمالي: ${total}*\n\nهل تريد أن نؤكد الطلب ونوصله لك اليوم؟ فقط رد بـ *YES* وسنقوم بالباقي. 🚚💨\n\n— فريق ${siteName}`,
+    discount: `مرحبا ${name}! 🎁\n\nلاحظنا أنك كنت على وشك طلب *${firstItem}* من ${siteName} لكن لم تكمل.\n\nأخبار سارة — نقدم لك *خصم 10%* إذا أكدت الطلب اليوم!\n\nمحتويات سلتك:\n${itemsLines}\n\n*الإجمالي: ${total}* (قبل الخصم)\n\nرد بـ *CONFIRM* وسنطبق الخصم + توصيل مجاني + دفع عند الاستلام في جميع مناطق الكويت. 🇰🇼\n\n— فريق ${siteName}`,
+    stock_warning: `مرحبا ${name}، ⏰\n\nتنبيه سريع من ${siteName} — المنتجات في سلتك *على وشك النفاد*:\n\n${itemsLines}\n\n*الإجمالي: ${total}*\n\nلا تفوت مقاسك! رد بـ *YES* الآن وسنحجزه لك مع توصيل ودفع عند الاستلام. 🚚\n\n— فريق ${siteName}`,
+    help: `مرحبا ${name}! 👋\n\nنحن ${siteName}. لاحظنا أنك بدأت الطلب لكن لم تكمل. هل واجهت أي مشكلة؟ 🤔\n\n• مشكلة في الدفع؟ 💳\n• تحتاج مساعدة في اختيار المقاس/اللون؟ 👟\n• سؤال عن التوصيل؟ 🚚\n\nفقط رد هنا — وسنساعدك شخصياً لإنهاء طلبك. ❤️\n\nإجمالي سلتك: *${total}*\n\n— فريق ${siteName}`,
+    cod_offer: `عزيزي ${name}، 💵\n\nلاحظنا أنك لم تكمل طلبك في ${siteName}. لا تقلق — يمكنك الدفع *عند الاستلام* (لا حاجة لدفع مقدم!).\n\n${itemsLines}\n\n*الإجمالي: ${total}*\n🚚 توصيل مجاني في جميع مناطق الكويت\n💵 ادفع فقط عند استلام طلبك\n\nرد بـ *YES* للتأكيد وسنوصل لك خلال 1-2 يوم.\n\n— فريق ${siteName} 🇰🇼`,
+    last_chance: `مرحبا ${name}، ⚠️\n\n*تذكير أخير* من ${siteName} — سلتك ستنتهي قريباً وسنحرر المنتجات للعملاء الآخرين.\n\n${itemsLines}\n\n*الإجمالي: ${total}*\n\nإذا كنت ما زلت تريدها، رد بـ *CONFIRM* الآن وسنوصل لك اليوم/غداً مع دفع عند الاستلام. وإلا سنحرر المخزون. 🙏\n\n— فريق ${siteName}`,
+    custom: `مرحبا ${name}،\n\n`,
+  } as const;
+};
+
+
 type TemplateKey = keyof ReturnType<typeof buildTemplates>;
 
 const templateLabels: Record<TemplateKey, string> = {
