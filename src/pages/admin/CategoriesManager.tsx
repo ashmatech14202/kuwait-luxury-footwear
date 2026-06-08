@@ -344,22 +344,25 @@ const CategoriesManager = () => {
                         <input
                           type="number"
                           min={0}
-                          defaultValue={cat.sort_order ?? 0}
-                          key={`so-${cat.id}-${cat.sort_order ?? 0}`}
+                          placeholder="—"
+                          defaultValue={cat.sort_order && cat.sort_order > 0 ? cat.sort_order : ''}
+                          key={`so-${cat.id}-${cat.sort_order ?? 'none'}`}
                           onBlur={async (e) => {
-                            const val = parseInt(e.target.value, 10);
-                            const next = isNaN(val) || val < 0 ? 0 : val;
-                            if (next === (cat.sort_order ?? 0)) return;
+                            const raw = e.target.value.trim();
+                            const parsed = raw === '' ? null : parseInt(raw, 10);
+                            const next = parsed === null || isNaN(parsed) || parsed <= 0 ? null : parsed;
+                            const current = cat.sort_order && cat.sort_order > 0 ? cat.sort_order : null;
+                            if (next === current) return;
                             try {
                               await updateCategory.mutateAsync({ id: cat.id, sort_order: next });
-                              toast.success(`Order set to ${next}`);
+                              toast.success(next === null ? 'Order cleared' : `Order set to ${next}`);
                             } catch {
                               toast.error('Failed to update order');
                             }
                           }}
                           onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
                           className="w-16 px-2 py-1 mr-1 border border-border bg-background rounded-md font-body text-xs text-center text-foreground focus:outline-none focus:border-primary"
-                          title="Display order (1 = first, 0 = default newest-first)"
+                          title="Display order (set a number to pin position; empty = default)"
                         />
                         <button
                           onClick={() => { setProductPickerCat(cat); setProductPickerSearch(''); }}
