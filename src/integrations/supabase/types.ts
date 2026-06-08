@@ -502,18 +502,21 @@ export type Database = {
           created_at: string
           id: string
           product_id: string
+          sort_order: number | null
         }
         Insert: {
           category_id: string
           created_at?: string
           id?: string
           product_id: string
+          sort_order?: number | null
         }
         Update: {
           category_id?: string
           created_at?: string
           id?: string
           product_id?: string
+          sort_order?: number | null
         }
         Relationships: [
           {

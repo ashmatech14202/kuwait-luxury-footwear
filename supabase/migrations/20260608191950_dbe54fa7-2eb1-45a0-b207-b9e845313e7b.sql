@@ -1,0 +1,1 @@
+ALTER TABLE public.product_categories ADD COLUMN IF NOT EXISTS sort_order integer; CREATE INDEX IF NOT EXISTS idx_product_categories_cat_sort ON public.product_categories(category_id, sort_order);

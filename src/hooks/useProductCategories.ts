@@ -5,6 +5,7 @@ export interface DbProductCategory {
   id: string;
   product_id: string;
   category_id: string;
+  sort_order: number | null;
   created_at: string;
 }
 
@@ -34,14 +35,16 @@ export const useProductCategoryIds = (productId: string) => useQuery({
   enabled: !!productId,
 });
 
-/** Products linked to a single category. */
+/** Products linked to a single category, ordered by admin-defined sort_order then creation. */
 export const useCategoryProductIds = (categoryId: string) => useQuery({
   queryKey: ['product_categories', 'category', categoryId],
   queryFn: async () => {
     const { data, error } = await supabase
       .from('product_categories')
-      .select('product_id')
-      .eq('category_id', categoryId);
+      .select('product_id, sort_order, created_at')
+      .eq('category_id', categoryId)
+      .order('sort_order', { ascending: true, nullsFirst: false })
+      .order('created_at', { ascending: false });
     if (error) throw error;
     return (data || []).map(r => r.product_id);
   },
@@ -68,7 +71,7 @@ export const useSyncProductCategories = () => {
   });
 };
 
-/** Replace the full set of products for a category. */
+/** Replace the full set of products for a category. The array order is persisted as sort_order. */
 export const useSyncCategoryProducts = () => {
   const qc = useQueryClient();
   return useMutation({
@@ -79,7 +82,11 @@ export const useSyncCategoryProducts = () => {
         .eq('category_id', categoryId);
       if (delErr) throw delErr;
       if (productIds.length > 0) {
-        const rows = productIds.map(pid => ({ product_id: pid, category_id: categoryId }));
+        const rows = productIds.map((pid, idx) => ({
+          product_id: pid,
+          category_id: categoryId,
+          sort_order: idx,
+        }));
         const { error: insErr } = await supabase.from('product_categories').insert(rows);
         if (insErr) throw insErr;
       }
