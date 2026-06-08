@@ -234,6 +234,26 @@ const CategoriesManager = () => {
     }
   };
 
+  const moveCategoryPriority = async (cat: DbCategory, dir: -1 | 1) => {
+    const sorted = [...categories].sort(
+      (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)
+    );
+    const idx = sorted.findIndex(c => c.id === cat.id);
+    const j = idx + dir;
+    if (j < 0 || j >= sorted.length) return;
+    const other = sorted[j];
+    const aSO = cat.sort_order && cat.sort_order > 0 ? cat.sort_order : idx + 1;
+    const bSO = other.sort_order && other.sort_order > 0 ? other.sort_order : j + 1;
+    try {
+      await Promise.all([
+        updateCategory.mutateAsync({ id: cat.id, sort_order: bSO }),
+        updateCategory.mutateAsync({ id: other.id, sort_order: aSO }),
+      ]);
+    } catch {
+      toast.error('Failed to reorder');
+    }
+  };
+
   const handleToggleActive = async (cat: DbCategory) => {
     try {
       await updateCategory.mutateAsync({ id: cat.id, is_active: !cat.is_active });
