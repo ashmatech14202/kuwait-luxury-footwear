@@ -275,9 +275,19 @@ const CheckoutLeadsManager = () => {
                 <div>Updated: {new Date(viewingLead.updated_at).toLocaleString('en-GB')}</div>
               </div>
 
-              <div className="flex gap-2 pt-2">
-                <Button size="sm" variant={viewingLead.contacted ? 'outline' : 'default'} onClick={() => { handleMarkContacted(viewingLead); setViewingLead({ ...viewingLead, contacted: !viewingLead.contacted }); }} className="flex-1 gap-1.5">
-                  <Phone className="h-3.5 w-3.5" /> {viewingLead.contacted ? 'Unmark Contacted' : 'Mark Contacted'}
+              <div className="flex flex-wrap gap-2 pt-2">
+                {viewingLead.customer_phone && (
+                  <SendLeadWhatsAppDialog
+                    lead={viewingLead}
+                    trigger={
+                      <Button size="sm" className="gap-1.5 bg-green-600 hover:bg-green-700 text-white">
+                        <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
+                      </Button>
+                    }
+                  />
+                )}
+                <Button size="sm" variant={viewingLead.contacted ? 'outline' : 'default'} onClick={() => { handleMarkContacted(viewingLead); setViewingLead({ ...viewingLead, contacted: !viewingLead.contacted }); }} className="gap-1.5">
+                  <Phone className="h-3.5 w-3.5" /> {viewingLead.contacted ? 'Unmark' : 'Mark Contacted'}
                 </Button>
                 {viewingLead.status === 'pending_checkout' && (
                   <Button size="sm" variant="outline" onClick={() => { handleMarkAbandoned(viewingLead.id); setViewingLead({ ...viewingLead, status: 'abandoned' }); }} className="gap-1.5">
