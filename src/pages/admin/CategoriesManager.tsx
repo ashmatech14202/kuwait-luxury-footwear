@@ -4,7 +4,7 @@ import { useProducts } from '@/hooks/useDatabase';
 import { useCategoryProductIds, useSyncCategoryProducts, useAllProductCategories } from '@/hooks/useProductCategories';
 import { useAllProductVariations } from '@/hooks/useProductVariations';
 import { uploadProductImage, deleteProductImage } from '@/lib/image-upload';
-import { Plus, Pencil, Trash2, X, Search, Upload, ImageIcon, Loader2, Package } from 'lucide-react';
+import { Plus, Pencil, Trash2, X, Search, Upload, ImageIcon, Loader2, Package, ArrowUp, ArrowDown, GripVertical } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -89,8 +89,24 @@ const CategoriesManager = () => {
     );
   }, [allProducts, productPickerSearch]);
 
+  const productById = useMemo(() => {
+    const map: Record<string, typeof allProducts[number]> = {};
+    for (const p of allProducts) map[p.id] = p;
+    return map;
+  }, [allProducts]);
+
   const togglePickedProduct = (id: string) => {
     setPickedProductIds(prev => prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id]);
+  };
+
+  const moveProduct = (idx: number, dir: -1 | 1) => {
+    setPickedProductIds(prev => {
+      const next = [...prev];
+      const j = idx + dir;
+      if (j < 0 || j >= next.length) return prev;
+      [next[idx], next[j]] = [next[j], next[idx]];
+      return next;
+    });
   };
 
   const saveCategoryProducts = async () => {
