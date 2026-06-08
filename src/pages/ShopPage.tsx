@@ -103,10 +103,16 @@ const ShopPage = () => {
 
   const filtered = useMemo(() => {
     const activeCategory = dbCategories.find(c => c.slug === categoryFilter);
+    const linksForCategory = activeCategory
+      ? productCategoryLinks.filter(l => l.category_id === activeCategory.id)
+      : [];
     const productIdsInCategory = activeCategory
-      ? new Set(productCategoryLinks.filter(l => l.category_id === activeCategory.id).map(l => l.product_id))
+      ? new Set(linksForCategory.map(l => l.product_id))
       : null;
-    return products.filter(p => {
+    const sortOrderByProduct = new Map<string, number | null>();
+    linksForCategory.forEach(l => sortOrderByProduct.set(l.product_id, l.sort_order));
+
+    const list = products.filter(p => {
       if (categoryFilter) {
         const inLegacy = p.category === categoryFilter;
         const inLinks = productIdsInCategory?.has(p.id) ?? false;
@@ -120,6 +126,22 @@ const ShopPage = () => {
       }
       return true;
     });
+
+    // When viewing a specific category, honor admin-defined sort_order (nulls keep default newest-first).
+    if (activeCategory) {
+      const indexByProduct = new Map(list.map((p, i) => [p.id, i]));
+      list.sort((a, b) => {
+        const sa = sortOrderByProduct.get(a.id);
+        const sb = sortOrderByProduct.get(b.id);
+        const hasA = sa !== null && sa !== undefined;
+        const hasB = sb !== null && sb !== undefined;
+        if (hasA && hasB) return (sa as number) - (sb as number);
+        if (hasA) return -1;
+        if (hasB) return 1;
+        return (indexByProduct.get(a.id)! - indexByProduct.get(b.id)!);
+      });
+    }
+    return list;
     }, [products, categoryFilter, search, priceRange, sizeFilter, inStockSizesByProduct, dbCategories, productCategoryLinks]);
 
   const setCategory = (cat: string) => {
