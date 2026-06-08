@@ -85,6 +85,7 @@ const templateLabels: Record<TemplateKey, { en: string; ar: string }> = {
   elite_promo: { en: '👑 Elite Customer Promo', ar: '👑 عرض العملاء المميزين' },
   video_review: { en: '🎥 Video Review Offer', ar: '🎥 عرض فيديو التقييم' },
   tiktok_old: { en: '📱 TikTok → Website', ar: '📱 من TikTok إلى الموقع' },
+  gift_socks: { en: '🧦 Gift Socks Followup', ar: '🧦 متابعة هدية الجوارب' },
   custom: { en: 'Custom Message', ar: 'رسالة مخصصة' },
 };
 
