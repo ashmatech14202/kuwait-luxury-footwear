@@ -30,6 +30,7 @@ const CategoriesManager = () => {
   const { data: categories = [], isLoading } = useCategories();
   const { data: allProducts = [] } = useProducts();
   const { data: allLinks = [] } = useAllProductCategories();
+  const { data: allVariations = [] } = useAllProductVariations();
   const addCategory = useAddCategory();
   const updateCategory = useUpdateCategory();
   const deleteCategory = useDeleteCategory();
@@ -58,6 +59,28 @@ const CategoriesManager = () => {
     }
     return map;
   }, [allLinks]);
+
+  const stockByProduct = useMemo(() => {
+    const variationStockMap: Record<string, number> = {};
+    const variationCountMap: Record<string, number> = {};
+    for (const v of allVariations) {
+      variationStockMap[v.product_id] = (variationStockMap[v.product_id] || 0) + (Number(v.stock) || 0);
+      variationCountMap[v.product_id] = (variationCountMap[v.product_id] || 0) + 1;
+    }
+    const map: Record<string, number> = {};
+    for (const p of allProducts) {
+      map[p.id] = variationCountMap[p.id] ? variationStockMap[p.id] : (Number(p.stock) || 0);
+    }
+    return map;
+  }, [allProducts, allVariations]);
+
+  const stockByCategory = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const link of allLinks) {
+      map[link.category_id] = (map[link.category_id] || 0) + (stockByProduct[link.product_id] || 0);
+    }
+    return map;
+  }, [allLinks, stockByProduct]);
 
   const filteredPickerProducts = useMemo(() => {
     const q = productPickerSearch.toLowerCase();
