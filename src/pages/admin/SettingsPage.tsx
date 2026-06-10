@@ -152,6 +152,15 @@ const SettingsPage = () => {
           <Field form={form} setForm={setForm} label="WhatsApp Number" field="whatsapp_number" placeholder="+96512345678" />
         </Section>
 
+        <Section title="Call to Order Button (Product Page)">
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" checked={!!form.call_button_enabled}
+              onChange={e => setForm(prev => ({ ...prev, call_button_enabled: e.target.checked }))} />
+            <span className="font-body text-sm text-foreground">Show "Call to Order" button on product pages</span>
+          </label>
+          <Field form={form} setForm={setForm} label="Call Number" field="call_button_number" placeholder="+96512345678" />
+        </Section>
+
         <Section title="Social Media Links">
           <div className="grid grid-cols-2 gap-4">
             <Field form={form} setForm={setForm} label="Instagram URL" field="instagram_url" placeholder="https://instagram.com/..." />
