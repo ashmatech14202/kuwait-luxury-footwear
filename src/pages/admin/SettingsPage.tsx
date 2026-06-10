@@ -79,6 +79,8 @@ const SettingsPage = () => {
         badge_return_policy: s.badge_return_policy || '',
         badge_cod: s.badge_cod || '',
         promotion_cost_usd: Number(s.promotion_cost_usd) || 0,
+        call_button_enabled: !!s.call_button_enabled,
+        call_button_number: s.call_button_number || '',
       });
     }
   }, [settings]);
