@@ -287,6 +287,16 @@ const ProductPage = () => {
                 Order on WhatsApp
               </a>
 
+              {(settings as any)?.call_button_enabled && (settings as any)?.call_button_number && (
+                <a
+                  href={`tel:${String((settings as any).call_button_number).replace(/[^0-9+]/g, '')}`}
+                  className="w-full h-12 bg-primary text-primary-foreground font-body text-sm font-bold tracking-wider uppercase hover:bg-primary/90 transition-all duration-300 rounded-sm flex items-center justify-center gap-2 mb-8"
+                >
+                  <Phone className="w-5 h-5" />
+                  Call to Order
+                </a>
+              )}
+
               <div className="space-y-3 border-t border-border pt-6">
                 {[
                   { icon: Shield, text: (settings as any)?.badge_authentic || t('product.authentic') },
