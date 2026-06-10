@@ -744,6 +744,8 @@ export type Database = {
           badge_cod: string | null
           badge_free_delivery: string | null
           badge_return_policy: string | null
+          call_button_enabled: boolean
+          call_button_number: string | null
           contact_address: string | null
           contact_email: string | null
           contact_phone: string | null
@@ -793,6 +795,8 @@ export type Database = {
           badge_cod?: string | null
           badge_free_delivery?: string | null
           badge_return_policy?: string | null
+          call_button_enabled?: boolean
+          call_button_number?: string | null
           contact_address?: string | null
           contact_email?: string | null
           contact_phone?: string | null
@@ -842,6 +846,8 @@ export type Database = {
           badge_cod?: string | null
           badge_free_delivery?: string | null
           badge_return_policy?: string | null
+          call_button_enabled?: boolean
+          call_button_number?: string | null
           contact_address?: string | null
           contact_email?: string | null
           contact_phone?: string | null
