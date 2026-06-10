@@ -734,6 +734,65 @@ export type Database = {
           },
         ]
       }
+      salary_payments: {
+        Row: {
+          amount: number
+          bonus: number
+          created_at: string
+          created_by: string | null
+          deduction: number
+          employee_id: string
+          id: string
+          net_amount: number
+          notes: string | null
+          paid_at: string | null
+          payment_method: string | null
+          period_month: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          amount?: number
+          bonus?: number
+          created_at?: string
+          created_by?: string | null
+          deduction?: number
+          employee_id: string
+          id?: string
+          net_amount?: number
+          notes?: string | null
+          paid_at?: string | null
+          payment_method?: string | null
+          period_month: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          bonus?: number
+          created_at?: string
+          created_by?: string | null
+          deduction?: number
+          employee_id?: string
+          id?: string
+          net_amount?: number
+          notes?: string | null
+          paid_at?: string | null
+          payment_method?: string | null
+          period_month?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "salary_payments_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       shipping_methods: {
         Row: {
           area_zone: string
