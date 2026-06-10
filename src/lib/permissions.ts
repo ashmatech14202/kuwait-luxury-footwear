@@ -20,6 +20,7 @@ export const PERMISSION_SECTIONS: { key: string; label: string }[] = [
   { key: 'shipping', label: 'Shipping Methods' },
   { key: 'pages', label: 'Pages' },
   { key: 'team', label: 'Team & Drivers' },
+  { key: 'employees', label: 'Employees & Salary' },
   { key: 'activity_logs', label: 'Activity Logs' },
   { key: 'settings', label: 'Settings' },
 ];

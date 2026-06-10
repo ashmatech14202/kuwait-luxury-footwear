@@ -41,6 +41,7 @@ import MarketingTrackingPage from "./pages/admin/MarketingTrackingPage.tsx";
 import PagesManager from "./pages/admin/PagesManager.tsx";
 import ReplyMakerPage from "./pages/admin/ReplyMakerPage.tsx";
 import TeamManager from "./pages/admin/TeamManager.tsx";
+import EmployeesManager from "./pages/admin/EmployeesManager.tsx";
 import ActivityLogsPage from "./pages/admin/ActivityLogsPage.tsx";
 import BulkWhatsAppPage from "./pages/admin/BulkWhatsAppPage.tsx";
 import CustomerLookupPage from "./pages/admin/CustomerLookupPage.tsx";
@@ -99,6 +100,7 @@ const App = () => (
                 <Route path="pages" element={<ProtectedAdminRoute permission="pages"><PagesManager /></ProtectedAdminRoute>} />
                 <Route path="reply-maker" element={<ProtectedAdminRoute permission="reply_maker"><ReplyMakerPage /></ProtectedAdminRoute>} />
                 <Route path="team" element={<ProtectedAdminRoute permission="team"><TeamManager /></ProtectedAdminRoute>} />
+                <Route path="employees" element={<ProtectedAdminRoute permission="employees"><EmployeesManager /></ProtectedAdminRoute>} />
                 <Route path="activity-logs" element={<ProtectedAdminRoute permission="activity_logs"><ActivityLogsPage /></ProtectedAdminRoute>} />
                 <Route path="bulk-whatsapp" element={<ProtectedAdminRoute permission="bulk_whatsapp"><BulkWhatsAppPage /></ProtectedAdminRoute>} />
                 <Route path="customer-lookup" element={<ProtectedAdminRoute permission="customer_lookup"><CustomerLookupPage /></ProtectedAdminRoute>} />
