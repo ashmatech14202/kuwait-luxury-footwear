@@ -59,6 +59,7 @@ const SettingsPage = () => {
     facebook_url: '', twitter_url: '', youtube_url: '', instagram_url: '',
     badge_authentic: '', badge_free_delivery: '', badge_return_policy: '', badge_cod: '',
     promotion_cost_usd: 0,
+    call_button_enabled: false, call_button_number: '',
   });
 
   useEffect(() => {
