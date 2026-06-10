@@ -23,8 +23,11 @@ const CheckoutPage = () => {
   const { fbTrackInitiateCheckout, fbTrackPurchase } = useFacebookTracking();
   const { save: saveCheckoutLead, markCompleted: markLeadCompleted } = useCheckoutLeadAutoSave();
   const { data: shippingMethods = [] } = useShippingMethods(true);
+  const { data: settings } = useSettings();
   const { t } = useLanguage();
   const queryClient = useQueryClient();
+
+  const whatsappNumber = ((settings as any)?.whatsapp_number || '').replace(/\D/g, '');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderPlaced, setOrderPlaced] = useState(false);
