@@ -47,7 +47,7 @@ const buildTemplates = (order: DbOrder, siteName: string, whatsappNumber: string
   } as const;
 };
 
-const buildArabicTemplates = (order: DbOrder, siteName: string) => {
+const buildArabicTemplates = (order: DbOrder, siteName: string, whatsappNumber: string) => {
   const name = order.customer_name || 'عميلنا العزيز';
   const num = order.order_number;
   const total = `${Number(order.total).toFixed(3)} د.ك`;
@@ -58,12 +58,15 @@ const buildArabicTemplates = (order: DbOrder, siteName: string) => {
   const items = (order.items as any[]) || [];
   const itemsLines = items.map((i: any) => `• ${i.productName} — ${i.size}/${i.color} ×${i.quantity} = ${(Number(i.price) * Number(i.quantity)).toFixed(3)} د.ك`).join('\n');
   const invoice = `🧾 *فاتورة — ${num}*\n${siteName}\nالتاريخ: ${new Date(order.created_at).toLocaleDateString('en-GB')}\n\n*فاتورة إلى:*\n${name}\n${order.customer_phone}\n${order.shipping_address}\n\n*المنتجات:*\n${itemsLines}\n\n*المجموع الفرعي:* ${c.itemsSubtotal.toFixed(3)} د.ك\n*التوصيل:* ${c.deliveryCharge === 0 ? 'مجاني' : c.deliveryCharge.toFixed(3) + ' د.ك'}${c.extraCharge > 0 ? `\n*رسوم إضافية:* ${c.extraCharge.toFixed(3)} د.ك` : ''}\n*الإجمالي:* ${c.total.toFixed(3)} د.ك\n\nطريقة الدفع: ${order.payment_method.toUpperCase()}\n\nشكراً لتسوقك مع ${siteName}! ❤️`;
+  const saveNumberNote = whatsappNumber
+    ? `\n\n📲 *احفظ رقمنا ${whatsappNumber} على واتساب* لتصلك:\n✅ تحديثات فورية لكل طلب\n🆕 تنبيهات المجموعات الجديدة\n🔥 خصومات وعروض حصرية\n— ${siteName}`
+    : `\n\n📲 *احفظ رقمنا على واتساب* لتصلك:\n✅ تحديثات فورية لكل طلب\n🆕 تنبيهات المجموعات الجديدة\n🔥 خصومات وعروض حصرية\n— ${siteName}`;
   return {
     invoice,
-    pending: `مرحبا ${name}،\n\nشكراً لطلبك ${num} من ${siteName}!\nالإجمالي: ${total}\n\nلقد استلمنا طلبك وسنقوم بتأكيده قريباً.\n\n— ${siteName}`,
-    confirmed: `مرحبا ${name}،\n\nأخبار رائعة! تم تأكيد طلبك ${num}.\nالإجمالي: ${total}\n\nسنقوم بتجهيزه للشحن قريباً.\n\n— ${siteName}`,
-    shipped: `مرحبا ${name}،\n\nتم شحن طلبك ${num} وهو في الطريق إليك! 🚚\nالإجمالي: ${total}${hasDriver ? `\n\nمندوب التوصيل:\n👤 ${driverName || 'المندوب'}${driverPhone ? `\n📞 ${driverPhone}` : ''}\n\nسيتواصل معك قبل التوصيل.` : '\n\nسيتواصل معك المندوب قبل التوصيل.'}\n\n— ${siteName}`,
-    delivered: `مرحبا ${name}،\n\nتم توصيل طلبك ${num}. ✅\nنتمنى أن ينال إعجابك!\n\nيسعدنا سماع رأيك.\n\n— ${siteName}`,
+    pending: `مرحبا ${name}،\n\nشكراً لطلبك ${num} من ${siteName}!\nالإجمالي: ${total}\n\nلقد استلمنا طلبك وسنقوم بتأكيده قريباً.${saveNumberNote}`,
+    confirmed: `مرحبا ${name}،\n\nأخبار رائعة! تم تأكيد طلبك ${num}.\nالإجمالي: ${total}\n\nسنقوم بتجهيزه للشحن قريباً.${saveNumberNote}`,
+    shipped: `مرحبا ${name}،\n\nتم شحن طلبك ${num} وهو في الطريق إليك! 🚚\nالإجمالي: ${total}${hasDriver ? `\n\nمندوب التوصيل:\n👤 ${driverName || 'المندوب'}${driverPhone ? `\n📞 ${driverPhone}` : ''}\n\nسيتواصل معك قبل التوصيل.` : '\n\nسيتواصل معك المندوب قبل التوصيل.'}${saveNumberNote}`,
+    delivered: `مرحبا ${name}،\n\nتم توصيل طلبك ${num}. ✅\nنتمنى أن ينال إعجابك!\n\nيسعدنا سماع رأيك.${saveNumberNote}`,
     cancelled: `مرحبا ${name}،\n\nتم إلغاء طلبك ${num}.\nإذا كان هذا عن طريق الخطأ أو تحتاج مساعدة، يرجى الرد على هذه الرسالة.\n\n— ${siteName}`,
     no_answer: `مرحبا ${name}، 👋\n\nنحن ${siteName}. حاولنا الاتصال بك عدة مرات بخصوص طلبك ${num} (الإجمالي: ${total})، لكن لم نتمكن من الوصول إليك. 📞\n\nيرجى تأكيد التالي حتى نتمكن من توصيل طلبك:\n\n1️⃣ هل ما زلت تريد الطلب؟\n2️⃣ ما هو الوقت المناسب للاتصال بك؟\n3️⃣ عنوان ومنطقة التوصيل؟\n\nيرجى الرد على هذه الرسالة أو الاتصال بنا. إذا لم نسمع منك خلال 24 ساعة، قد يتم إلغاء طلبك تلقائياً. 🙏\n\nشكراً لك،\n${siteName}`,
     cod_emotional: `عزيزي ${name}، 💔\n\nلاحظنا أنك طلبت بنظام الدفع عند الاستلام ${num} (الإجمالي: ${total}) من ${siteName}، لكن لا نستطيع الوصول إليك. 📞\n\nنحن مشروع صغير 🏪 — كل طلب يعني لنا الكثير. عندما يُلغى طلب COD بدون الرد على المكالمة، يسبب لنا *خسارة كبيرة*:\n\n• ندفع للمندوب ذهاباً وإياباً 🚚\n• المنتجات محجوزة وممنوعة عن عملاء آخرين 📦\n• فريقنا يقضي ساعات في التجهيز والتغليف 👨‍💼\n• وقت ووقود التوصيل يضيع ⛽\n\nإذا لم تعد تريد الطلب، فقط رد بكلمة *"إلغاء"* — سنتفهم. 🙏\nأما إذا كنت ما زلت تريده، يرجى الرد على المكالمة أو رد بكلمة *"تأكيد"* وسنوصله لك بكل سرور. 😊\n\nردك البسيط يعني لنا العالم. ❤️\n\nمع التحية،\nفريق ${siteName}`,
@@ -71,6 +74,7 @@ const buildArabicTemplates = (order: DbOrder, siteName: string) => {
     video_review: `مرحبا ${name}! 🎉\n\nأخبار رائعة — تم توصيل طلبك ${num} بنجاح! ✅ نتمنى أن ينال الحذاء الجديد إعجابك.\n\nلدينا *عرض حصري* لك:\n\n🎥 *سجل فيديو تقييم سريع* وأنت ترتدي/تستخدم المنتج\n🎁 *احصل على خصم 40%* على *أي حذاء* من اختيارك!\n\nالطريقة:\n1️⃣ سجل فيديو قصير (10-30 ثانية) للمنتج\n2️⃣ أرسله لنا على واتساب\n3️⃣ سنرسل لك *كود خصم 40%* شخصي فوراً\n\nهذه طريقتنا لقول شكراً لثقتك بـ ${siteName}. ❤️\n\nجاهز؟ فقط رد بـ *"أريد التقييم!"* وسنوجهك.\n\n— فريق ${siteName} 🇰🇼`,
     tiktok_old: `مرحبا ${name}! 👋\n\nلقد اشتريت منا أحذية عبر TikTok سابقاً — شكراً على ثقتك! 🙏\n\nلدينا أخبار مثيرة: ${siteName} الآن متاح على موقعنا الإلكتروني! 🎉\n\n🛒 جميع الماركات الكبرى في مكان واحد — Nike و Adidas و Puma و Jordan وغيرها\n⭐ جودة أفضل، منتجات أصلية 100%\n🔥 مجموعات جديدة كل أسبوع\n🚚 توصيل مجاني في جميع مناطق الكويت\n💵 الدفع عند الاستلام متوفر\n\nلا داعي للبحث في TikTok — تصفح كل شيء بسهولة على موقعنا:\n👉 https://srkcollection.shop/shop\n\nاحتفظنا بشيء مميز لعائلة TikTok. ❤️\n\n— فريق ${siteName} 🇰🇼`,
     gift_socks: `مرحبا ${name}! 🧦🎁\n\nنحن ${siteName} — نتمنى أن تكون مستمتعاً بطلبك ${num}! ❤️\n\nأردنا أن نسألك بسرعة: *هل استلمت زوج الجوارب المجاني* 🧦 الذي أرسلناه كهدية مجانية مع طلبك؟\n\n✅ إذا نعم — نحن سعداء جداً! يرجى الرد بـ *"استلمت 🎁"* وأخبرنا برأيك.\n❌ إذا لا — نعتذر بشدة! يرجى الرد بـ *"لم أستلم"* وسنصلح الأمر فوراً. 🙏\n\nسعادتك تعني لنا كل شيء. 💙\n\n— فريق ${siteName} 🇰🇼`,
+    save_number: `مرحبا ${name}! 👋\n\nشكراً لتسوقك مع ${siteName}! ❤️\n\n📲 *يرجى حفظ رقمنا ${whatsappNumber || ''} على واتساب* حتى لا تفوتك:\n\n✅ تحديثات فورية لكل طلب تقوم به\n🆕 نظرة أولى على المجموعات الجديدة\n🔥 خصومات حصرية وعروض محدودة\n📦 إشعارات التوصيل والتتبع\n\nفقط اضغط *حفظ* في هذه المحادثة — بهذه البساطة! 🙏\n\nنعدك بإرسال التحديثات المهمة فقط.\n\n— فريق ${siteName} 🇰🇼`,
     custom: `مرحبا ${name}،\n\nبخصوص طلبك ${num}:\n\n`,
   } as const;
 };
