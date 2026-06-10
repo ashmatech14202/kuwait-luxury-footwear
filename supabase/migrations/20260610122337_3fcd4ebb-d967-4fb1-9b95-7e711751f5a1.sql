@@ -1,0 +1,1 @@
+ALTER TABLE public.site_settings ADD COLUMN IF NOT EXISTS call_button_enabled boolean NOT NULL DEFAULT false; ALTER TABLE public.site_settings ADD COLUMN IF NOT EXISTS call_button_number text;

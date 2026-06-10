@@ -1,6 +1,6 @@
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useState, useMemo, useEffect } from 'react';
-import { Star, Heart, Minus, Plus, Truck, RefreshCw, Shield, Zap, MessageCircle } from 'lucide-react';
+import { Star, Heart, Minus, Plus, Truck, RefreshCw, Shield, Zap, MessageCircle, Phone } from 'lucide-react';
 import { useActiveProducts, useSettings } from '@/hooks/useDatabase';
 import type { Product } from '@/data/products';
 import { useProductVariations } from '@/hooks/useProductVariations';
@@ -286,6 +286,16 @@ const ProductPage = () => {
                 <MessageCircle className="w-5 h-5" />
                 Order on WhatsApp
               </a>
+
+              {(settings as any)?.call_button_enabled && (settings as any)?.call_button_number && (
+                <a
+                  href={`tel:${String((settings as any).call_button_number).replace(/[^0-9+]/g, '')}`}
+                  className="w-full h-12 bg-primary text-primary-foreground font-body text-sm font-bold tracking-wider uppercase hover:bg-primary/90 transition-all duration-300 rounded-sm flex items-center justify-center gap-2 mb-8"
+                >
+                  <Phone className="w-5 h-5" />
+                  Call to Order
+                </a>
+              )}
 
               <div className="space-y-3 border-t border-border pt-6">
                 {[

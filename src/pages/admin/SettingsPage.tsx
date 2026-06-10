@@ -59,6 +59,7 @@ const SettingsPage = () => {
     facebook_url: '', twitter_url: '', youtube_url: '', instagram_url: '',
     badge_authentic: '', badge_free_delivery: '', badge_return_policy: '', badge_cod: '',
     promotion_cost_usd: 0,
+    call_button_enabled: false, call_button_number: '',
   });
 
   useEffect(() => {
@@ -78,6 +79,8 @@ const SettingsPage = () => {
         badge_return_policy: s.badge_return_policy || '',
         badge_cod: s.badge_cod || '',
         promotion_cost_usd: Number(s.promotion_cost_usd) || 0,
+        call_button_enabled: !!s.call_button_enabled,
+        call_button_number: s.call_button_number || '',
       });
     }
   }, [settings]);
@@ -147,6 +150,15 @@ const SettingsPage = () => {
           </div>
           <Field form={form} setForm={setForm} label="Address" field="contact_address" placeholder="Kuwait City, Kuwait" />
           <Field form={form} setForm={setForm} label="WhatsApp Number" field="whatsapp_number" placeholder="+96512345678" />
+        </Section>
+
+        <Section title="Call to Order Button (Product Page)">
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" checked={!!form.call_button_enabled}
+              onChange={e => setForm(prev => ({ ...prev, call_button_enabled: e.target.checked }))} />
+            <span className="font-body text-sm text-foreground">Show "Call to Order" button on product pages</span>
+          </label>
+          <Field form={form} setForm={setForm} label="Call Number" field="call_button_number" placeholder="+96512345678" />
         </Section>
 
         <Section title="Social Media Links">
