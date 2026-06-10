@@ -103,9 +103,10 @@ const SendWhatsAppDialog = ({ order, trigger }: Props) => {
   const [lang, setLang] = useState<'en' | 'ar'>('en');
   const { data: settings } = useSettings();
   const siteName = settings?.site_name || 'SRK Collection';
+  const whatsappNumber = (settings as any)?.whatsapp_number || '';
 
-  const enTemplates = useMemo(() => buildTemplates(order, siteName), [order, siteName]);
-  const arTemplates = useMemo(() => buildArabicTemplates(order, siteName), [order, siteName]);
+  const enTemplates = useMemo(() => buildTemplates(order, siteName, whatsappNumber), [order, siteName, whatsappNumber]);
+  const arTemplates = useMemo(() => buildArabicTemplates(order, siteName, whatsappNumber), [order, siteName, whatsappNumber]);
   const templates = lang === 'ar' ? arTemplates : enTemplates;
 
   const initialKey: TemplateKey = (Object.keys(enTemplates) as TemplateKey[]).includes(order.status as TemplateKey)
