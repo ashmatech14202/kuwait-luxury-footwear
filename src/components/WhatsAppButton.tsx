@@ -1,9 +1,14 @@
 import { MessageCircle } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useSettings } from '@/hooks/useDatabase';
 
 const WhatsAppButton = () => {
-  const phoneNumber = '96590993896';
+  const { data: settings } = useSettings();
+  const raw = (settings as any)?.whatsapp_number || '96590993896';
+  const phoneNumber = raw.replace(/[^0-9]/g, '');
   const message = encodeURIComponent('Hi! I am interested in your shoes. Can you help me?');
+
+  if (!phoneNumber) return null;
 
   return (
     <motion.a
