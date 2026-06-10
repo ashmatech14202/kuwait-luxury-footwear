@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, CheckCircle, ShieldCheck, Truck, Package } from 'lucide-react';
+import { ArrowLeft, CheckCircle, ShieldCheck, Truck, Package, MessageCircle } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
-import { useAddOrder } from '@/hooks/useDatabase';
+import { useAddOrder, useSettings } from '@/hooks/useDatabase';
 import { getStockAvailabilityIssues } from '@/lib/stock';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCheckoutLeadAutoSave } from '@/hooks/useCheckoutLeads';
@@ -23,8 +23,11 @@ const CheckoutPage = () => {
   const { fbTrackInitiateCheckout, fbTrackPurchase } = useFacebookTracking();
   const { save: saveCheckoutLead, markCompleted: markLeadCompleted } = useCheckoutLeadAutoSave();
   const { data: shippingMethods = [] } = useShippingMethods(true);
+  const { data: settings } = useSettings();
   const { t } = useLanguage();
   const queryClient = useQueryClient();
+
+  const whatsappNumber = ((settings as any)?.whatsapp_number || '').replace(/\D/g, '');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderPlaced, setOrderPlaced] = useState(false);
@@ -169,6 +172,31 @@ const CheckoutPage = () => {
               {t('checkout.go_home')}
             </Link>
           </div>
+
+          {whatsappNumber && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.4 }}
+              className="mt-8 max-w-md mx-auto bg-green-50 border border-green-200 rounded-xl p-5 text-center"
+            >
+              <MessageCircle className="w-8 h-8 mx-auto mb-3 text-green-600" />
+              <h3 className="font-heading text-base font-bold text-green-800 mb-2">
+                Get Order Updates on WhatsApp
+              </h3>
+              <p className="font-body text-sm text-green-700 mb-4">
+                Save our WhatsApp number to receive instant updates on every order, new collection alerts, and exclusive discounts.
+              </p>
+              <a
+                href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent('Hello! I just placed an order. Please save my number for updates. 🙏')}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 bg-green-600 text-white px-6 py-2.5 font-body text-sm font-bold tracking-wider uppercase hover:bg-green-700 transition-all rounded-md"
+              >
+                <MessageCircle className="w-4 h-4" /> Save {whatsappNumber}
+              </a>
+            </motion.div>
+          )}
         </div>
         <Footer />
       </div>
