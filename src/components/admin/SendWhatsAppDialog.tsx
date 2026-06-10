@@ -15,7 +15,7 @@ interface Props {
 
 const sanitizePhone = (phone: string) => phone.replace(/[^\d]/g, '');
 
-const buildTemplates = (order: DbOrder, siteName: string) => {
+const buildTemplates = (order: DbOrder, siteName: string, whatsappNumber: string) => {
   const name = order.customer_name || 'Customer';
   const num = order.order_number;
   const total = `${Number(order.total).toFixed(3)} KWD`;
@@ -26,12 +26,15 @@ const buildTemplates = (order: DbOrder, siteName: string) => {
   const items = (order.items as any[]) || [];
   const itemsLines = items.map((i: any) => `• ${i.productName} — ${i.size}/${i.color} ×${i.quantity} = ${(Number(i.price) * Number(i.quantity)).toFixed(3)} KWD`).join('\n');
   const invoice = `🧾 *INVOICE — ${num}*\n${siteName}\nDate: ${new Date(order.created_at).toLocaleDateString('en-GB')}\n\n*Bill To:*\n${name}\n${order.customer_phone}\n${order.shipping_address}\n\n*Items:*\n${itemsLines}\n\n*Subtotal:* ${c.itemsSubtotal.toFixed(3)} KWD\n*${c.deliveryLabel}:* ${c.deliveryCharge === 0 ? 'Free' : c.deliveryCharge.toFixed(3) + ' KWD'}${c.extraCharge > 0 ? `\n*Other Charges:* ${c.extraCharge.toFixed(3)} KWD` : ''}\n*TOTAL:* ${c.total.toFixed(3)} KWD\n\nPayment: ${order.payment_method.toUpperCase()}\n\nThank you for shopping with ${siteName}! ❤️`;
+  const saveNumberNote = whatsappNumber
+    ? `\n\n📲 *Save our number ${whatsappNumber} on WhatsApp* to get:\n✅ Instant updates on every order\n🆕 New collection alerts\n🔥 Exclusive discounts & offers\n— ${siteName}`
+    : `\n\n📲 *Save our number on WhatsApp* to get:\n✅ Instant updates on every order\n🆕 New collection alerts\n🔥 Exclusive discounts & offers\n— ${siteName}`;
   return {
     invoice,
-    pending: `Hi ${name},\n\nThank you for your order ${num} at ${siteName}!\nTotal: ${total}\n\nWe have received your order and will confirm it shortly.\n\n— ${siteName}`,
-    confirmed: `Hi ${name},\n\nGreat news! Your order ${num} has been confirmed.\nTotal: ${total}\n\nWe will prepare it for shipping soon.\n\n— ${siteName}`,
-    shipped: `Hi ${name},\n\nYour order ${num} has been shipped and is on the way! 🚚\nTotal: ${total}${hasDriver ? `\n\nYour delivery partner:\n👤 ${driverName || 'Driver'}${driverPhone ? `\n📞 ${driverPhone}` : ''}\n\nHe will contact you before delivery.` : '\n\nOur courier will contact you before delivery.'}\n\n— ${siteName}`,
-    delivered: `Hi ${name},\n\nYour order ${num} has been delivered. ✅\nWe hope you love it!\n\nPlease share your feedback with us.\n\n— ${siteName}`,
+    pending: `Hi ${name},\n\nThank you for your order ${num} at ${siteName}!\nTotal: ${total}\n\nWe have received your order and will confirm it shortly.${saveNumberNote}`,
+    confirmed: `Hi ${name},\n\nGreat news! Your order ${num} has been confirmed.\nTotal: ${total}\n\nWe will prepare it for shipping soon.${saveNumberNote}`,
+    shipped: `Hi ${name},\n\nYour order ${num} has been shipped and is on the way! 🚚\nTotal: ${total}${hasDriver ? `\n\nYour delivery partner:\n👤 ${driverName || 'Driver'}${driverPhone ? `\n📞 ${driverPhone}` : ''}\n\nHe will contact you before delivery.` : '\n\nOur courier will contact you before delivery.'}${saveNumberNote}`,
+    delivered: `Hi ${name},\n\nYour order ${num} has been delivered. ✅\nWe hope you love it!\n\nPlease share your feedback with us.${saveNumberNote}`,
     cancelled: `Hi ${name},\n\nYour order ${num} has been cancelled.\nIf this was a mistake or you need help, please reply to this message.\n\n— ${siteName}`,
     no_answer: `Hello ${name}, 👋\n\nThis is ${siteName}. We tried calling you multiple times regarding your order ${num} (Total: ${total}), but couldn't reach you. 📞\n\nCould you please confirm the following so we can deliver your order:\n\n1️⃣ Is your order still confirmed?\n2️⃣ Best time to call you back?\n3️⃣ Delivery address & area?\n\nKindly reply to this message or call us back. If we don't hear from you within 24 hours, your order may be cancelled automatically. 🙏\n\nThank you,\n${siteName}`,
     cod_emotional: `Dear ${name}, 💔\n\nWe noticed you placed a Cash on Delivery order ${num} (Total: ${total}) with us at ${siteName}, but we are unable to reach you on call. 📞\n\nWe are a small business 🏪 — every single order matters to us. When a COD order is cancelled without picking our call, it causes us a *huge loss*:\n\n• We pay the courier both ways 🚚\n• Products are reserved & blocked from other customers 📦\n• Our team spends hours preparing & packing your order 👨‍💼\n• Delivery fuel & time is wasted ⛽\n\nIf you no longer want the order, please just reply with *"Cancel"* — we will understand. 🙏\nBut if you still want it, kindly answer our call or reply *"Confirm"* and we will deliver it to you with a smile. 😊\n\nYour one small reply means the world to us. ❤️\n\nWith love,\n${siteName} Team`,
@@ -39,6 +42,7 @@ const buildTemplates = (order: DbOrder, siteName: string) => {
     video_review: `Hello ${name}! 🎉\n\nGreat news — your order ${num} has been delivered successfully! ✅ We hope you love your new shoes.\n\nWe have an *exclusive offer* just for you:\n\n🎥 *Give us a quick video review* wearing/using your product\n🎁 *Get 40% OFF* on *any ONE pair* of your choice!\n\nHow it works:\n1️⃣ Record a short video (10-30 sec) of your product\n2️⃣ Send it to us on WhatsApp\n3️⃣ We will send you a personal *40% discount code* instantly\n\nIt's our way of saying THANK YOU for trusting ${siteName}. ❤️\n\nReady? Just reply with *"I want to review!"* and we will guide you.\n\n— ${siteName} Team 🇰🇼`,
     tiktok_old: `Hello ${name}! 👋\n\nYou already bought shoes from us on TikTok — thank you for that trust! 🙏\n\nWe have exciting news: ${siteName} is now LIVE on our own website! 🎉\n\n🛒 All top brands in one place — Nike, Adidas, Puma, Jordan & more\n⭐ Better quality, 100% authentic products\n🔥 New collections dropping every week\n🚚 FREE Delivery across Kuwait\n💵 Cash on Delivery available\n\nNo more scrolling TikTok — browse everything easily on our site:\n👉 https://srkcollection.shop/shop\n\nWe saved something special for our TikTok family. ❤️\n\n— ${siteName} Team 🇰🇼`,
     gift_socks: `Hello ${name}! 🧦🎁\n\nThis is ${siteName} — we hope you are enjoying your order ${num}! ❤️\n\nWe wanted to quickly check: *did you receive the FREE pair of socks* 🧦 we sent as a complimentary gift with your delivery?\n\n✅ If YES — we're so happy! Please reply *"Received 🎁"* and let us know how you liked them.\n❌ If NO — we're really sorry! Please reply *"Not received"* and we will make it right immediately. 🙏\n\nYour happiness means everything to us. 💙\n\n— ${siteName} Team 🇰🇼`,
+    save_number: `Hello ${name}! 👋\n\nThank you for shopping with ${siteName}! ❤️\n\n📲 *Please save our WhatsApp number ${whatsappNumber || ''} as a contact* so you never miss:\n\n✅ Instant updates on every order you place\n🆕 First look at new collections & arrivals\n🔥 Exclusive discounts & flash sales\n📦 Delivery notifications & tracking\n\nJust tap *Save* on this chat — it's that simple! 🙏\n\nWe promise to only send updates that matter to you.\n\n— ${siteName} Team 🇰🇼`,
     custom: `Hi ${name},\n\nRegarding your order ${num}:\n\n`,
   } as const;
 };
