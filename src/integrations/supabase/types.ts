@@ -884,6 +884,7 @@ export type Database = {
           whatsapp_access_token: string | null
           whatsapp_app_secret: string | null
           whatsapp_business_account_id: string | null
+          whatsapp_callback_url: string | null
           whatsapp_cloud_enabled: boolean
           whatsapp_default_template: string | null
           whatsapp_number: string | null
@@ -942,6 +943,7 @@ export type Database = {
           whatsapp_access_token?: string | null
           whatsapp_app_secret?: string | null
           whatsapp_business_account_id?: string | null
+          whatsapp_callback_url?: string | null
           whatsapp_cloud_enabled?: boolean
           whatsapp_default_template?: string | null
           whatsapp_number?: string | null
@@ -1000,6 +1002,7 @@ export type Database = {
           whatsapp_access_token?: string | null
           whatsapp_app_secret?: string | null
           whatsapp_business_account_id?: string | null
+          whatsapp_callback_url?: string | null
           whatsapp_cloud_enabled?: boolean
           whatsapp_default_template?: string | null
           whatsapp_number?: string | null
