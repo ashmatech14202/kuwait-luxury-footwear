@@ -123,14 +123,6 @@ const SettingsPage = () => {
     }
   };
 
-  const generateVerifyToken = () => {
-    const arr = new Uint8Array(24);
-    crypto.getRandomValues(arr);
-    const token = Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
-    setForm(prev => ({ ...prev, whatsapp_verify_token: token }));
-    navigator.clipboard?.writeText(token).catch(() => {});
-    toast.success('Verify token generated & copied');
-  };
 
   if (isLoading) return <p className="text-center py-10 text-muted-foreground">Loading...</p>;
 
