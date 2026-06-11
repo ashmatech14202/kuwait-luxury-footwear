@@ -211,25 +211,9 @@ const SettingsPage = () => {
           <Field form={form} setForm={setForm} label="Permanent Access Token" field="whatsapp_access_token" type="password" placeholder="EAAG…" />
           <Field form={form} setForm={setForm} label="WhatsApp Business Account ID (optional)" field="whatsapp_business_account_id" placeholder="WABA ID" />
 
-          <div className="flex items-end gap-2">
-            <div className="flex-1">
-              <Field form={form} setForm={setForm} label="Webhook Verify Token" field="whatsapp_verify_token" placeholder="Type your own OR click Generate" />
-            </div>
-            <button type="button"
-              onClick={() => {
-                const bytes = new Uint8Array(24);
-                crypto.getRandomValues(bytes);
-                const token = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
-                setForm(prev => ({ ...prev, whatsapp_verify_token: token }));
-                navigator.clipboard?.writeText(token).catch(() => {});
-                toast.success('Verify token generated & copied to clipboard');
-              }}
-              className="px-4 py-2 rounded-md bg-primary text-primary-foreground text-xs font-bold uppercase tracking-wider hover:opacity-90 whitespace-nowrap">
-              Generate
-            </button>
-          </div>
+          <Field form={form} setForm={setForm} label="Webhook Verify Token" field="whatsapp_verify_token" placeholder="Type your own verify token here" />
           <p className="font-body text-xs text-muted-foreground">
-            Token banate na parle <b>Generate</b> button chap — random token toiri hobe & clipboard a copy hobe. Same value Meta → WhatsApp → Configuration → Webhook → Verify Token a paste koro.
+            This token is <b>created by you</b> — any random string. You type the <i>same</i> value here and in <b>Meta → WhatsApp → Configuration → Webhook → Verify Token</b>.
           </p>
 
           <Field form={form} setForm={setForm} label="Callback URL" field="whatsapp_callback_url" placeholder="https://your-project.supabase.co/functions/v1/whatsapp-webhook" />
