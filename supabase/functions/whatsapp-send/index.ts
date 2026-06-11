@@ -98,6 +98,33 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json();
+    const type = body.type || 'text';
+
+    // Connection test — verifies Phone Number ID + Access Token via Meta Graph API
+    if (type === 'test') {
+      const { data: s, error: sErr } = await admin.from('site_settings').select(
+        'whatsapp_phone_number_id, whatsapp_access_token, whatsapp_cloud_enabled'
+      ).limit(1).maybeSingle();
+      if (sErr) throw new Error(sErr.message);
+      if (!s?.whatsapp_phone_number_id || !s?.whatsapp_access_token) {
+        return new Response(JSON.stringify({ ok: false, error: 'Phone Number ID & Access Token required' }), {
+          status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        });
+      }
+      const r = await fetch(`${GRAPH}/${s.whatsapp_phone_number_id}?fields=display_phone_number,verified_name,quality_rating`, {
+        headers: { Authorization: `Bearer ${s.whatsapp_access_token}` },
+      });
+      const j = await r.json();
+      if (!r.ok) {
+        return new Response(JSON.stringify({ ok: false, error: j?.error?.message || `HTTP ${r.status}`, details: j }), {
+          status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        });
+      }
+      return new Response(JSON.stringify({ ok: true, enabled: !!s.whatsapp_cloud_enabled, info: j }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200,
+      });
+    }
+
     const phone = sanitize(body.phone || '');
     if (!phone) throw new Error('phone required');
     const customerName = body.customer_name || null;
