@@ -222,7 +222,7 @@ const SettingsPage = () => {
                 const token = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
                 setForm(prev => ({ ...prev, whatsapp_verify_token: token }));
                 navigator.clipboard?.writeText(token).catch(() => {});
-                toast({ title: 'Verify token generated', description: 'Copied to clipboard. Paste it in Meta webhook config.' });
+                toast.success('Verify token generated & copied to clipboard');
               }}
               className="px-4 py-2 rounded-md bg-primary text-primary-foreground text-xs font-bold uppercase tracking-wider hover:opacity-90 whitespace-nowrap">
               Generate
