@@ -211,25 +211,15 @@ const SettingsPage = () => {
           <Field form={form} setForm={setForm} label="Permanent Access Token" field="whatsapp_access_token" type="password" placeholder="EAAG…" />
           <Field form={form} setForm={setForm} label="WhatsApp Business Account ID (optional)" field="whatsapp_business_account_id" placeholder="WABA ID" />
 
-          <div>
-            <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">Webhook Verify Token</label>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={form.whatsapp_verify_token ?? ''}
-                onChange={e => setForm(prev => ({ ...prev, whatsapp_verify_token: e.target.value }))}
-                placeholder="any random string — or click Generate"
-                className="flex-1 px-4 py-2.5 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary"
-              />
-              <button type="button" onClick={generateVerifyToken}
-                className="px-4 py-2.5 border border-border bg-secondary rounded-md font-body text-xs font-bold uppercase tracking-wider hover:bg-secondary/70">
-                Generate
-              </button>
-            </div>
-            <p className="font-body text-xs text-muted-foreground mt-1">
-              This token is <b>created by you</b> — any random string. You type the <i>same</i> value here and in <b>Meta → WhatsApp → Configuration → Webhook → Verify Token</b>. Meta uses it to confirm the webhook is yours. Click <b>Generate</b> for a secure random token (auto-copied).
-            </p>
-          </div>
+          <Field form={form} setForm={setForm} label="Webhook Verify Token" field="whatsapp_verify_token" placeholder="Type your own verify token here" />
+          <p className="font-body text-xs text-muted-foreground">
+            This token is <b>created by you</b> — any random string. You type the <i>same</i> value here and in <b>Meta → WhatsApp → Configuration → Webhook → Verify Token</b>. Meta uses it to confirm the webhook is yours.
+          </p>
+
+          <Field form={form} setForm={setForm} label="Callback URL" field="whatsapp_callback_url" placeholder="https://your-project.supabase.co/functions/v1/whatsapp-webhook" />
+          <p className="font-body text-xs text-muted-foreground">
+            The URL Meta will call for webhooks. Paste this exact value into <b>Meta → WhatsApp → Configuration → Webhook → Callback URL</b>.
+          </p>
 
           <Field form={form} setForm={setForm} label="App Secret (optional, for signature verification)" field="whatsapp_app_secret" type="password" />
           <Field form={form} setForm={setForm} label="Default Template Name (for outside 24h window)" field="whatsapp_default_template" placeholder="hello_world" />
