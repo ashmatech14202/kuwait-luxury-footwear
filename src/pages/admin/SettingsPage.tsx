@@ -96,12 +96,39 @@ const SettingsPage = () => {
     }
   }, [settings]);
 
+  const [testing, setTesting] = useState(false);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
       await updateSettings.mutateAsync(form);
       toast.success('Settings saved');
     } catch { toast.error('Failed to save'); }
+  };
+
+  const handleSaveAndTestWhatsApp = async () => {
+    setTesting(true);
+    try {
+      await updateSettings.mutateAsync(form);
+      const { data, error } = await supabase.functions.invoke('whatsapp-send', { body: { type: 'test' } });
+      if (error) throw error;
+      if (!data?.ok) throw new Error(data?.error || 'Test failed');
+      const info = data.info || {};
+      toast.success(`Connected: ${info.display_phone_number || ''} (${info.verified_name || 'verified'})`);
+    } catch (e: any) {
+      toast.error('WhatsApp test failed: ' + (e?.message || 'Unknown error'));
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  const generateVerifyToken = () => {
+    const arr = new Uint8Array(24);
+    crypto.getRandomValues(arr);
+    const token = Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
+    setForm(prev => ({ ...prev, whatsapp_verify_token: token }));
+    navigator.clipboard?.writeText(token).catch(() => {});
+    toast.success('Verify token generated & copied');
   };
 
   if (isLoading) return <p className="text-center py-10 text-muted-foreground">Loading...</p>;
