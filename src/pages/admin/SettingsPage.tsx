@@ -1,6 +1,7 @@
 import { useSettings, useUpdateSettings } from '@/hooks/useDatabase';
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
 
 type FormState = Record<string, any>;
 
