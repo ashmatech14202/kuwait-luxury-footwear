@@ -142,7 +142,6 @@ Deno.serve(async (req) => {
     let logMediaMime: string | null = null;
     let logTemplate: string | null = null;
 
-    const type = body.type || 'text';
 
     if (type === 'text') {
       const text = String(body.text || '').trim();
