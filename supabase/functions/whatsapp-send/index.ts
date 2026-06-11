@@ -1,0 +1,222 @@
+// WhatsApp Cloud API — send text / template / media (image, audio/voice, document)
+// Auth: admin user JWT required. Credentials come from public.site_settings.
+import { createClient } from 'npm:@supabase/supabase-js@2';
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+
+const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
+const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
+const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+
+const GRAPH = 'https://graph.facebook.com/v20.0';
+
+async function getSettings(admin: any) {
+  const { data, error } = await admin.from('site_settings').select(
+    'whatsapp_cloud_enabled, whatsapp_phone_number_id, whatsapp_access_token, whatsapp_default_template'
+  ).limit(1).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error('site_settings row missing');
+  if (!data.whatsapp_cloud_enabled) throw new Error('WhatsApp Cloud API not enabled');
+  if (!data.whatsapp_phone_number_id || !data.whatsapp_access_token) {
+    throw new Error('WhatsApp Cloud API credentials missing');
+  }
+  return data;
+}
+
+function sanitize(phone: string) {
+  return (phone || '').replace(/[^\d]/g, '');
+}
+
+async function upsertConversation(admin: any, phone: string, name: string | null) {
+  const { data: existing } = await admin
+    .from('whatsapp_conversations')
+    .select('id, customer_name')
+    .eq('phone', phone)
+    .maybeSingle();
+  if (existing) {
+    if (name && !existing.customer_name) {
+      await admin.from('whatsapp_conversations').update({ customer_name: name }).eq('id', existing.id);
+    }
+    return existing.id;
+  }
+  const { data: inserted, error } = await admin
+    .from('whatsapp_conversations')
+    .insert({ phone, customer_name: name })
+    .select('id')
+    .single();
+  if (error) throw new Error(error.message);
+  return inserted.id;
+}
+
+async function uploadMediaToStorage(admin: any, dataUrl: string, phone: string) {
+  // dataUrl: "data:image/png;base64,...."
+  const m = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
+  if (!m) throw new Error('Invalid data URL');
+  const mime = m[1];
+  const b64 = m[2];
+  const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  const ext = mime.split('/')[1]?.split('+')[0] || 'bin';
+  const path = `${phone}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
+  const { error } = await admin.storage.from('whatsapp-media').upload(path, bin, {
+    contentType: mime,
+    upsert: false,
+  });
+  if (error) throw new Error('Storage upload failed: ' + error.message);
+  // 7-day signed URL so Meta can fetch (link). Admin UI will create short-lived URLs separately.
+  const { data: signed, error: signErr } = await admin.storage.from('whatsapp-media')
+    .createSignedUrl(path, 60 * 60 * 24 * 7);
+  if (signErr || !signed?.signedUrl) throw new Error('Signed URL failed');
+  return { path, url: signed.signedUrl, mime };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method !== 'POST') {
+    return new Response(JSON.stringify({ error: 'POST only' }), { status: 405, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+  }
+
+  try {
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader?.startsWith('Bearer ')) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
+    const userClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const { data: claims, error: authErr } = await userClient.auth.getClaims(authHeader.replace('Bearer ', ''));
+    if (authErr || !claims?.claims) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
+    const userId = claims.claims.sub as string;
+
+    const admin = createClient(SUPABASE_URL, SERVICE_KEY);
+
+    // permission check
+    const { data: isAdmin } = await admin.rpc('has_role', { _user_id: userId, _role: 'admin' });
+    const { data: hasPerm } = await admin.rpc('has_staff_permission', { _user_id: userId, _key: 'bulk_whatsapp' });
+    if (!isAdmin && !hasPerm) {
+      return new Response(JSON.stringify({ error: 'Forbidden' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
+
+    const body = await req.json();
+    const phone = sanitize(body.phone || '');
+    if (!phone) throw new Error('phone required');
+    const customerName = body.customer_name || null;
+
+    const settings = await getSettings(admin);
+    const phoneNumberId = settings.whatsapp_phone_number_id;
+    const token = settings.whatsapp_access_token;
+
+    // Build WhatsApp Cloud API payload
+    let waPayload: any = { messaging_product: 'whatsapp', to: phone };
+    let logBody = '';
+    let logType = 'text';
+    let logMediaUrl: string | null = null;
+    let logMediaPath: string | null = null;
+    let logMediaMime: string | null = null;
+    let logTemplate: string | null = null;
+
+    const type = body.type || 'text';
+
+    if (type === 'text') {
+      const text = String(body.text || '').trim();
+      if (!text) throw new Error('text required');
+      waPayload.type = 'text';
+      waPayload.text = { body: text, preview_url: true };
+      logBody = text;
+      logType = 'text';
+    } else if (type === 'template') {
+      const templateName = body.template_name || settings.whatsapp_default_template || 'hello_world';
+      const language = body.language || 'en_US';
+      waPayload.type = 'template';
+      waPayload.template = {
+        name: templateName,
+        language: { code: language },
+        ...(body.components ? { components: body.components } : {}),
+      };
+      logBody = body.text || `[template: ${templateName}]`;
+      logType = 'template';
+      logTemplate = templateName;
+    } else if (['image', 'audio', 'voice', 'video', 'document'].includes(type)) {
+      // Accept either media_url (public) or media_data_url (base64) — upload latter
+      let url = body.media_url as string | undefined;
+      let path: string | null = null;
+      let mime: string | null = body.media_mime || null;
+      if (!url && body.media_data_url) {
+        const up = await uploadMediaToStorage(admin, body.media_data_url, phone);
+        url = up.url; path = up.path; mime = up.mime;
+      }
+      if (!url) throw new Error('media_url or media_data_url required');
+
+      const waType = type === 'voice' ? 'audio' : type;
+      waPayload.type = waType;
+      const mediaObj: any = { link: url };
+      if (body.caption && (waType === 'image' || waType === 'video' || waType === 'document')) {
+        mediaObj.caption = body.caption;
+      }
+      if (waType === 'document' && body.filename) {
+        mediaObj.filename = body.filename;
+      }
+      if (waType === 'audio' && type === 'voice') {
+        // voice notes use audio type — Meta interprets ogg/opus as voice
+      }
+      waPayload[waType] = mediaObj;
+      logBody = body.caption || `[${type}]`;
+      logType = type;
+      logMediaUrl = url;
+      logMediaPath = path;
+      logMediaMime = mime;
+    } else {
+      throw new Error('Unsupported type: ' + type);
+    }
+
+    // Call Meta
+    const waRes = await fetch(`${GRAPH}/${phoneNumberId}/messages`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(waPayload),
+    });
+    const waJson = await waRes.json();
+
+    const convoId = await upsertConversation(admin, phone, customerName);
+
+    if (!waRes.ok) {
+      const errMsg = waJson?.error?.message || `HTTP ${waRes.status}`;
+      // log failed attempt
+      await admin.from('whatsapp_messages').insert({
+        conversation_id: convoId, phone, direction: 'outbound',
+        message_type: logType, body: logBody, media_url: logMediaUrl, media_path: logMediaPath, media_mime: logMediaMime,
+        status: 'failed', error: errMsg, template_name: logTemplate,
+        raw: waJson, sent_by: userId,
+      });
+      return new Response(JSON.stringify({ error: errMsg, details: waJson }), {
+        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      });
+    }
+
+    const waMessageId = waJson?.messages?.[0]?.id || null;
+
+    const { data: msgRow } = await admin.from('whatsapp_messages').insert({
+      conversation_id: convoId, phone, direction: 'outbound',
+      message_type: logType, body: logBody, media_url: logMediaUrl, media_path: logMediaPath, media_mime: logMediaMime,
+      wa_message_id: waMessageId, status: 'sent', template_name: logTemplate,
+      raw: waJson, sent_by: userId,
+    }).select('id').single();
+
+    await admin.from('whatsapp_conversations').update({
+      last_message_at: new Date().toISOString(),
+      last_message_preview: logBody.slice(0, 120),
+      last_direction: 'outbound',
+    }).eq('id', convoId);
+
+    return new Response(JSON.stringify({ ok: true, message_id: msgRow?.id, wa_message_id: waMessageId }), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200,
+    });
+  } catch (e: any) {
+    return new Response(JSON.stringify({ error: e?.message || 'Failed' }), {
+      status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+});

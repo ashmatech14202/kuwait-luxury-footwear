@@ -3,9 +3,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { MessageCircle, Send } from 'lucide-react';
+import { MessageCircle, Send, Cloud } from 'lucide-react';
 import { useSettings } from '@/hooks/useDatabase';
 import type { CheckoutLead } from '@/hooks/useCheckoutLeads';
+import { sendViaCloudAPI, openWaMe, sanitizeWaPhone } from '@/lib/whatsapp-send';
+import { toast } from 'sonner';
 
 interface Props {
   lead: CheckoutLead;
@@ -115,12 +117,26 @@ const SendLeadWhatsAppDialog = ({ lead, trigger }: Props) => {
     setMessage(templates[key]);
   };
 
-  const handleSend = () => {
-    const phone = sanitizePhone(lead.customer_phone || '');
+  const cloudEnabled = !!(settings as any)?.whatsapp_cloud_enabled
+    && !!(settings as any)?.whatsapp_phone_number_id
+    && !!(settings as any)?.whatsapp_access_token;
+  const [sending, setSending] = useState(false);
+
+  const handleOpenWa = () => {
+    const phone = sanitizeWaPhone(lead.customer_phone || '');
     if (!phone) return;
-    const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
-    window.open(url, '_blank', 'noopener,noreferrer');
+    openWaMe(phone, message);
     setOpen(false);
+  };
+
+  const handleSendCloud = async () => {
+    const phone = sanitizeWaPhone(lead.customer_phone || '');
+    if (!phone) return;
+    setSending(true);
+    const res = await sendViaCloudAPI({ phone, text: message, customerName: lead.customer_name || undefined });
+    setSending(false);
+    if (res.ok) { toast.success('Sent via WhatsApp Cloud API'); setOpen(false); }
+    else toast.error(res.error || 'Send failed');
   };
 
   return (
@@ -202,17 +218,18 @@ const SendLeadWhatsAppDialog = ({ lead, trigger }: Props) => {
           </div>
 
           <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
-            <Button variant="outline" size="sm" onClick={() => setOpen(false)}>
-              Cancel
+            <Button variant="outline" size="sm" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button variant="outline" size="sm" onClick={handleOpenWa}
+              disabled={!lead.customer_phone || !message.trim()} className="gap-1.5">
+              <MessageCircle className="h-3.5 w-3.5" /> Open WhatsApp Web
             </Button>
-            <Button
-              size="sm"
-              onClick={handleSend}
-              disabled={!lead.customer_phone || !message.trim()}
-              className="gap-1.5 bg-green-600 hover:bg-green-700 text-white"
-            >
-              <Send className="h-3.5 w-3.5" /> Open WhatsApp
-            </Button>
+            {cloudEnabled && (
+              <Button size="sm" onClick={handleSendCloud}
+                disabled={!lead.customer_phone || !message.trim() || sending}
+                className="gap-1.5 bg-green-600 hover:bg-green-700 text-white">
+                <Cloud className="h-3.5 w-3.5" /> {sending ? 'Sending…' : 'Send via Cloud API'}
+              </Button>
+            )}
           </div>
         </div>
       </DialogContent>

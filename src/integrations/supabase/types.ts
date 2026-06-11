@@ -881,7 +881,14 @@ export type Database = {
           tracking_viewcontent: boolean | null
           twitter_url: string | null
           updated_at: string
+          whatsapp_access_token: string | null
+          whatsapp_app_secret: string | null
+          whatsapp_business_account_id: string | null
+          whatsapp_cloud_enabled: boolean
+          whatsapp_default_template: string | null
           whatsapp_number: string | null
+          whatsapp_phone_number_id: string | null
+          whatsapp_verify_token: string | null
           youtube_url: string | null
         }
         Insert: {
@@ -932,7 +939,14 @@ export type Database = {
           tracking_viewcontent?: boolean | null
           twitter_url?: string | null
           updated_at?: string
+          whatsapp_access_token?: string | null
+          whatsapp_app_secret?: string | null
+          whatsapp_business_account_id?: string | null
+          whatsapp_cloud_enabled?: boolean
+          whatsapp_default_template?: string | null
           whatsapp_number?: string | null
+          whatsapp_phone_number_id?: string | null
+          whatsapp_verify_token?: string | null
           youtube_url?: string | null
         }
         Update: {
@@ -983,7 +997,14 @@ export type Database = {
           tracking_viewcontent?: boolean | null
           twitter_url?: string | null
           updated_at?: string
+          whatsapp_access_token?: string | null
+          whatsapp_app_secret?: string | null
+          whatsapp_business_account_id?: string | null
+          whatsapp_cloud_enabled?: boolean
+          whatsapp_default_template?: string | null
           whatsapp_number?: string | null
+          whatsapp_phone_number_id?: string | null
+          whatsapp_verify_token?: string | null
           youtube_url?: string | null
         }
         Relationships: []
@@ -1086,6 +1107,113 @@ export type Database = {
           visitor_id?: string
         }
         Relationships: []
+      }
+      whatsapp_conversations: {
+        Row: {
+          archived: boolean
+          created_at: string
+          customer_name: string | null
+          id: string
+          last_direction: string | null
+          last_inbound_at: string | null
+          last_message_at: string
+          last_message_preview: string | null
+          phone: string
+          unread_count: number
+          updated_at: string
+        }
+        Insert: {
+          archived?: boolean
+          created_at?: string
+          customer_name?: string | null
+          id?: string
+          last_direction?: string | null
+          last_inbound_at?: string | null
+          last_message_at?: string
+          last_message_preview?: string | null
+          phone: string
+          unread_count?: number
+          updated_at?: string
+        }
+        Update: {
+          archived?: boolean
+          created_at?: string
+          customer_name?: string | null
+          id?: string
+          last_direction?: string | null
+          last_inbound_at?: string | null
+          last_message_at?: string
+          last_message_preview?: string | null
+          phone?: string
+          unread_count?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      whatsapp_messages: {
+        Row: {
+          body: string | null
+          conversation_id: string
+          created_at: string
+          direction: string
+          error: string | null
+          id: string
+          media_mime: string | null
+          media_path: string | null
+          media_url: string | null
+          message_type: string
+          phone: string
+          raw: Json | null
+          sent_by: string | null
+          status: string
+          template_name: string | null
+          wa_message_id: string | null
+        }
+        Insert: {
+          body?: string | null
+          conversation_id: string
+          created_at?: string
+          direction: string
+          error?: string | null
+          id?: string
+          media_mime?: string | null
+          media_path?: string | null
+          media_url?: string | null
+          message_type?: string
+          phone: string
+          raw?: Json | null
+          sent_by?: string | null
+          status?: string
+          template_name?: string | null
+          wa_message_id?: string | null
+        }
+        Update: {
+          body?: string | null
+          conversation_id?: string
+          created_at?: string
+          direction?: string
+          error?: string | null
+          id?: string
+          media_mime?: string | null
+          media_path?: string | null
+          media_url?: string | null
+          message_type?: string
+          phone?: string
+          raw?: Json | null
+          sent_by?: string | null
+          status?: string
+          template_name?: string | null
+          wa_message_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "whatsapp_conversations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
