@@ -225,13 +225,13 @@ const SettingsPage = () => {
           <Field form={form} setForm={setForm} label="Default Template Name (for outside 24h window)" field="whatsapp_default_template" placeholder="hello_world" />
 
           <div className="bg-blue-50 border border-blue-200 rounded-md p-3 text-xs space-y-1.5">
-            <p className="font-bold text-blue-900">Meta Webhook Configuration:</p>
+            <p className="font-bold text-blue-900">Meta Webhook Configuration (copy from fields above):</p>
             <p className="text-blue-900">
               <b>Callback URL:</b><br />
-              <code className="break-all">https://fyenlfnccohbdiwypazm.supabase.co/functions/v1/whatsapp-webhook</code>
+              <code className="break-all">{form.whatsapp_callback_url || 'https://fyenlfnccohbdiwypazm.supabase.co/functions/v1/whatsapp-webhook'}</code>
             </p>
             <p className="text-blue-900">
-              <b>Verify Token:</b> paste the value above. Subscribe to the <b>messages</b> field.
+              <b>Verify Token:</b> {form.whatsapp_verify_token || '(not set)'}. Subscribe to the <b>messages</b> field.
             </p>
           </div>
 
