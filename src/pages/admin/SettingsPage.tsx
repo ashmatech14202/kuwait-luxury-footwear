@@ -200,20 +200,47 @@ const SettingsPage = () => {
         </Section>
 
         <Section title="WhatsApp Cloud API">
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input type="checkbox" checked={!!form.whatsapp_cloud_enabled}
-              onChange={e => setForm(prev => ({ ...prev, whatsapp_cloud_enabled: e.target.checked }))} />
-            <span className="font-body text-sm text-foreground font-semibold">Enable WhatsApp Cloud API</span>
+          <label className={`flex items-center justify-between gap-3 p-3 rounded-md border ${form.whatsapp_cloud_enabled ? 'border-primary bg-primary/5' : 'border-border bg-secondary/40'} cursor-pointer`}>
+            <div>
+              <span className="font-body text-sm text-foreground font-semibold block">Enable WhatsApp Cloud API</span>
+              <span className="font-body text-xs text-muted-foreground">
+                When ON, messages send silently via Meta Cloud API and replies appear in <b>Admin → WhatsApp Chat</b>. When OFF, the app falls back to wa.me links.
+              </span>
+            </div>
+            <button type="button" role="switch" aria-checked={!!form.whatsapp_cloud_enabled}
+              onClick={() => setForm(prev => ({ ...prev, whatsapp_cloud_enabled: !prev.whatsapp_cloud_enabled }))}
+              className={`relative inline-flex h-6 w-11 shrink-0 rounded-full transition-colors ${form.whatsapp_cloud_enabled ? 'bg-primary' : 'bg-muted-foreground/30'}`}>
+              <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform mt-0.5 ${form.whatsapp_cloud_enabled ? 'translate-x-5' : 'translate-x-0.5'}`} />
+            </button>
           </label>
-          <p className="font-body text-xs text-muted-foreground -mt-2">
-            When enabled, admin & customer WhatsApp messages send directly via Meta's Cloud API (silent send, no WhatsApp Web tab) and incoming replies appear in <b>Admin → WhatsApp Chat</b>.
-          </p>
+
           <Field form={form} setForm={setForm} label="Phone Number ID" field="whatsapp_phone_number_id" placeholder="e.g. 123456789012345" />
           <Field form={form} setForm={setForm} label="Permanent Access Token" field="whatsapp_access_token" type="password" placeholder="EAAG…" />
           <Field form={form} setForm={setForm} label="WhatsApp Business Account ID (optional)" field="whatsapp_business_account_id" placeholder="WABA ID" />
-          <Field form={form} setForm={setForm} label="Webhook Verify Token (any random string you choose)" field="whatsapp_verify_token" placeholder="my-secret-verify-token" />
+
+          <div>
+            <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">Webhook Verify Token</label>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={form.whatsapp_verify_token ?? ''}
+                onChange={e => setForm(prev => ({ ...prev, whatsapp_verify_token: e.target.value }))}
+                placeholder="any random string — or click Generate"
+                className="flex-1 px-4 py-2.5 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary"
+              />
+              <button type="button" onClick={generateVerifyToken}
+                className="px-4 py-2.5 border border-border bg-secondary rounded-md font-body text-xs font-bold uppercase tracking-wider hover:bg-secondary/70">
+                Generate
+              </button>
+            </div>
+            <p className="font-body text-xs text-muted-foreground mt-1">
+              This token is <b>created by you</b> — any random string. You type the <i>same</i> value here and in <b>Meta → WhatsApp → Configuration → Webhook → Verify Token</b>. Meta uses it to confirm the webhook is yours. Click <b>Generate</b> for a secure random token (auto-copied).
+            </p>
+          </div>
+
           <Field form={form} setForm={setForm} label="App Secret (optional, for signature verification)" field="whatsapp_app_secret" type="password" />
           <Field form={form} setForm={setForm} label="Default Template Name (for outside 24h window)" field="whatsapp_default_template" placeholder="hello_world" />
+
           <div className="bg-blue-50 border border-blue-200 rounded-md p-3 text-xs space-y-1.5">
             <p className="font-bold text-blue-900">Meta Webhook Configuration:</p>
             <p className="text-blue-900">
@@ -221,10 +248,19 @@ const SettingsPage = () => {
               <code className="break-all">https://fyenlfnccohbdiwypazm.supabase.co/functions/v1/whatsapp-webhook</code>
             </p>
             <p className="text-blue-900">
-              <b>Verify Token:</b> the one you set above. Subscribe to <b>messages</b> field in WhatsApp webhook.
+              <b>Verify Token:</b> paste the value above. Subscribe to the <b>messages</b> field.
             </p>
           </div>
+
+          <button type="button" onClick={handleSaveAndTestWhatsApp} disabled={testing || updateSettings.isPending}
+            className="w-full bg-green-600 text-white px-6 py-3 rounded-md font-body text-sm font-bold tracking-wider uppercase hover:bg-green-700 transition-all disabled:opacity-50">
+            {testing ? 'Testing…' : 'Save & Test Connection'}
+          </button>
+          <p className="font-body text-xs text-muted-foreground -mt-2 text-center">
+            Saves credentials, then pings Meta Graph API to verify Phone Number ID + Access Token.
+          </p>
         </Section>
+
 
         <Section title="Social Media Links">
           <div className="grid grid-cols-2 gap-4">
