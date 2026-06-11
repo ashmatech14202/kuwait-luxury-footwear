@@ -90,6 +90,7 @@ const SettingsPage = () => {
         whatsapp_access_token: s.whatsapp_access_token || '',
         whatsapp_business_account_id: s.whatsapp_business_account_id || '',
         whatsapp_verify_token: s.whatsapp_verify_token || '',
+        whatsapp_callback_url: s.whatsapp_callback_url || '',
         whatsapp_app_secret: s.whatsapp_app_secret || '',
         whatsapp_default_template: s.whatsapp_default_template || '',
       });
