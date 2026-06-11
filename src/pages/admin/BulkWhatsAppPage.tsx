@@ -5,9 +5,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Send, MessageCircle, CheckCircle2, SkipForward, Users } from 'lucide-react';
+import { Send, MessageCircle, CheckCircle2, SkipForward, Users, Cloud } from 'lucide-react';
 import { toast } from 'sonner';
 import { logActivity } from '@/lib/activity-log';
+import { sendViaCloudAPI } from '@/lib/whatsapp-send';
 
 const sanitizePhone = (phone: string) => phone.replace(/[^\d]/g, '');
 
@@ -43,6 +44,11 @@ const BulkWhatsAppPage = () => {
   const { data: orders = [], isLoading } = useOrders();
   const { data: settings } = useSettings();
   const siteName = settings?.site_name || 'SRK Collection';
+  const cloudEnabled = !!(settings as any)?.whatsapp_cloud_enabled
+    && !!(settings as any)?.whatsapp_phone_number_id
+    && !!(settings as any)?.whatsapp_access_token;
+  const [useCloud, setUseCloud] = useState(cloudEnabled);
+  useEffect(() => { setUseCloud(cloudEnabled); }, [cloudEnabled]);
 
   const [templateKey, setTemplateKey] = useState<string>('elite');
   const [message, setMessage] = useState<string>(templates.elite);
@@ -109,14 +115,25 @@ const BulkWhatsAppPage = () => {
     setSelected(next);
   };
 
-  const sendTo = (c: Customer) => {
+  const sendTo = async (c: Customer) => {
+    if (useCloud) {
+      const res = await sendViaCloudAPI({ phone: c.phone, text: renderMessage(c.name), customerName: c.name });
+      if (res.ok) {
+        setSent(prev => new Set(prev).add(c.phone));
+        logActivity({
+          action: 'whatsapp.bulk_send_cloud', entity_type: 'customer', entity_id: c.phone,
+          description: `Cloud API → ${c.name} (${c.phone}) — ${templateLabels[templateKey]}`,
+        });
+      } else {
+        toast.error(`${c.name}: ${res.error}`);
+      }
+      return;
+    }
     const url = `https://wa.me/${c.phone}?text=${encodeURIComponent(renderMessage(c.name))}`;
     window.open(url, '_blank', 'noopener,noreferrer');
     setSent(prev => new Set(prev).add(c.phone));
     logActivity({
-      action: 'whatsapp.bulk_send',
-      entity_type: 'customer',
-      entity_id: c.phone,
+      action: 'whatsapp.bulk_send', entity_type: 'customer', entity_id: c.phone,
       description: `Bulk WhatsApp sent to ${c.name} (${c.phone}) — ${templateLabels[templateKey]}`,
     });
   };
@@ -124,10 +141,22 @@ const BulkWhatsAppPage = () => {
   const sendAll = async () => {
     const pending = filtered.filter(c => selected.has(c.phone) && !sent.has(c.phone));
     if (pending.length === 0) return toast.info('No pending recipients');
+    if (useCloud) {
+      if (!window.confirm(`Send ${pending.length} messages directly via WhatsApp Cloud API?`)) return;
+      toast.info(`Sending ${pending.length}…`);
+      let ok = 0, fail = 0;
+      for (const c of pending) {
+        await sendTo(c);
+        // gentle throttle: ~5/sec
+        await new Promise(r => setTimeout(r, 220));
+      }
+      toast.success(`Done — ${pending.length} attempted`);
+      return;
+    }
     if (!window.confirm(`Open ${pending.length} WhatsApp tabs? Browser may block — allow popups for this site.`)) return;
     for (let i = 0; i < pending.length; i++) {
       const c = pending[i];
-      setTimeout(() => sendTo(c), i * 600); // stagger 600ms to avoid popup block
+      setTimeout(() => sendTo(c), i * 600);
     }
     toast.success(`Opening ${pending.length} WhatsApp chats…`);
   };
@@ -199,15 +228,24 @@ const BulkWhatsAppPage = () => {
               disabled={pendingCount === 0 || !message.trim()}
               className="w-full gap-2 bg-green-600 hover:bg-green-700 text-white mt-2"
             >
-              <Send className="w-4 h-4" /> Send to {pendingCount} customers
+              {useCloud ? <Cloud className="w-4 h-4" /> : <Send className="w-4 h-4" />}
+              {useCloud ? 'Send via Cloud API' : 'Open WhatsApp Web'} ({pendingCount})
             </Button>
+            {cloudEnabled && (
+              <label className="flex items-center gap-2 text-xs text-muted-foreground mt-1.5 cursor-pointer">
+                <input type="checkbox" checked={useCloud} onChange={e => setUseCloud(e.target.checked)} />
+                Use WhatsApp Cloud API (silent, direct send)
+              </label>
+            )}
             {sent.size > 0 && (
               <Button variant="outline" onClick={resetSent} className="w-full gap-2">
                 Reset sent list
               </Button>
             )}
             <div className="text-[11px] text-muted-foreground mt-2 leading-relaxed">
-              ⚠️ Allow popups for this site. Each message opens a new WhatsApp Web tab — tap <b>Send</b> in each. Tabs open 0.6s apart to avoid browser blocking.
+              {useCloud
+                ? 'ℹ Cloud API: messages send directly from your business number. Outside the 24h window, freeform messages may be blocked — use an approved template.'
+                : '⚠️ Allow popups for this site. Each message opens a new WhatsApp Web tab — tap Send in each. Tabs open 0.6s apart to avoid browser blocking.'}
             </div>
           </div>
         </div>
