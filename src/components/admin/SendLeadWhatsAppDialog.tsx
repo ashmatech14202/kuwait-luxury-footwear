@@ -3,9 +3,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { MessageCircle, Send } from 'lucide-react';
+import { MessageCircle, Send, Cloud } from 'lucide-react';
 import { useSettings } from '@/hooks/useDatabase';
 import type { CheckoutLead } from '@/hooks/useCheckoutLeads';
+import { sendViaCloudAPI, openWaMe, sanitizeWaPhone } from '@/lib/whatsapp-send';
+import { toast } from 'sonner';
 
 interface Props {
   lead: CheckoutLead;
