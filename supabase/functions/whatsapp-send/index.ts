@@ -61,8 +61,11 @@ async function uploadMediaToStorage(admin: any, dataUrl: string, phone: string) 
     upsert: false,
   });
   if (error) throw new Error('Storage upload failed: ' + error.message);
-  const { data: pub } = admin.storage.from('whatsapp-media').getPublicUrl(path);
-  return { path, url: pub.publicUrl, mime };
+  // 7-day signed URL so Meta can fetch (link). Admin UI will create short-lived URLs separately.
+  const { data: signed, error: signErr } = await admin.storage.from('whatsapp-media')
+    .createSignedUrl(path, 60 * 60 * 24 * 7);
+  if (signErr || !signed?.signedUrl) throw new Error('Signed URL failed');
+  return { path, url: signed.signedUrl, mime };
 }
 
 Deno.serve(async (req) => {

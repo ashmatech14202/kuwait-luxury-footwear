@@ -60,6 +60,9 @@ const SettingsPage = () => {
     badge_authentic: '', badge_free_delivery: '', badge_return_policy: '', badge_cod: '',
     promotion_cost_usd: 0,
     call_button_enabled: false, call_button_number: '',
+    whatsapp_cloud_enabled: false,
+    whatsapp_phone_number_id: '', whatsapp_access_token: '', whatsapp_business_account_id: '',
+    whatsapp_verify_token: '', whatsapp_app_secret: '', whatsapp_default_template: '',
   });
 
   useEffect(() => {
@@ -81,6 +84,13 @@ const SettingsPage = () => {
         promotion_cost_usd: Number(s.promotion_cost_usd) || 0,
         call_button_enabled: !!s.call_button_enabled,
         call_button_number: s.call_button_number || '',
+        whatsapp_cloud_enabled: !!s.whatsapp_cloud_enabled,
+        whatsapp_phone_number_id: s.whatsapp_phone_number_id || '',
+        whatsapp_access_token: s.whatsapp_access_token || '',
+        whatsapp_business_account_id: s.whatsapp_business_account_id || '',
+        whatsapp_verify_token: s.whatsapp_verify_token || '',
+        whatsapp_app_secret: s.whatsapp_app_secret || '',
+        whatsapp_default_template: s.whatsapp_default_template || '',
       });
     }
   }, [settings]);
@@ -159,6 +169,33 @@ const SettingsPage = () => {
             <span className="font-body text-sm text-foreground">Show "Call to Order" button on product pages</span>
           </label>
           <Field form={form} setForm={setForm} label="Call Number" field="call_button_number" placeholder="+96512345678" />
+        </Section>
+
+        <Section title="WhatsApp Cloud API">
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" checked={!!form.whatsapp_cloud_enabled}
+              onChange={e => setForm(prev => ({ ...prev, whatsapp_cloud_enabled: e.target.checked }))} />
+            <span className="font-body text-sm text-foreground font-semibold">Enable WhatsApp Cloud API</span>
+          </label>
+          <p className="font-body text-xs text-muted-foreground -mt-2">
+            When enabled, admin & customer WhatsApp messages send directly via Meta's Cloud API (silent send, no WhatsApp Web tab) and incoming replies appear in <b>Admin → WhatsApp Chat</b>.
+          </p>
+          <Field form={form} setForm={setForm} label="Phone Number ID" field="whatsapp_phone_number_id" placeholder="e.g. 123456789012345" />
+          <Field form={form} setForm={setForm} label="Permanent Access Token" field="whatsapp_access_token" type="password" placeholder="EAAG…" />
+          <Field form={form} setForm={setForm} label="WhatsApp Business Account ID (optional)" field="whatsapp_business_account_id" placeholder="WABA ID" />
+          <Field form={form} setForm={setForm} label="Webhook Verify Token (any random string you choose)" field="whatsapp_verify_token" placeholder="my-secret-verify-token" />
+          <Field form={form} setForm={setForm} label="App Secret (optional, for signature verification)" field="whatsapp_app_secret" type="password" />
+          <Field form={form} setForm={setForm} label="Default Template Name (for outside 24h window)" field="whatsapp_default_template" placeholder="hello_world" />
+          <div className="bg-blue-50 border border-blue-200 rounded-md p-3 text-xs space-y-1.5">
+            <p className="font-bold text-blue-900">Meta Webhook Configuration:</p>
+            <p className="text-blue-900">
+              <b>Callback URL:</b><br />
+              <code className="break-all">https://fyenlfnccohbdiwypazm.supabase.co/functions/v1/whatsapp-webhook</code>
+            </p>
+            <p className="text-blue-900">
+              <b>Verify Token:</b> the one you set above. Subscribe to <b>messages</b> field in WhatsApp webhook.
+            </p>
+          </div>
         </Section>
 
         <Section title="Social Media Links">

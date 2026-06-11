@@ -1,0 +1,427 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { toast } from 'sonner';
+import {
+  Send, Image as ImageIcon, Mic, Square, Search, Check, CheckCheck,
+  AlertCircle, MessageSquare, RefreshCw, Paperclip,
+} from 'lucide-react';
+import { sendViaCloudAPI, sanitizeWaPhone } from '@/lib/whatsapp-send';
+
+type Conversation = {
+  id: string;
+  phone: string;
+  customer_name: string | null;
+  last_message_at: string;
+  last_message_preview: string | null;
+  last_direction: string | null;
+  unread_count: number;
+};
+
+type Message = {
+  id: string;
+  conversation_id: string;
+  phone: string;
+  direction: 'inbound' | 'outbound';
+  message_type: string;
+  body: string | null;
+  media_url: string | null;
+  media_path: string | null;
+  media_mime: string | null;
+  status: string;
+  error: string | null;
+  created_at: string;
+};
+
+const StatusIcon = ({ status }: { status: string }) => {
+  if (status === 'failed') return <AlertCircle className="w-3.5 h-3.5 text-red-500" />;
+  if (status === 'read') return <CheckCheck className="w-3.5 h-3.5 text-blue-500" />;
+  if (status === 'delivered') return <CheckCheck className="w-3.5 h-3.5 text-muted-foreground" />;
+  if (status === 'sent') return <Check className="w-3.5 h-3.5 text-muted-foreground" />;
+  return null;
+};
+
+const MediaBubble = ({ msg, signedUrl }: { msg: Message; signedUrl: string | null }) => {
+  const url = signedUrl || msg.media_url;
+  if (!url) return <p className="italic text-xs opacity-70">[media unavailable]</p>;
+  const t = msg.message_type;
+  if (t === 'image') {
+    return <img src={url} alt="" className="rounded max-w-[260px] max-h-[300px] object-contain" />;
+  }
+  if (t === 'audio' || t === 'voice') {
+    return <audio src={url} controls className="max-w-[260px]" />;
+  }
+  if (t === 'video') {
+    return <video src={url} controls className="rounded max-w-[260px]" />;
+  }
+  return (
+    <a href={url} target="_blank" rel="noreferrer" className="underline text-xs">
+      Open {t} →
+    </a>
+  );
+};
+
+const WhatsAppChatPage = () => {
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [signedUrls, setSignedUrls] = useState<Record<string, string>>({});
+  const [text, setText] = useState('');
+  const [sending, setSending] = useState(false);
+  const [search, setSearch] = useState('');
+  const [newPhone, setNewPhone] = useState('');
+  const [cloudEnabled, setCloudEnabled] = useState<boolean | null>(null);
+
+  // recording
+  const [recording, setRecording] = useState(false);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    supabase.from('site_settings').select('whatsapp_cloud_enabled').limit(1).maybeSingle()
+      .then(({ data }) => setCloudEnabled(!!data?.whatsapp_cloud_enabled));
+  }, []);
+
+  // load conversations + realtime
+  const fetchConversations = async () => {
+    const { data, error } = await supabase
+      .from('whatsapp_conversations')
+      .select('*')
+      .eq('archived', false)
+      .order('last_message_at', { ascending: false });
+    if (error) { toast.error(error.message); return; }
+    setConversations((data as Conversation[]) || []);
+  };
+
+  useEffect(() => {
+    fetchConversations();
+    const channel = supabase
+      .channel('wa-convos')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'whatsapp_conversations' },
+        () => fetchConversations())
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, []);
+
+  // load messages for active convo + realtime
+  useEffect(() => {
+    if (!activeId) { setMessages([]); return; }
+    let cancelled = false;
+    (async () => {
+      const { data, error } = await supabase
+        .from('whatsapp_messages')
+        .select('*')
+        .eq('conversation_id', activeId)
+        .order('created_at', { ascending: true })
+        .limit(500);
+      if (!cancelled && !error) {
+        setMessages((data as Message[]) || []);
+        // mark read
+        await supabase.from('whatsapp_conversations').update({ unread_count: 0 }).eq('id', activeId);
+      }
+    })();
+    const channel = supabase
+      .channel(`wa-msgs-${activeId}`)
+      .on('postgres_changes',
+        { event: '*', schema: 'public', table: 'whatsapp_messages', filter: `conversation_id=eq.${activeId}` },
+        (payload) => {
+          setMessages((prev) => {
+            if (payload.eventType === 'INSERT') {
+              const m = payload.new as Message;
+              if (prev.some(p => p.id === m.id)) return prev;
+              return [...prev, m];
+            }
+            if (payload.eventType === 'UPDATE') {
+              return prev.map(p => p.id === (payload.new as Message).id ? (payload.new as Message) : p);
+            }
+            if (payload.eventType === 'DELETE') {
+              return prev.filter(p => p.id !== (payload.old as Message).id);
+            }
+            return prev;
+          });
+        })
+      .subscribe();
+    return () => { cancelled = true; supabase.removeChannel(channel); };
+  }, [activeId]);
+
+  // sign media URLs for current messages
+  useEffect(() => {
+    const paths = messages.filter(m => m.media_path && !signedUrls[m.media_path]).map(m => m.media_path!);
+    if (paths.length === 0) return;
+    (async () => {
+      const { data } = await supabase.storage.from('whatsapp-media').createSignedUrls(paths, 3600);
+      if (data) {
+        const next: Record<string, string> = {};
+        data.forEach((row: any) => { if (row.path && row.signedUrl) next[row.path] = row.signedUrl; });
+        setSignedUrls(prev => ({ ...prev, ...next }));
+      }
+    })();
+  }, [messages]);
+
+  // autoscroll
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
+  }, [messages.length, activeId]);
+
+  const active = useMemo(() => conversations.find(c => c.id === activeId) || null, [conversations, activeId]);
+
+  const filteredConvos = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return conversations;
+    return conversations.filter(c =>
+      (c.phone || '').includes(q) || (c.customer_name || '').toLowerCase().includes(q));
+  }, [conversations, search]);
+
+  const send = async () => {
+    if (!active || !text.trim()) return;
+    setSending(true);
+    const res = await sendViaCloudAPI({
+      phone: active.phone, text: text.trim(), customerName: active.customer_name || undefined,
+    });
+    setSending(false);
+    if (!res.ok) { toast.error(res.error || 'Send failed'); return; }
+    setText('');
+  };
+
+  const sendMedia = async (file: File, type: 'image' | 'audio' | 'video' | 'document' | 'voice') => {
+    if (!active) return;
+    setSending(true);
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const dataUrl = reader.result as string;
+      const res = await sendViaCloudAPI({
+        phone: active.phone,
+        customerName: active.customer_name || undefined,
+        type,
+        mediaDataUrl: dataUrl,
+        mediaMime: file.type,
+        caption: type === 'image' || type === 'video' || type === 'document' ? text.trim() || undefined : undefined,
+        filename: type === 'document' ? file.name : undefined,
+      });
+      setSending(false);
+      if (!res.ok) { toast.error(res.error || 'Send failed'); return; }
+      setText('');
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0]; if (!f) return;
+    const type: any = f.type.startsWith('image/') ? 'image'
+      : f.type.startsWith('video/') ? 'video'
+      : f.type.startsWith('audio/') ? 'audio'
+      : 'document';
+    sendMedia(f, type);
+    e.target.value = '';
+  };
+
+  const startRecording = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // ogg/opus preferred for WhatsApp voice
+      const mime = MediaRecorder.isTypeSupported('audio/ogg;codecs=opus')
+        ? 'audio/ogg;codecs=opus'
+        : MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+          ? 'audio/webm;codecs=opus' : '';
+      const mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      chunksRef.current = [];
+      mr.ondataavailable = (e) => { if (e.data.size) chunksRef.current.push(e.data); };
+      mr.onstop = async () => {
+        const blob = new Blob(chunksRef.current, { type: mr.mimeType });
+        const ext = mr.mimeType.includes('ogg') ? 'ogg' : 'webm';
+        const file = new File([blob], `voice-${Date.now()}.${ext}`, { type: mr.mimeType });
+        stream.getTracks().forEach(t => t.stop());
+        sendMedia(file, 'voice');
+      };
+      mr.start();
+      recorderRef.current = mr;
+      setRecording(true);
+    } catch (e: any) {
+      toast.error('Microphone error: ' + (e?.message || 'unknown'));
+    }
+  };
+
+  const stopRecording = () => {
+    recorderRef.current?.stop();
+    recorderRef.current = null;
+    setRecording(false);
+  };
+
+  const startConversation = async () => {
+    const p = sanitizeWaPhone(newPhone);
+    if (!p) { toast.error('Enter phone with country code'); return; }
+    const { data: existing } = await supabase
+      .from('whatsapp_conversations').select('*').eq('phone', p).maybeSingle();
+    if (existing) { setActiveId(existing.id); setNewPhone(''); return; }
+    const { data, error } = await supabase
+      .from('whatsapp_conversations').insert({ phone: p }).select('*').single();
+    if (error) { toast.error(error.message); return; }
+    await fetchConversations();
+    setActiveId(data.id);
+    setNewPhone('');
+  };
+
+  if (cloudEnabled === false) {
+    return (
+      <div className="max-w-2xl">
+        <h1 className="font-heading text-2xl md:text-3xl font-bold uppercase tracking-wider text-foreground mb-2">
+          WhatsApp Chat
+        </h1>
+        <div className="bg-amber-50 border border-amber-200 text-amber-900 rounded-lg p-5 mt-4">
+          <p className="font-body text-sm font-semibold mb-2">WhatsApp Cloud API is not enabled.</p>
+          <p className="font-body text-sm">
+            Go to <b>Settings → WhatsApp Cloud API</b> and add your Phone Number ID, Access Token, Verify Token, then turn the feature on.
+            After saving, configure the webhook in Meta Developer Console using the URL shown there.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="h-[calc(100vh-7rem)] flex bg-card border border-border rounded-lg overflow-hidden">
+      {/* Sidebar */}
+      <aside className="w-72 border-r border-border flex flex-col bg-background">
+        <div className="p-3 border-b border-border space-y-2">
+          <div className="flex items-center gap-2">
+            <MessageSquare className="w-4 h-4 text-primary" />
+            <h2 className="font-heading text-sm font-bold uppercase tracking-wider">Conversations</h2>
+            <button onClick={fetchConversations} className="ml-auto text-muted-foreground hover:text-foreground">
+              <RefreshCw className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Input value={search} onChange={e => setSearch(e.target.value)}
+              placeholder="Search…" className="pl-7 h-8 text-sm" />
+          </div>
+          <div className="flex gap-1">
+            <Input value={newPhone} onChange={e => setNewPhone(e.target.value)}
+              placeholder="+965…" className="h-8 text-sm" />
+            <Button size="sm" variant="outline" onClick={startConversation} className="h-8 px-2 text-xs">New</Button>
+          </div>
+        </div>
+        <ScrollArea className="flex-1">
+          {filteredConvos.length === 0 ? (
+            <p className="p-6 text-center text-xs text-muted-foreground">No conversations yet</p>
+          ) : filteredConvos.map(c => (
+            <button key={c.id} onClick={() => setActiveId(c.id)}
+              className={`w-full text-left px-3 py-3 border-b border-border/50 transition-colors ${
+                activeId === c.id ? 'bg-primary/5 border-l-2 border-l-primary' : 'hover:bg-muted/50'
+              }`}>
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-body text-sm font-semibold truncate">{c.customer_name || `+${c.phone}`}</span>
+                {c.unread_count > 0 && (
+                  <span className="bg-green-600 text-white rounded-full text-[10px] px-1.5 min-w-[18px] text-center">
+                    {c.unread_count}
+                  </span>
+                )}
+              </div>
+              {c.customer_name && <p className="font-body text-[11px] text-muted-foreground">+{c.phone}</p>}
+              <p className="font-body text-xs text-muted-foreground truncate mt-0.5">
+                {c.last_direction === 'outbound' && '↗ '}{c.last_message_preview || '—'}
+              </p>
+              <p className="font-body text-[10px] text-muted-foreground/70 mt-0.5">
+                {new Date(c.last_message_at).toLocaleString()}
+              </p>
+            </button>
+          ))}
+        </ScrollArea>
+      </aside>
+
+      {/* Main */}
+      <main className="flex-1 flex flex-col bg-secondary/20">
+        {!active ? (
+          <div className="flex-1 flex items-center justify-center">
+            <p className="text-sm text-muted-foreground">Select a conversation</p>
+          </div>
+        ) : (
+          <>
+            <div className="px-4 py-3 border-b border-border bg-background flex items-center gap-3">
+              <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold">
+                {(active.customer_name || active.phone)[0]?.toUpperCase()}
+              </div>
+              <div>
+                <p className="font-body text-sm font-semibold">{active.customer_name || `+${active.phone}`}</p>
+                <p className="font-body text-xs text-muted-foreground">+{active.phone}</p>
+              </div>
+            </div>
+
+            <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4 space-y-2">
+              {messages.length === 0 && (
+                <p className="text-center text-xs text-muted-foreground py-10">No messages yet — say hi 👋</p>
+              )}
+              {messages.map(m => {
+                const isOut = m.direction === 'outbound';
+                return (
+                  <div key={m.id} className={`flex ${isOut ? 'justify-end' : 'justify-start'}`}>
+                    <div className={`max-w-[75%] rounded-lg px-3 py-2 shadow-sm ${
+                      isOut ? 'bg-green-600 text-white' : 'bg-background border border-border'
+                    }`}>
+                      {m.media_path || m.media_url ? (
+                        <div className="space-y-1.5">
+                          <MediaBubble msg={m} signedUrl={m.media_path ? signedUrls[m.media_path] : null} />
+                          {m.body && m.body !== `[${m.message_type}]` && (
+                            <p className="text-sm whitespace-pre-wrap break-words">{m.body}</p>
+                          )}
+                        </div>
+                      ) : (
+                        <p className="text-sm whitespace-pre-wrap break-words">{m.body}</p>
+                      )}
+                      <div className={`flex items-center gap-1 mt-1 justify-end text-[10px] ${
+                        isOut ? 'text-white/70' : 'text-muted-foreground'
+                      }`}>
+                        <span>{new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                        {isOut && <StatusIcon status={m.status} />}
+                      </div>
+                      {m.error && <p className="text-[10px] text-red-300 mt-0.5">⚠ {m.error}</p>}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="border-t border-border bg-background p-3">
+              <div className="flex items-end gap-2">
+                <input ref={fileInputRef} type="file" hidden onChange={onFile}
+                  accept="image/*,video/*,audio/*,application/pdf" />
+                <Button variant="outline" size="icon" onClick={() => fileInputRef.current?.click()}
+                  disabled={sending} title="Attach">
+                  <Paperclip className="w-4 h-4" />
+                </Button>
+                {!recording ? (
+                  <Button variant="outline" size="icon" onClick={startRecording} disabled={sending} title="Voice note">
+                    <Mic className="w-4 h-4" />
+                  </Button>
+                ) : (
+                  <Button variant="destructive" size="icon" onClick={stopRecording} title="Stop & send">
+                    <Square className="w-4 h-4" />
+                  </Button>
+                )}
+                <Textarea value={text} onChange={e => setText(e.target.value)}
+                  onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
+                  placeholder={recording ? '🎤 Recording…' : 'Type a message (Enter to send)'}
+                  rows={1} className="resize-none text-sm min-h-[40px] max-h-32" disabled={sending || recording} />
+                <Button onClick={send} disabled={sending || recording || !text.trim()}
+                  className="bg-green-600 hover:bg-green-700 text-white gap-1.5">
+                  <Send className="w-4 h-4" />
+                </Button>
+              </div>
+              <p className="text-[10px] text-muted-foreground mt-1">
+                ℹ Outside the 24h customer-message window, freeform texts may be blocked by Meta — use an approved template instead.
+              </p>
+            </div>
+          </>
+        )}
+      </main>
+    </div>
+  );
+};
+
+export default WhatsAppChatPage;

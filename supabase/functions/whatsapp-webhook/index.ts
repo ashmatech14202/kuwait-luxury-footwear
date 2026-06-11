@@ -50,8 +50,9 @@ async function fetchAndStoreMedia(mediaId: string, token: string, phone: string)
       contentType: mime, upsert: false,
     });
     if (error) return { url: null, path: null, mime };
-    const { data: pub } = admin.storage.from('whatsapp-media').getPublicUrl(path);
-    return { url: pub.publicUrl, path, mime };
+    // Signed URL for admin UI display (7 days). Client can refresh anytime.
+    const { data: signed } = await admin.storage.from('whatsapp-media').createSignedUrl(path, 60 * 60 * 24 * 7);
+    return { url: signed?.signedUrl || null, path, mime };
   } catch {
     return { url: null, path: null, mime: null };
   }
