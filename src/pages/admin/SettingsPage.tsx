@@ -62,7 +62,6 @@ const SettingsPage = () => {
     promotion_cost_usd: 0,
     call_button_enabled: false, call_button_number: '',
     whatsapp_cloud_enabled: false,
-    whatsapp_use_builtin_webhook: true,
     whatsapp_phone_number_id: '', whatsapp_access_token: '', whatsapp_business_account_id: '',
     whatsapp_verify_token: '', whatsapp_callback_url: '', whatsapp_app_secret: '', whatsapp_default_template: '',
   });
@@ -87,7 +86,6 @@ const SettingsPage = () => {
         call_button_enabled: !!s.call_button_enabled,
         call_button_number: s.call_button_number || '',
         whatsapp_cloud_enabled: !!s.whatsapp_cloud_enabled,
-        whatsapp_use_builtin_webhook: s.whatsapp_use_builtin_webhook !== false,
         whatsapp_phone_number_id: s.whatsapp_phone_number_id || '',
         whatsapp_access_token: s.whatsapp_access_token || '',
         whatsapp_business_account_id: s.whatsapp_business_account_id || '',
@@ -209,65 +207,33 @@ const SettingsPage = () => {
             </button>
           </label>
 
-          {form.whatsapp_cloud_enabled && (
-            <label className={`flex items-center justify-between gap-3 p-3 rounded-md border ${form.whatsapp_use_builtin_webhook ? 'border-primary bg-primary/5' : 'border-border bg-secondary/40'} cursor-pointer`}>
-              <div>
-                <span className="font-body text-sm text-foreground font-semibold block">Use Built-in Webhook Receiver</span>
-                <span className="font-body text-xs text-muted-foreground">
-                  When ON, Meta sends incoming messages to this app’s Supabase webhook. When OFF, you are using your own external webhook (verified on another app) — incoming messages will <b>not</b> appear here.
-                </span>
-              </div>
-              <button type="button" role="switch" aria-checked={!!form.whatsapp_use_builtin_webhook}
-                onClick={() => setForm(prev => ({ ...prev, whatsapp_use_builtin_webhook: !prev.whatsapp_use_builtin_webhook }))}
-                className={`relative inline-flex h-6 w-11 shrink-0 rounded-full transition-colors ${form.whatsapp_use_builtin_webhook ? 'bg-primary' : 'bg-muted-foreground/30'}`}>
-                <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform mt-0.5 ${form.whatsapp_use_builtin_webhook ? 'translate-x-5' : 'translate-x-0.5'}`} />
-              </button>
-            </label>
-          )}
-
           <Field form={form} setForm={setForm} label="Phone Number ID" field="whatsapp_phone_number_id" placeholder="e.g. 123456789012345" />
           <Field form={form} setForm={setForm} label="Permanent Access Token" field="whatsapp_access_token" type="password" placeholder="EAAG…" />
           <Field form={form} setForm={setForm} label="WhatsApp Business Account ID (optional)" field="whatsapp_business_account_id" placeholder="WABA ID" />
 
-          {form.whatsapp_cloud_enabled && form.whatsapp_use_builtin_webhook && (
-            <>
-              <Field form={form} setForm={setForm} label="Webhook Verify Token" field="whatsapp_verify_token" placeholder="Type your own verify token here" />
-              <p className="font-body text-xs text-muted-foreground">
-                This token is <b>created by you</b> — any random string. You type the <i>same</i> value here and in <b>Meta → WhatsApp → Configuration → Webhook → Verify Token</b>.
-              </p>
+          <Field form={form} setForm={setForm} label="Webhook Verify Token" field="whatsapp_verify_token" placeholder="Type your own verify token here" />
+          <p className="font-body text-xs text-muted-foreground">
+            This token is <b>created by you</b> — any random string. You type the <i>same</i> value here and in <b>Meta → WhatsApp → Configuration → Webhook → Verify Token</b>.
+          </p>
 
-              <Field form={form} setForm={setForm} label="Callback URL" field="whatsapp_callback_url" placeholder="https://your-project.supabase.co/functions/v1/whatsapp-webhook" />
-              <p className="font-body text-xs text-muted-foreground">
-                The URL Meta will call for webhooks. Paste this exact value into <b>Meta → WhatsApp → Configuration → Webhook → Callback URL</b>.
-              </p>
+          <Field form={form} setForm={setForm} label="Callback URL" field="whatsapp_callback_url" placeholder="https://your-project.supabase.co/functions/v1/whatsapp-webhook" />
+          <p className="font-body text-xs text-muted-foreground">
+            The URL Meta will call for webhooks. Paste this exact value into <b>Meta → WhatsApp → Configuration → Webhook → Callback URL</b>.
+          </p>
 
-              <Field form={form} setForm={setForm} label="App Secret (optional, for signature verification)" field="whatsapp_app_secret" type="password" />
-            </>
-          )}
-
-          {form.whatsapp_cloud_enabled && !form.whatsapp_use_builtin_webhook && (
-            <div className="bg-amber-50 border border-amber-200 rounded-md p-3 text-xs space-y-1.5">
-              <p className="font-bold text-amber-900">External Webhook Active</p>
-              <p className="text-amber-900">
-                You have turned off the built-in webhook. Incoming messages are handled by your other app. Only <b>sending</b> messages will work from this admin panel.
-              </p>
-            </div>
-          )}
-
+          <Field form={form} setForm={setForm} label="App Secret (optional, for signature verification)" field="whatsapp_app_secret" type="password" />
           <Field form={form} setForm={setForm} label="Default Template Name (for outside 24h window)" field="whatsapp_default_template" placeholder="hello_world" />
 
-          {form.whatsapp_cloud_enabled && form.whatsapp_use_builtin_webhook && (
-            <div className="bg-blue-50 border border-blue-200 rounded-md p-3 text-xs space-y-1.5">
-              <p className="font-bold text-blue-900">Meta Webhook Configuration (copy from fields above):</p>
-              <p className="text-blue-900">
-                <b>Callback URL:</b><br />
-                <code className="break-all">{form.whatsapp_callback_url || 'https://fyenlfnccohbdiwypazm.supabase.co/functions/v1/whatsapp-webhook'}</code>
-              </p>
-              <p className="text-blue-900">
-                <b>Verify Token:</b> {form.whatsapp_verify_token || '(not set)'}. Subscribe to the <b>messages</b> field.
-              </p>
-            </div>
-          )}
+          <div className="bg-blue-50 border border-blue-200 rounded-md p-3 text-xs space-y-1.5">
+            <p className="font-bold text-blue-900">Meta Webhook Configuration (copy from fields above):</p>
+            <p className="text-blue-900">
+              <b>Callback URL:</b><br />
+              <code className="break-all">{form.whatsapp_callback_url || 'https://fyenlfnccohbdiwypazm.supabase.co/functions/v1/whatsapp-webhook'}</code>
+            </p>
+            <p className="text-blue-900">
+              <b>Verify Token:</b> {form.whatsapp_verify_token || '(not set)'}. Subscribe to the <b>messages</b> field.
+            </p>
+          </div>
 
           <button type="button" onClick={handleSaveAndTestWhatsApp} disabled={testing || updateSettings.isPending}
             className="w-full bg-green-600 text-white px-6 py-3 rounded-md font-body text-sm font-bold tracking-wider uppercase hover:bg-green-700 transition-all disabled:opacity-50">
