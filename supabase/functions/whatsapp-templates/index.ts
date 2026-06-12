@@ -20,6 +20,12 @@ const isDuplicateLanguageError = (details: any) => {
   return error?.error_subcode === 2388024 || /content in this language already exists|already .* content for this template/i.test(text);
 };
 
+const isLanguageBeingDeletedError = (details: any) => {
+  const error = details?.error;
+  const text = `${error?.error_user_title || ''} ${error?.error_user_msg || ''} ${error?.message || ''}`;
+  return error?.error_subcode === 2388023 || /being deleted|can't be added while the existing/i.test(text);
+};
+
 async function getCreds(admin: any) {
   const { data, error } = await admin.from('site_settings')
     .select('whatsapp_cloud_enabled, whatsapp_access_token, whatsapp_business_account_id')
