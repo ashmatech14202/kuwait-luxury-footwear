@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useAdminAuth } from '@/hooks/useAdminAuth';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
+import WhatsAppNotifier from '@/components/admin/WhatsAppNotifier';
 
 const navItems: { path: string; label: string; icon: any; exact?: boolean; permission?: string }[] = [
   { path: '/admin', label: 'Dashboard', icon: LayoutDashboard, exact: true, permission: 'dashboard' },
@@ -141,6 +142,7 @@ const AdminLayout = () => {
         <main className="p-4">
           <Outlet />
         </main>
+        <WhatsAppNotifier />
       </div>
     );
   }
@@ -167,6 +169,7 @@ const AdminLayout = () => {
           <Outlet />
         </div>
       </main>
+      <WhatsAppNotifier />
     </div>
   );
 };
