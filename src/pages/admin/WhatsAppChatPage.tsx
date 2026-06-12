@@ -37,6 +37,15 @@ type Message = {
   created_at: string;
 };
 
+type VoiceRecorderState = {
+  stream: MediaStream;
+  context: AudioContext;
+  source: MediaStreamAudioSourceNode;
+  processor: ScriptProcessorNode;
+  chunks: Int16Array[];
+  sampleRate: number;
+};
+
 const StatusIcon = ({ status }: { status: string }) => {
   if (status === 'failed') return <AlertCircle className="w-3.5 h-3.5 text-red-500" />;
   if (status === 'read') return <CheckCheck className="w-3.5 h-3.5 text-blue-500" />;
@@ -79,7 +88,7 @@ const WhatsAppChatPage = () => {
 
   // recording (MP3 — WhatsApp accepts audio/mpeg)
   const [recording, setRecording] = useState(false);
-  const recorderRef = useRef<any>(null);
+  const recorderRef = useRef<VoiceRecorderState | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
