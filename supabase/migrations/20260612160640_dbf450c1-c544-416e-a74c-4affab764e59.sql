@@ -1,0 +1,1 @@
+ALTER TABLE public.site_settings ADD COLUMN IF NOT EXISTS whatsapp_use_builtin_webhook boolean DEFAULT true;
