@@ -224,6 +224,9 @@ const WhatsAppChatPage = () => {
 
   const startRecording = async () => {
     try {
+      // mic-recorder-to-mp3 expects lamejs as a global
+      const lamejs = await import('lamejs');
+      (window as any).lamejs = (lamejs as any).default || lamejs;
       const { default: MicRecorder } = await import('mic-recorder-to-mp3');
       const mr = new MicRecorder({ bitRate: 96 });
       await mr.start();
