@@ -131,7 +131,8 @@ const SettingsPage = () => {
       if (error) throw error;
       if (!data?.ok) throw new Error(data?.error || 'Test failed');
       const info = data.info || {};
-      toast.success(`Connected: ${info.display_phone_number || ''} (${info.verified_name || 'verified'})`);
+      const webhookNote = data.webhookSubscription?.ok ? 'Webhook subscribed.' : 'Check webhook subscription in Meta.';
+      toast.success(`Connected: ${info.display_phone_number || ''} (${info.verified_name || 'verified'}). ${webhookNote}`);
     } catch (e: any) {
       toast.error('WhatsApp test failed: ' + (e?.message || 'Unknown error'));
     } finally {

@@ -103,7 +103,7 @@ Deno.serve(async (req) => {
     // Connection test — verifies Phone Number ID + Access Token via Meta Graph API
     if (type === 'test') {
       const { data: s, error: sErr } = await admin.from('site_settings').select(
-        'whatsapp_phone_number_id, whatsapp_access_token, whatsapp_cloud_enabled'
+        'whatsapp_phone_number_id, whatsapp_access_token, whatsapp_cloud_enabled, whatsapp_business_account_id'
       ).limit(1).maybeSingle();
       if (sErr) throw new Error(sErr.message);
       if (!s?.whatsapp_phone_number_id || !s?.whatsapp_access_token) {
@@ -120,7 +120,18 @@ Deno.serve(async (req) => {
           status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
         });
       }
-      return new Response(JSON.stringify({ ok: true, enabled: !!s.whatsapp_cloud_enabled, info: j }), {
+      let webhookSubscription: any = null;
+      if (s.whatsapp_business_account_id) {
+        const subRes = await fetch(`${GRAPH}/${s.whatsapp_business_account_id}/subscribed_apps`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${s.whatsapp_access_token}` },
+        });
+        const subJson = await subRes.json().catch(() => ({}));
+        webhookSubscription = subRes.ok
+          ? { ok: true, details: subJson }
+          : { ok: false, error: subJson?.error?.message || `HTTP ${subRes.status}`, details: subJson };
+      }
+      return new Response(JSON.stringify({ ok: true, enabled: !!s.whatsapp_cloud_enabled, info: j, webhookSubscription }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200,
       });
     }
