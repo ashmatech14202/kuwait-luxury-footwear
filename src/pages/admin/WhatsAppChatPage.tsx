@@ -75,6 +75,7 @@ const WhatsAppChatPage = () => {
   const [search, setSearch] = useState('');
   const [newPhone, setNewPhone] = useState('');
   const [cloudEnabled, setCloudEnabled] = useState<boolean | null>(null);
+  const isMobile = useIsMobile();
 
   // recording
   const [recording, setRecording] = useState(false);
