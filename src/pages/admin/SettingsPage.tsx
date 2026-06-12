@@ -51,6 +51,7 @@ const SettingsPage = () => {
   const { data: settings, isLoading } = useSettings();
   const updateSettings = useUpdateSettings();
   const s = settings as any;
+  const defaultWhatsAppCallbackUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/whatsapp-webhook`;
   const [form, setForm] = useState<FormState>({
     site_name: '', site_description: '', meta_title: '', meta_description: '',
     whatsapp_number: '', instagram_handle: '', free_shipping_threshold: 30, currency: 'KWD',
@@ -90,27 +91,42 @@ const SettingsPage = () => {
         whatsapp_access_token: s.whatsapp_access_token || '',
         whatsapp_business_account_id: s.whatsapp_business_account_id || '',
         whatsapp_verify_token: s.whatsapp_verify_token || '',
-        whatsapp_callback_url: s.whatsapp_callback_url || '',
+        whatsapp_callback_url: s.whatsapp_callback_url || defaultWhatsAppCallbackUrl,
         whatsapp_app_secret: s.whatsapp_app_secret || '',
         whatsapp_default_template: s.whatsapp_default_template || '',
       });
     }
-  }, [settings]);
+  }, [settings, defaultWhatsAppCallbackUrl]);
 
   const [testing, setTesting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await updateSettings.mutateAsync(form);
+      await updateSettings.mutateAsync({
+        ...form,
+        whatsapp_callback_url: form.whatsapp_callback_url || defaultWhatsAppCallbackUrl,
+      });
       toast.success('Settings saved');
     } catch { toast.error('Failed to save'); }
+  };
+
+  const handleCopyWebhook = async (value: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success(`${label} copied`);
+    } catch {
+      toast.error(`Could not copy ${label}`);
+    }
   };
 
   const handleSaveAndTestWhatsApp = async () => {
     setTesting(true);
     try {
-      await updateSettings.mutateAsync(form);
+      await updateSettings.mutateAsync({
+        ...form,
+        whatsapp_callback_url: form.whatsapp_callback_url || defaultWhatsAppCallbackUrl,
+      });
       const { data, error } = await supabase.functions.invoke('whatsapp-send', { body: { type: 'test' } });
       if (error) throw error;
       if (!data?.ok) throw new Error(data?.error || 'Test failed');
