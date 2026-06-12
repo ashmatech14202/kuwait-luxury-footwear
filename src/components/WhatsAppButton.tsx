@@ -1,14 +1,17 @@
 import { MessageCircle } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useLocation } from 'react-router-dom';
 import { useSettings } from '@/hooks/useDatabase';
 
 const WhatsAppButton = () => {
   const { data: settings } = useSettings();
+  const location = useLocation();
   const raw = (settings as any)?.whatsapp_number || '96590993896';
   const phoneNumber = raw.replace(/[^0-9]/g, '');
   const message = encodeURIComponent('Hi! I am interested in your shoes. Can you help me?');
 
   if (!phoneNumber) return null;
+  if (location.pathname.startsWith('/admin')) return null;
 
   return (
     <motion.a
