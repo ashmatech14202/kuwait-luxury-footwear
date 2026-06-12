@@ -203,6 +203,39 @@ const WhatsAppChatPage = () => {
     setText('');
   };
 
+  const lastInbound = useMemo(
+    () => [...messages].reverse().find(m => m.direction === 'inbound' && m.body),
+    [messages],
+  );
+
+  // reset suggestions when switching conversation
+  useEffect(() => { setSuggestions(null); }, [activeId]);
+
+  const suggestReply = async () => {
+    if (!lastInbound?.body) { toast.error('No customer message to reply to'); return; }
+    setSuggesting(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('generate-reply', {
+        body: {
+          customerMessage: lastInbound.body,
+          tone: 'friendly',
+          context: active?.customer_name ? `Customer name: ${active.customer_name}` : undefined,
+        },
+      });
+      if (error) throw error;
+      if ((data as any)?.error) throw new Error((data as any).error);
+      setSuggestions({
+        english: (data as any).english || '',
+        bangla: (data as any).bangla || '',
+        arabic: (data as any).arabic || '',
+      });
+    } catch (e: any) {
+      toast.error('AI suggest failed: ' + (e?.message || 'unknown'));
+    } finally {
+      setSuggesting(false);
+    }
+  };
+
   const sendMedia = async (file: File, type: 'image' | 'audio' | 'video' | 'document' | 'voice') => {
     if (!active) return;
     setSending(true);
