@@ -8,6 +8,18 @@ const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const GRAPH = 'https://graph.facebook.com/v20.0';
 
+const jsonResponse = (payload: Record<string, unknown>, status = 200) =>
+  new Response(JSON.stringify(payload), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
+
+const isDuplicateLanguageError = (details: any) => {
+  const error = details?.error;
+  const text = `${error?.error_user_title || ''} ${error?.error_user_msg || ''} ${error?.message || ''}`;
+  return error?.error_subcode === 2388024 || /content in this language already exists|already .* content for this template/i.test(text);
+};
+
 async function getCreds(admin: any) {
   const { data, error } = await admin.from('site_settings')
     .select('whatsapp_cloud_enabled, whatsapp_access_token, whatsapp_business_account_id')
@@ -83,7 +95,18 @@ Deno.serve(async (req) => {
         body: JSON.stringify(payload),
       });
       const j = await r.json();
-      if (!r.ok) return new Response(JSON.stringify({ error: j.error?.message || 'Meta error', details: j }), { status: r.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      if (!r.ok) {
+        if (isDuplicateLanguageError(j)) {
+          return jsonResponse({
+            data: null,
+            skipped: true,
+            duplicate: true,
+            message: j.error?.error_user_msg || 'Template content in this language already exists.',
+            details: j,
+          });
+        }
+        return new Response(JSON.stringify({ error: j.error?.message || 'Meta error', details: j }), { status: r.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      }
       return new Response(JSON.stringify({ data: j }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
 
