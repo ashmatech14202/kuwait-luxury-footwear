@@ -240,14 +240,31 @@ const SettingsPage = () => {
           <Field form={form} setForm={setForm} label="App Secret (optional, for signature verification)" field="whatsapp_app_secret" type="password" />
           <Field form={form} setForm={setForm} label="Default Template Name (for outside 24h window)" field="whatsapp_default_template" placeholder="hello_world" />
 
-          <div className="bg-blue-50 border border-blue-200 rounded-md p-3 text-xs space-y-1.5">
-            <p className="font-bold text-blue-900">Meta Webhook Configuration (copy from fields above):</p>
+          <div className="bg-blue-50 border border-blue-200 rounded-md p-3 text-xs space-y-2">
+            <p className="font-bold text-blue-900">Meta Webhook Configuration</p>
+            <div className="text-blue-900 space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <b>Callback URL</b>
+                <button type="button" onClick={() => handleCopyWebhook(form.whatsapp_callback_url || defaultWhatsAppCallbackUrl, 'Callback URL')}
+                  className="rounded border border-blue-300 px-2 py-1 font-bold text-blue-900 hover:bg-blue-100">
+                  Copy
+                </button>
+              </div>
+              <code className="block break-all rounded bg-white/70 p-2">{form.whatsapp_callback_url || defaultWhatsAppCallbackUrl}</code>
+            </div>
+            <div className="text-blue-900 space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <b>Verify Token</b>
+                <button type="button" disabled={!form.whatsapp_verify_token}
+                  onClick={() => handleCopyWebhook(form.whatsapp_verify_token, 'Verify token')}
+                  className="rounded border border-blue-300 px-2 py-1 font-bold text-blue-900 hover:bg-blue-100 disabled:opacity-50">
+                  Copy
+                </button>
+              </div>
+              <code className="block break-all rounded bg-white/70 p-2">{form.whatsapp_verify_token || 'Set a verify token first'}</code>
+            </div>
             <p className="text-blue-900">
-              <b>Callback URL:</b><br />
-              <code className="break-all">{form.whatsapp_callback_url || 'https://fyenlfnccohbdiwypazm.supabase.co/functions/v1/whatsapp-webhook'}</code>
-            </p>
-            <p className="text-blue-900">
-              <b>Verify Token:</b> {form.whatsapp_verify_token || '(not set)'}. Subscribe to the <b>messages</b> field.
+              In Meta, paste both values, then subscribe to the <b>messages</b> webhook field. Without this subscription, incoming WhatsApp replies will not arrive in admin chat.
             </p>
           </div>
 
