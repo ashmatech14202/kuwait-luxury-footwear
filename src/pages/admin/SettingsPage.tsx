@@ -86,7 +86,6 @@ const SettingsPage = () => {
         call_button_enabled: !!s.call_button_enabled,
         call_button_number: s.call_button_number || '',
         whatsapp_cloud_enabled: !!s.whatsapp_cloud_enabled,
-        whatsapp_use_builtin_webhook: s.whatsapp_use_builtin_webhook !== false,
         whatsapp_phone_number_id: s.whatsapp_phone_number_id || '',
         whatsapp_access_token: s.whatsapp_access_token || '',
         whatsapp_business_account_id: s.whatsapp_business_account_id || '',
