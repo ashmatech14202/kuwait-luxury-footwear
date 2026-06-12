@@ -889,6 +889,7 @@ export type Database = {
           whatsapp_default_template: string | null
           whatsapp_number: string | null
           whatsapp_phone_number_id: string | null
+          whatsapp_use_builtin_webhook: boolean | null
           whatsapp_verify_token: string | null
           youtube_url: string | null
         }
@@ -948,6 +949,7 @@ export type Database = {
           whatsapp_default_template?: string | null
           whatsapp_number?: string | null
           whatsapp_phone_number_id?: string | null
+          whatsapp_use_builtin_webhook?: boolean | null
           whatsapp_verify_token?: string | null
           youtube_url?: string | null
         }
@@ -1007,6 +1009,7 @@ export type Database = {
           whatsapp_default_template?: string | null
           whatsapp_number?: string | null
           whatsapp_phone_number_id?: string | null
+          whatsapp_use_builtin_webhook?: boolean | null
           whatsapp_verify_token?: string | null
           youtube_url?: string | null
         }
