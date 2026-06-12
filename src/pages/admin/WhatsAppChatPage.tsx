@@ -77,10 +77,9 @@ const WhatsAppChatPage = () => {
   const [cloudEnabled, setCloudEnabled] = useState<boolean | null>(null);
   const isMobile = useIsMobile();
 
-  // recording
+  // recording (MP3 — WhatsApp accepts audio/mpeg)
   const [recording, setRecording] = useState(false);
-  const recorderRef = useRef<MediaRecorder | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
+  const recorderRef = useRef<any>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
