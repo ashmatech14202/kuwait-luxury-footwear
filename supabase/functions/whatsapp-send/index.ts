@@ -48,8 +48,8 @@ async function upsertConversation(admin: any, phone: string, name: string | null
 }
 
 async function uploadMediaToStorage(admin: any, dataUrl: string, phone: string) {
-  // dataUrl: "data:image/png;base64,...."
-  const m = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
+  // dataUrl: "data:image/png;base64,...." or "data:audio/webm;codecs=opus;base64,...."
+  const m = dataUrl.match(/^data:([^;,]+)(?:;[^,]*?)?;base64,(.+)$/);
   if (!m) throw new Error('Invalid data URL');
   const mime = m[1];
   const b64 = m[2];
