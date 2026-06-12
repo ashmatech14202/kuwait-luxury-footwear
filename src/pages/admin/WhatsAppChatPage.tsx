@@ -7,9 +7,10 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { toast } from 'sonner';
 import {
   Send, Image as ImageIcon, Mic, Square, Search, Check, CheckCheck,
-  AlertCircle, MessageSquare, RefreshCw, Paperclip,
+  AlertCircle, MessageSquare, RefreshCw, Paperclip, ArrowLeft,
 } from 'lucide-react';
 import { sendViaCloudAPI, sanitizeWaPhone } from '@/lib/whatsapp-send';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 type Conversation = {
   id: string;
@@ -74,6 +75,7 @@ const WhatsAppChatPage = () => {
   const [search, setSearch] = useState('');
   const [newPhone, setNewPhone] = useState('');
   const [cloudEnabled, setCloudEnabled] = useState<boolean | null>(null);
+  const isMobile = useIsMobile();
 
   // recording
   const [recording, setRecording] = useState(false);
@@ -285,9 +287,9 @@ const WhatsAppChatPage = () => {
   }
 
   return (
-    <div className="h-[calc(100vh-7rem)] flex bg-card border border-border rounded-lg overflow-hidden">
+    <div className="h-[calc(100vh-7rem)] md:h-[calc(100vh-7rem)] h-[calc(100dvh-4rem)] flex bg-card md:border border-border md:rounded-lg overflow-hidden -mx-3 md:mx-0">
       {/* Sidebar */}
-      <aside className="w-72 border-r border-border flex flex-col bg-background">
+      <aside className={`${isMobile ? (active ? 'hidden' : 'flex w-full') : 'flex w-72'} border-r border-border flex-col bg-background`}>
         <div className="p-3 border-b border-border space-y-2">
           <div className="flex items-center gap-2">
             <MessageSquare className="w-4 h-4 text-primary" />
@@ -336,24 +338,29 @@ const WhatsAppChatPage = () => {
       </aside>
 
       {/* Main */}
-      <main className="flex-1 flex flex-col bg-secondary/20">
+      <main className={`${isMobile ? (active ? 'flex w-full' : 'hidden') : 'flex flex-1'} flex-col bg-secondary/20`}>
         {!active ? (
           <div className="flex-1 flex items-center justify-center">
             <p className="text-sm text-muted-foreground">Select a conversation</p>
           </div>
         ) : (
           <>
-            <div className="px-4 py-3 border-b border-border bg-background flex items-center gap-3">
-              <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold">
+            <div className="px-3 md:px-4 py-2.5 md:py-3 border-b border-border bg-background flex items-center gap-2 md:gap-3">
+              {isMobile && (
+                <button onClick={() => setActiveId(null)} className="p-1 -ml-1 text-muted-foreground hover:text-foreground">
+                  <ArrowLeft className="w-5 h-5" />
+                </button>
+              )}
+              <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold shrink-0">
                 {(active.customer_name || active.phone)[0]?.toUpperCase()}
               </div>
-              <div>
-                <p className="font-body text-sm font-semibold">{active.customer_name || `+${active.phone}`}</p>
-                <p className="font-body text-xs text-muted-foreground">+{active.phone}</p>
+              <div className="min-w-0">
+                <p className="font-body text-sm font-semibold truncate">{active.customer_name || `+${active.phone}`}</p>
+                <p className="font-body text-xs text-muted-foreground truncate">+{active.phone}</p>
               </div>
             </div>
 
-            <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4 space-y-2">
+            <div ref={scrollRef} className="flex-1 overflow-y-auto px-3 md:px-4 py-3 md:py-4 space-y-2">
               {messages.length === 0 && (
                 <p className="text-center text-xs text-muted-foreground py-10">No messages yet — say hi 👋</p>
               )}
@@ -361,7 +368,7 @@ const WhatsAppChatPage = () => {
                 const isOut = m.direction === 'outbound';
                 return (
                   <div key={m.id} className={`flex ${isOut ? 'justify-end' : 'justify-start'}`}>
-                    <div className={`max-w-[75%] rounded-lg px-3 py-2 shadow-sm ${
+                    <div className={`max-w-[85%] md:max-w-[75%] rounded-lg px-3 py-2 shadow-sm ${
                       isOut ? 'bg-green-600 text-white' : 'bg-background border border-border'
                     }`}>
                       {m.media_path || m.media_url ? (
@@ -387,8 +394,8 @@ const WhatsAppChatPage = () => {
               })}
             </div>
 
-            <div className="border-t border-border bg-background p-3">
-              <div className="flex items-end gap-2">
+            <div className="border-t border-border bg-background p-2 md:p-3">
+              <div className="flex items-end gap-1.5 md:gap-2">
                 <input ref={fileInputRef} type="file" hidden onChange={onFile}
                   accept="image/*,video/*,audio/*,application/pdf" />
                 <Button variant="outline" size="icon" onClick={() => fileInputRef.current?.click()}
