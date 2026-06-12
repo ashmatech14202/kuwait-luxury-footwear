@@ -8,7 +8,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
-import { Loader2, Plus, Trash2, RefreshCw, Send } from 'lucide-react';
+import { Loader2, Plus, Trash2, RefreshCw, Send, Library, Upload } from 'lucide-react';
+import { TEMPLATE_PRESETS, type TemplatePreset } from '@/data/whatsappTemplatePresets';
 
 type Template = {
   id: string;
