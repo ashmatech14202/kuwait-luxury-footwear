@@ -224,23 +224,9 @@ const WhatsAppChatPage = () => {
 
   const startRecording = async () => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      // ogg/opus preferred for WhatsApp voice
-      const mime = MediaRecorder.isTypeSupported('audio/ogg;codecs=opus')
-        ? 'audio/ogg;codecs=opus'
-        : MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
-          ? 'audio/webm;codecs=opus' : '';
-      const mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
-      chunksRef.current = [];
-      mr.ondataavailable = (e) => { if (e.data.size) chunksRef.current.push(e.data); };
-      mr.onstop = async () => {
-        const blob = new Blob(chunksRef.current, { type: mr.mimeType });
-        const ext = mr.mimeType.includes('ogg') ? 'ogg' : 'webm';
-        const file = new File([blob], `voice-${Date.now()}.${ext}`, { type: mr.mimeType });
-        stream.getTracks().forEach(t => t.stop());
-        sendMedia(file, 'voice');
-      };
-      mr.start();
+      const { default: MicRecorder } = await import('mic-recorder-to-mp3');
+      const mr = new MicRecorder({ bitRate: 96 });
+      await mr.start();
       recorderRef.current = mr;
       setRecording(true);
     } catch (e: any) {
@@ -248,10 +234,18 @@ const WhatsAppChatPage = () => {
     }
   };
 
-  const stopRecording = () => {
-    recorderRef.current?.stop();
+  const stopRecording = async () => {
+    const mr = recorderRef.current;
     recorderRef.current = null;
     setRecording(false);
+    if (!mr) return;
+    try {
+      const [, blob] = await mr.stop().getMp3();
+      const file = new File([blob], `voice-${Date.now()}.mp3`, { type: 'audio/mpeg' });
+      sendMedia(file, 'voice');
+    } catch (e: any) {
+      toast.error('Recording failed: ' + (e?.message || 'unknown'));
+    }
   };
 
   const startConversation = async () => {
