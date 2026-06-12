@@ -90,6 +90,10 @@ const WhatsAppChatPage = () => {
   const [recording, setRecording] = useState(false);
   const recorderRef = useRef<VoiceRecorderState | null>(null);
 
+  // AI suggested replies
+  const [suggesting, setSuggesting] = useState(false);
+  const [suggestions, setSuggestions] = useState<{ english: string; bangla: string; arabic: string } | null>(null);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
