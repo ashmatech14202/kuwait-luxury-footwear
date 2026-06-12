@@ -7,7 +7,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { toast } from 'sonner';
 import {
   Send, Image as ImageIcon, Mic, Square, Search, Check, CheckCheck,
-  AlertCircle, MessageSquare, RefreshCw, Paperclip, ArrowLeft,
+  AlertCircle, MessageSquare, RefreshCw, Paperclip, ArrowLeft, Sparkles, X,
 } from 'lucide-react';
 import { sendViaCloudAPI, sanitizeWaPhone } from '@/lib/whatsapp-send';
 import { useIsMobile } from '@/hooks/use-mobile';
