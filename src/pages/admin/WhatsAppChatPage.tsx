@@ -360,7 +360,7 @@ const WhatsAppChatPage = () => {
               </div>
             </div>
 
-            <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4 space-y-2">
+            <div ref={scrollRef} className="flex-1 overflow-y-auto px-3 md:px-4 py-3 md:py-4 space-y-2">
               {messages.length === 0 && (
                 <p className="text-center text-xs text-muted-foreground py-10">No messages yet — say hi 👋</p>
               )}
