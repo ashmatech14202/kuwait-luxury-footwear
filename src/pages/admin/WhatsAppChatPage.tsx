@@ -284,13 +284,13 @@ const WhatsAppChatPage = () => {
       if (!Mp3Encoder) throw new Error('MP3 encoder not loaded');
 
       const encoder = new Mp3Encoder(1, recorder.sampleRate, 96);
-      const mp3Chunks: Int8Array[] = [];
+      const mp3Chunks: BlobPart[] = [];
       recorder.chunks.forEach((chunk) => {
         const encoded = encoder.encodeBuffer(chunk);
-        if (encoded.length > 0) mp3Chunks.push(encoded);
+        if (encoded.length > 0) mp3Chunks.push(new Uint8Array(encoded));
       });
       const flushed = encoder.flush();
-      if (flushed.length > 0) mp3Chunks.push(flushed);
+      if (flushed.length > 0) mp3Chunks.push(new Uint8Array(flushed));
 
       const blob = new Blob(mp3Chunks, { type: 'audio/mpeg' });
       const file = new File([blob], `voice-${Date.now()}.mp3`, { type: 'audio/mpeg' });
