@@ -279,7 +279,7 @@ const WhatsAppChatPage = () => {
 
     try {
       if (recorder.chunks.length === 0) throw new Error('No audio captured');
-      const lamejs = await import('lamejs');
+      const lamejs = await import('@breezystack/lamejs');
       const Mp3Encoder = (lamejs as any).Mp3Encoder || (lamejs as any).default?.Mp3Encoder;
       if (!Mp3Encoder) throw new Error('MP3 encoder not loaded');
 
