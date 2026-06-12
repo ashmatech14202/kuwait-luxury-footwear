@@ -37,6 +37,15 @@ type Message = {
   created_at: string;
 };
 
+type VoiceRecorderState = {
+  stream: MediaStream;
+  context: AudioContext;
+  source: MediaStreamAudioSourceNode;
+  processor: ScriptProcessorNode;
+  chunks: Int16Array[];
+  sampleRate: number;
+};
+
 const StatusIcon = ({ status }: { status: string }) => {
   if (status === 'failed') return <AlertCircle className="w-3.5 h-3.5 text-red-500" />;
   if (status === 'read') return <CheckCheck className="w-3.5 h-3.5 text-blue-500" />;
@@ -79,7 +88,7 @@ const WhatsAppChatPage = () => {
 
   // recording (MP3 — WhatsApp accepts audio/mpeg)
   const [recording, setRecording] = useState(false);
-  const recorderRef = useRef<any>(null);
+  const recorderRef = useRef<VoiceRecorderState | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -223,27 +232,67 @@ const WhatsAppChatPage = () => {
   };
 
   const startRecording = async () => {
+    let stream: MediaStream | null = null;
+    let context: AudioContext | null = null;
     try {
-      // mic-recorder-to-mp3 expects lamejs as a global
-      const lamejs = await import('lamejs');
-      (window as any).lamejs = (lamejs as any).default || lamejs;
-      const { default: MicRecorder } = await import('mic-recorder-to-mp3');
-      const mr = new MicRecorder({ bitRate: 96 });
-      await mr.start();
-      recorderRef.current = mr;
+      const AudioContextCtor = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioContextCtor) throw new Error('Audio recording is not supported in this browser');
+
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      context = new AudioContextCtor();
+      const source = context.createMediaStreamSource(stream);
+      const processor = context.createScriptProcessor(4096, 1, 1);
+      const chunks: Int16Array[] = [];
+
+      processor.onaudioprocess = (event) => {
+        const input = event.inputBuffer.getChannelData(0);
+        const pcm = new Int16Array(input.length);
+        for (let i = 0; i < input.length; i++) {
+          const sample = Math.max(-1, Math.min(1, input[i]));
+          pcm[i] = sample < 0 ? sample * 0x8000 : sample * 0x7fff;
+        }
+        chunks.push(pcm);
+      };
+
+      source.connect(processor);
+      processor.connect(context.destination);
+      recorderRef.current = { stream, context, source, processor, chunks, sampleRate: context.sampleRate };
       setRecording(true);
     } catch (e: any) {
+      stream?.getTracks().forEach((track) => track.stop());
+      if (context && context.state !== 'closed') await context.close();
       toast.error('Microphone error: ' + (e?.message || 'unknown'));
     }
   };
 
   const stopRecording = async () => {
-    const mr = recorderRef.current;
+    const recorder = recorderRef.current;
     recorderRef.current = null;
     setRecording(false);
-    if (!mr) return;
+    if (!recorder) return;
+
+    recorder.processor.onaudioprocess = null;
+    recorder.source.disconnect();
+    recorder.processor.disconnect();
+    recorder.stream.getTracks().forEach((track) => track.stop());
+    if (recorder.context.state !== 'closed') await recorder.context.close();
+
     try {
-      const [, blob] = await mr.stop().getMp3();
+      if (recorder.chunks.length === 0) throw new Error('No audio captured');
+      const lamejs = await import('lamejs');
+      const Mp3Encoder = (lamejs as any).Mp3Encoder || (lamejs as any).default?.Mp3Encoder;
+      if (!Mp3Encoder) throw new Error('MP3 encoder not loaded');
+
+      const encoder = new Mp3Encoder(1, recorder.sampleRate, 96);
+      const mp3Chunks: BlobPart[] = [];
+      recorder.chunks.forEach((chunk) => {
+        const encoded = encoder.encodeBuffer(chunk);
+        if (encoded.length > 0) mp3Chunks.push(new Uint8Array(encoded));
+      });
+      const flushed = encoder.flush();
+      if (flushed.length > 0) mp3Chunks.push(new Uint8Array(flushed));
+
+      const blob = new Blob(mp3Chunks, { type: 'audio/mpeg' });
       const file = new File([blob], `voice-${Date.now()}.mp3`, { type: 'audio/mpeg' });
       sendMedia(file, 'voice');
     } catch (e: any) {
