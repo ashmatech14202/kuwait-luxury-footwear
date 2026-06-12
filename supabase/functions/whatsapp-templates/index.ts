@@ -111,6 +111,16 @@ Deno.serve(async (req) => {
             details: j,
           });
         }
+        if (isLanguageBeingDeletedError(j)) {
+          return jsonResponse({
+            data: null,
+            skipped: true,
+            pending: true,
+            retryAfterSeconds: 60,
+            message: j.error?.error_user_msg || 'Previous version is still being deleted. Try again in about 1 minute.',
+            details: j,
+          });
+        }
         return new Response(JSON.stringify({ error: j.error?.message || 'Meta error', details: j }), { status: r.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
       }
       return new Response(JSON.stringify({ data: j }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
