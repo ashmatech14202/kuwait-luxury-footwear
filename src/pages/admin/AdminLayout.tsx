@@ -26,6 +26,7 @@ const navItems: { path: string; label: string; icon: any; exact?: boolean; permi
   { path: '/admin/product-feed', label: 'Product Feed', icon: Rss, permission: 'marketing' },
   { path: '/admin/bulk-whatsapp', label: 'Bulk WhatsApp', icon: Send, permission: 'bulk_whatsapp' },
   { path: '/admin/whatsapp-chat', label: 'WhatsApp Chat', icon: MessagesSquare, permission: 'bulk_whatsapp' },
+  { path: '/admin/whatsapp-templates', label: 'WhatsApp Templates', icon: FileText, permission: 'bulk_whatsapp' },
   { path: '/admin/shipping', label: 'Shipping Methods', icon: Truck, permission: 'shipping' },
   { path: '/admin/pages', label: 'Pages', icon: FileText, permission: 'pages' },
   { path: '/admin/team', label: 'Team & Drivers', icon: UserCog, permission: 'team' },
