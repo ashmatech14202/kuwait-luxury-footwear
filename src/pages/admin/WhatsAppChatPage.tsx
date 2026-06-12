@@ -7,7 +7,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { toast } from 'sonner';
 import {
   Send, Image as ImageIcon, Mic, Square, Search, Check, CheckCheck,
-  AlertCircle, MessageSquare, RefreshCw, Paperclip, ArrowLeft,
+  AlertCircle, MessageSquare, RefreshCw, Paperclip, ArrowLeft, Sparkles, X,
 } from 'lucide-react';
 import { sendViaCloudAPI, sanitizeWaPhone } from '@/lib/whatsapp-send';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -89,6 +89,10 @@ const WhatsAppChatPage = () => {
   // recording (MP3 — WhatsApp accepts audio/mpeg)
   const [recording, setRecording] = useState(false);
   const recorderRef = useRef<VoiceRecorderState | null>(null);
+
+  // AI suggested replies
+  const [suggesting, setSuggesting] = useState(false);
+  const [suggestions, setSuggestions] = useState<{ english: string; bangla: string; arabic: string } | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -197,6 +201,39 @@ const WhatsAppChatPage = () => {
     setSending(false);
     if (!res.ok) { toast.error(res.error || 'Send failed'); return; }
     setText('');
+  };
+
+  const lastInbound = useMemo(
+    () => [...messages].reverse().find(m => m.direction === 'inbound' && m.body),
+    [messages],
+  );
+
+  // reset suggestions when switching conversation
+  useEffect(() => { setSuggestions(null); }, [activeId]);
+
+  const suggestReply = async () => {
+    if (!lastInbound?.body) { toast.error('No customer message to reply to'); return; }
+    setSuggesting(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('generate-reply', {
+        body: {
+          customerMessage: lastInbound.body,
+          tone: 'friendly',
+          context: active?.customer_name ? `Customer name: ${active.customer_name}` : undefined,
+        },
+      });
+      if (error) throw error;
+      if ((data as any)?.error) throw new Error((data as any).error);
+      setSuggestions({
+        english: (data as any).english || '',
+        bangla: (data as any).bangla || '',
+        arabic: (data as any).arabic || '',
+      });
+    } catch (e: any) {
+      toast.error('AI suggest failed: ' + (e?.message || 'unknown'));
+    } finally {
+      setSuggesting(false);
+    }
   };
 
   const sendMedia = async (file: File, type: 'image' | 'audio' | 'video' | 'document' | 'voice') => {
@@ -438,6 +475,55 @@ const WhatsAppChatPage = () => {
                 );
               })}
             </div>
+
+            {/* AI suggested replies */}
+            {(lastInbound || suggestions) && (
+              <div className="border-t border-border bg-background/50 px-2 md:px-3 py-2">
+                <div className="flex items-center gap-2 mb-1.5">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={suggestReply}
+                    disabled={suggesting || !lastInbound}
+                    className="h-7 px-2 text-xs gap-1 border-primary/40 text-primary hover:bg-primary/5"
+                  >
+                    <Sparkles className={`w-3.5 h-3.5 ${suggesting ? 'animate-pulse' : ''}`} />
+                    {suggesting ? 'Thinking…' : suggestions ? 'Regenerate' : 'AI Suggest Reply'}
+                  </Button>
+                  {suggestions && (
+                    <button onClick={() => setSuggestions(null)} className="text-muted-foreground hover:text-foreground">
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                  {lastInbound && !suggestions && (
+                    <p className="text-[10px] text-muted-foreground truncate flex-1">
+                      Reply to: "{lastInbound.body?.slice(0, 60)}{(lastInbound.body?.length || 0) > 60 ? '…' : ''}"
+                    </p>
+                  )}
+                </div>
+                {suggestions && (
+                  <div className="grid gap-1.5">
+                    {([
+                      ['English', suggestions.english],
+                      ['বাংলা', suggestions.bangla],
+                      ['عربي', suggestions.arabic],
+                    ] as const).filter(([, v]) => v).map(([label, value]) => (
+                      <button
+                        key={label}
+                        onClick={() => { setText(value); setSuggestions(null); }}
+                        className="text-left bg-secondary/50 hover:bg-secondary border border-border rounded-lg px-2.5 py-1.5 group"
+                      >
+                        <div className="flex items-center justify-between gap-2 mb-0.5">
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-primary">{label}</span>
+                          <span className="text-[10px] text-muted-foreground opacity-0 group-hover:opacity-100">Click to use</span>
+                        </div>
+                        <p className="text-xs whitespace-pre-wrap break-words text-foreground">{value}</p>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="border-t border-border bg-background px-2 md:px-3 py-2 md:py-3">
               <div className="flex items-end gap-1.5 md:gap-2 bg-secondary/40 rounded-2xl p-1.5 border border-border/60 focus-within:border-green-600/50 focus-within:bg-background transition-colors">
