@@ -338,20 +338,25 @@ const WhatsAppChatPage = () => {
       </aside>
 
       {/* Main */}
-      <main className="flex-1 flex flex-col bg-secondary/20">
+      <main className={`${isMobile ? (active ? 'flex w-full' : 'hidden') : 'flex flex-1'} flex-col bg-secondary/20`}>
         {!active ? (
           <div className="flex-1 flex items-center justify-center">
             <p className="text-sm text-muted-foreground">Select a conversation</p>
           </div>
         ) : (
           <>
-            <div className="px-4 py-3 border-b border-border bg-background flex items-center gap-3">
-              <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold">
+            <div className="px-3 md:px-4 py-2.5 md:py-3 border-b border-border bg-background flex items-center gap-2 md:gap-3">
+              {isMobile && (
+                <button onClick={() => setActiveId(null)} className="p-1 -ml-1 text-muted-foreground hover:text-foreground">
+                  <ArrowLeft className="w-5 h-5" />
+                </button>
+              )}
+              <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold shrink-0">
                 {(active.customer_name || active.phone)[0]?.toUpperCase()}
               </div>
-              <div>
-                <p className="font-body text-sm font-semibold">{active.customer_name || `+${active.phone}`}</p>
-                <p className="font-body text-xs text-muted-foreground">+{active.phone}</p>
+              <div className="min-w-0">
+                <p className="font-body text-sm font-semibold truncate">{active.customer_name || `+${active.phone}`}</p>
+                <p className="font-body text-xs text-muted-foreground truncate">+{active.phone}</p>
               </div>
             </div>
 
