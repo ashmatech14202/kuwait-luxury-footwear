@@ -87,20 +87,114 @@ export default function WhatsAppTemplatesPage() {
   const statusColor = (s: string) =>
     s === 'APPROVED' ? 'bg-green-500' : s === 'PENDING' ? 'bg-yellow-500' : s === 'REJECTED' ? 'bg-red-500' : 'bg-gray-500';
 
+  const loadPreset = (p: TemplatePreset) => {
+    setForm({
+      name: p.name,
+      language: p.language,
+      category: p.category,
+      header: p.header || '',
+      body: p.body,
+      footer: p.footer || '',
+    });
+    toast.success(`Loaded "${p.label}" — review and submit`);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const submitPreset = async (p: TemplatePreset): Promise<{ ok: boolean; error?: string }> => {
+    const { data, error } = await supabase.functions.invoke('whatsapp-templates', {
+      body: {
+        action: 'create',
+        name: p.name,
+        language: p.language,
+        category: p.category,
+        header: p.header || undefined,
+        body: p.body,
+        footer: p.footer || undefined,
+      },
+    });
+    if (error || data?.error) return { ok: false, error: data?.error || error?.message || 'Failed' };
+    return { ok: true };
+  };
+
+  const [bulkSubmitting, setBulkSubmitting] = useState(false);
+  const submitAll = async () => {
+    if (!confirm(`Submit ALL ${TEMPLATE_PRESETS.length} preset templates to Meta for approval?`)) return;
+    setBulkSubmitting(true);
+    let ok = 0, fail = 0;
+    for (const p of TEMPLATE_PRESETS) {
+      const r = await submitPreset(p);
+      if (r.ok) ok++; else fail++;
+    }
+    setBulkSubmitting(false);
+    toast.success(`Submitted: ${ok} approved request${ok !== 1 ? 's' : ''}${fail ? ` · ${fail} failed (may already exist)` : ''}`);
+    load();
+  };
+
+  const presetsBySource = TEMPLATE_PRESETS.reduce((acc, p) => {
+    (acc[p.source] = acc[p.source] || []).push(p);
+    return acc;
+  }, {} as Record<string, TemplatePreset[]>);
+
   return (
     <div className="p-6 space-y-6 max-w-6xl">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold">WhatsApp Templates</h1>
-          <p className="text-muted-foreground text-sm">Create and submit message templates to Meta for approval.</p>
+          <p className="text-muted-foreground text-sm">Load presets from your site or create custom templates. Submit to Meta for approval.</p>
         </div>
-        <Button variant="outline" onClick={load} disabled={loading}>
-          <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} /> Refresh
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={load} disabled={loading}>
+            <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} /> Refresh
+          </Button>
+          <Button onClick={submitAll} disabled={bulkSubmitting}>
+            {bulkSubmitting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Upload className="h-4 w-4 mr-2" />}
+            Submit All Presets
+          </Button>
+        </div>
       </div>
 
+      {/* PRESET LIBRARY */}
       <Card className="p-5 space-y-4">
-        <div className="flex items-center gap-2 font-semibold"><Plus className="h-4 w-4" /> New Template</div>
+        <div className="flex items-center gap-2 font-semibold">
+          <Library className="h-4 w-4" /> Template Library ({TEMPLATE_PRESETS.length})
+          <span className="text-xs text-muted-foreground font-normal">— from Orders, Checkout Leads, and Bulk WhatsApp</span>
+        </div>
+        {Object.entries(presetsBySource).map(([src, list]) => (
+          <div key={src} className="space-y-2">
+            <div className="text-sm font-semibold text-muted-foreground">{src}</div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+              {list.map((p) => (
+                <div key={p.key} className="border rounded-lg p-3 flex flex-col gap-2 hover:border-primary transition">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="font-medium text-sm truncate">{p.label}</div>
+                    <Badge variant="outline" className="text-[10px]">{p.language}</Badge>
+                  </div>
+                  <p className="text-xs text-muted-foreground line-clamp-2">{p.body}</p>
+                  <div className="flex gap-1">
+                    <Button size="sm" variant="outline" className="flex-1 h-7 text-xs" onClick={() => loadPreset(p)}>
+                      Load
+                    </Button>
+                    <Button
+                      size="sm"
+                      className="flex-1 h-7 text-xs"
+                      onClick={async () => {
+                        const r = await submitPreset(p);
+                        if (r.ok) { toast.success(`Submitted "${p.label}"`); load(); }
+                        else toast.error(r.error || 'Failed');
+                      }}
+                    >
+                      Submit
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </Card>
+
+      <Card className="p-5 space-y-4">
+        <div className="flex items-center gap-2 font-semibold"><Plus className="h-4 w-4" /> New / Edit Template</div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
             <Label>Template Name</Label>
