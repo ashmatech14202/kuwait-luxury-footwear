@@ -394,33 +394,40 @@ const WhatsAppChatPage = () => {
               })}
             </div>
 
-            <div className="border-t border-border bg-background p-2 md:p-3">
-              <div className="flex items-end gap-1.5 md:gap-2">
+            <div className="border-t border-border bg-background px-2 md:px-3 py-2 md:py-3">
+              <div className="flex items-end gap-1.5 md:gap-2 bg-secondary/40 rounded-2xl p-1.5 border border-border/60 focus-within:border-green-600/50 focus-within:bg-background transition-colors">
                 <input ref={fileInputRef} type="file" hidden onChange={onFile}
                   accept="image/*,video/*,audio/*,application/pdf" />
-                <Button variant="outline" size="icon" onClick={() => fileInputRef.current?.click()}
-                  disabled={sending} title="Attach">
-                  <Paperclip className="w-4 h-4" />
+                <Button variant="ghost" size="icon" onClick={() => fileInputRef.current?.click()}
+                  disabled={sending} title="Attach"
+                  className="rounded-full h-9 w-9 text-muted-foreground hover:text-foreground hover:bg-background shrink-0">
+                  <Paperclip className="w-[18px] h-[18px]" />
                 </Button>
                 {!recording ? (
-                  <Button variant="outline" size="icon" onClick={startRecording} disabled={sending} title="Voice note">
-                    <Mic className="w-4 h-4" />
+                  <Button variant="ghost" size="icon" onClick={startRecording} disabled={sending} title="Voice note"
+                    className="rounded-full h-9 w-9 text-muted-foreground hover:text-foreground hover:bg-background shrink-0">
+                    <Mic className="w-[18px] h-[18px]" />
                   </Button>
                 ) : (
-                  <Button variant="destructive" size="icon" onClick={stopRecording} title="Stop & send">
-                    <Square className="w-4 h-4" />
+                  <Button variant="destructive" size="icon" onClick={stopRecording} title="Stop & send"
+                    className="rounded-full h-9 w-9 shrink-0 animate-pulse">
+                    <Square className="w-[18px] h-[18px]" />
                   </Button>
                 )}
                 <Textarea value={text} onChange={e => setText(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
-                  placeholder={recording ? '🎤 Recording…' : 'Type a message (Enter to send)'}
-                  rows={1} className="resize-none text-sm min-h-[40px] max-h-32" disabled={sending || recording} />
+                  placeholder={recording ? '🎤 Recording…' : 'Type a message'}
+                  rows={1}
+                  className="resize-none min-h-[40px] max-h-32 border-0 bg-transparent shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 px-2 py-2 text-[15px] leading-snug placeholder:text-muted-foreground/70"
+                  style={{ fontFamily: "'Inter', system-ui, sans-serif" }}
+                  disabled={sending || recording} />
                 <Button onClick={send} disabled={sending || recording || !text.trim()}
-                  className="bg-green-600 hover:bg-green-700 text-white gap-1.5">
-                  <Send className="w-4 h-4" />
+                  size="icon"
+                  className="bg-green-600 hover:bg-green-700 text-white rounded-full h-10 w-10 shrink-0 shadow-sm disabled:opacity-40">
+                  <Send className="w-[18px] h-[18px]" />
                 </Button>
               </div>
-              <p className="text-[10px] text-muted-foreground mt-1">
+              <p className="text-[10px] text-muted-foreground mt-1.5 px-2">
                 ℹ Outside the 24h customer-message window, freeform texts may be blocked by Meta — use an approved template instead.
               </p>
             </div>
