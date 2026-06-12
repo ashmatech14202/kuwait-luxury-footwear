@@ -51,6 +51,7 @@ const SettingsPage = () => {
   const { data: settings, isLoading } = useSettings();
   const updateSettings = useUpdateSettings();
   const s = settings as any;
+  const defaultWhatsAppCallbackUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/whatsapp-webhook`;
   const [form, setForm] = useState<FormState>({
     site_name: '', site_description: '', meta_title: '', meta_description: '',
     whatsapp_number: '', instagram_handle: '', free_shipping_threshold: 30, currency: 'KWD',
@@ -90,27 +91,42 @@ const SettingsPage = () => {
         whatsapp_access_token: s.whatsapp_access_token || '',
         whatsapp_business_account_id: s.whatsapp_business_account_id || '',
         whatsapp_verify_token: s.whatsapp_verify_token || '',
-        whatsapp_callback_url: s.whatsapp_callback_url || '',
+        whatsapp_callback_url: s.whatsapp_callback_url || defaultWhatsAppCallbackUrl,
         whatsapp_app_secret: s.whatsapp_app_secret || '',
         whatsapp_default_template: s.whatsapp_default_template || '',
       });
     }
-  }, [settings]);
+  }, [settings, defaultWhatsAppCallbackUrl]);
 
   const [testing, setTesting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await updateSettings.mutateAsync(form);
+      await updateSettings.mutateAsync({
+        ...form,
+        whatsapp_callback_url: form.whatsapp_callback_url || defaultWhatsAppCallbackUrl,
+      });
       toast.success('Settings saved');
     } catch { toast.error('Failed to save'); }
+  };
+
+  const handleCopyWebhook = async (value: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success(`${label} copied`);
+    } catch {
+      toast.error(`Could not copy ${label}`);
+    }
   };
 
   const handleSaveAndTestWhatsApp = async () => {
     setTesting(true);
     try {
-      await updateSettings.mutateAsync(form);
+      await updateSettings.mutateAsync({
+        ...form,
+        whatsapp_callback_url: form.whatsapp_callback_url || defaultWhatsAppCallbackUrl,
+      });
       const { data, error } = await supabase.functions.invoke('whatsapp-send', { body: { type: 'test' } });
       if (error) throw error;
       if (!data?.ok) throw new Error(data?.error || 'Test failed');
@@ -224,14 +240,31 @@ const SettingsPage = () => {
           <Field form={form} setForm={setForm} label="App Secret (optional, for signature verification)" field="whatsapp_app_secret" type="password" />
           <Field form={form} setForm={setForm} label="Default Template Name (for outside 24h window)" field="whatsapp_default_template" placeholder="hello_world" />
 
-          <div className="bg-blue-50 border border-blue-200 rounded-md p-3 text-xs space-y-1.5">
-            <p className="font-bold text-blue-900">Meta Webhook Configuration (copy from fields above):</p>
-            <p className="text-blue-900">
-              <b>Callback URL:</b><br />
-              <code className="break-all">{form.whatsapp_callback_url || 'https://fyenlfnccohbdiwypazm.supabase.co/functions/v1/whatsapp-webhook'}</code>
-            </p>
-            <p className="text-blue-900">
-              <b>Verify Token:</b> {form.whatsapp_verify_token || '(not set)'}. Subscribe to the <b>messages</b> field.
+          <div className="bg-primary/5 border border-primary/20 rounded-md p-3 text-xs space-y-2">
+            <p className="font-bold text-foreground">Meta Webhook Configuration</p>
+            <div className="text-foreground space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <b>Callback URL</b>
+                <button type="button" onClick={() => handleCopyWebhook(form.whatsapp_callback_url || defaultWhatsAppCallbackUrl, 'Callback URL')}
+                  className="rounded border border-primary/30 px-2 py-1 font-bold text-foreground hover:bg-primary/10">
+                  Copy
+                </button>
+              </div>
+              <code className="block break-all rounded bg-background/70 p-2">{form.whatsapp_callback_url || defaultWhatsAppCallbackUrl}</code>
+            </div>
+            <div className="text-foreground space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <b>Verify Token</b>
+                <button type="button" disabled={!form.whatsapp_verify_token}
+                  onClick={() => handleCopyWebhook(form.whatsapp_verify_token, 'Verify token')}
+                  className="rounded border border-primary/30 px-2 py-1 font-bold text-foreground hover:bg-primary/10 disabled:opacity-50">
+                  Copy
+                </button>
+              </div>
+              <code className="block break-all rounded bg-background/70 p-2">{form.whatsapp_verify_token || 'Set a verify token first'}</code>
+            </div>
+            <p className="text-foreground">
+              In Meta, paste both values, then subscribe to the <b>messages</b> webhook field. Without this subscription, incoming WhatsApp replies will not arrive in admin chat.
             </p>
           </div>
 
