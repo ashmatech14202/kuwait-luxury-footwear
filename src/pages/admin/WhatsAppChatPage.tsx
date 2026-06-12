@@ -394,8 +394,8 @@ const WhatsAppChatPage = () => {
               })}
             </div>
 
-            <div className="border-t border-border bg-background p-3">
-              <div className="flex items-end gap-2">
+            <div className="border-t border-border bg-background p-2 md:p-3">
+              <div className="flex items-end gap-1.5 md:gap-2">
                 <input ref={fileInputRef} type="file" hidden onChange={onFile}
                   accept="image/*,video/*,audio/*,application/pdf" />
                 <Button variant="outline" size="icon" onClick={() => fileInputRef.current?.click()}
