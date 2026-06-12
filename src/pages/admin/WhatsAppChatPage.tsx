@@ -368,7 +368,7 @@ const WhatsAppChatPage = () => {
                 const isOut = m.direction === 'outbound';
                 return (
                   <div key={m.id} className={`flex ${isOut ? 'justify-end' : 'justify-start'}`}>
-                    <div className={`max-w-[75%] rounded-lg px-3 py-2 shadow-sm ${
+                    <div className={`max-w-[85%] md:max-w-[75%] rounded-lg px-3 py-2 shadow-sm ${
                       isOut ? 'bg-green-600 text-white' : 'bg-background border border-border'
                     }`}>
                       {m.media_path || m.media_url ? (
