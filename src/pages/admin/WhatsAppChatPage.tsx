@@ -395,28 +395,35 @@ const WhatsAppChatPage = () => {
         <ScrollArea className="flex-1">
           {filteredConvos.length === 0 ? (
             <p className="p-6 text-center text-xs text-muted-foreground">No conversations yet</p>
-          ) : filteredConvos.map(c => (
+          ) : filteredConvos.map(c => {
+            const hasUnread = c.unread_count > 0;
+            return (
             <button key={c.id} onClick={() => setActiveId(c.id)}
               className={`w-full text-left px-3 py-3 border-b border-border/50 transition-colors ${
                 activeId === c.id ? 'bg-primary/5 border-l-2 border-l-primary' : 'hover:bg-muted/50'
               }`}>
               <div className="flex items-center justify-between gap-2">
-                <span className="font-body text-sm font-semibold truncate">{c.customer_name || `+${c.phone}`}</span>
-                {c.unread_count > 0 && (
-                  <span className="bg-green-600 text-white rounded-full text-[10px] px-1.5 min-w-[18px] text-center">
+                <span className={`font-body text-sm truncate ${hasUnread ? 'font-bold text-foreground' : 'font-semibold'}`}>
+                  {c.customer_name || `+${c.phone}`}
+                </span>
+                <span className={`font-body text-[10px] shrink-0 ${hasUnread ? 'text-green-600 font-semibold' : 'text-muted-foreground/70'}`}>
+                  {new Date(c.last_message_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                </span>
+              </div>
+              {c.customer_name && <p className="font-body text-[11px] text-muted-foreground">+{c.phone}</p>}
+              <div className="flex items-end justify-between gap-2 mt-0.5">
+                <p className={`font-body text-xs truncate flex-1 ${hasUnread ? 'text-foreground font-medium' : 'text-muted-foreground'}`}>
+                  {c.last_direction === 'outbound' && '↗ '}{c.last_message_preview || '—'}
+                </p>
+                {hasUnread && (
+                  <span className="bg-green-600 text-white rounded-full text-[11px] font-bold px-2 py-0.5 min-w-[20px] text-center shrink-0 shadow-sm">
                     {c.unread_count}
                   </span>
                 )}
               </div>
-              {c.customer_name && <p className="font-body text-[11px] text-muted-foreground">+{c.phone}</p>}
-              <p className="font-body text-xs text-muted-foreground truncate mt-0.5">
-                {c.last_direction === 'outbound' && '↗ '}{c.last_message_preview || '—'}
-              </p>
-              <p className="font-body text-[10px] text-muted-foreground/70 mt-0.5">
-                {new Date(c.last_message_at).toLocaleString()}
-              </p>
             </button>
-          ))}
+            );
+          })}
         </ScrollArea>
       </aside>
 
