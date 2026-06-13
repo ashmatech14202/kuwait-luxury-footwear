@@ -37,6 +37,11 @@ type Message = {
   created_at: string;
 };
 
+type OutboundStatusRow = {
+  conversation_id: string;
+  status: string | null;
+};
+
 type VoiceRecorderState = {
   stream: MediaStream;
   context: AudioContext;
@@ -46,12 +51,62 @@ type VoiceRecorderState = {
   sampleRate: number;
 };
 
-const StatusIcon = ({ status, isOut }: { status: string; isOut?: boolean }) => {
-  if (status === 'failed') return <AlertCircle className="w-3.5 h-3.5 text-red-300" />;
-  // Read = blue double tick (WhatsApp style), visible on both bg
-  if (status === 'read') return <CheckCheck className={`w-3.5 h-3.5 ${isOut ? 'text-sky-300' : 'text-blue-500'}`} />;
-  if (status === 'delivered') return <CheckCheck className={`w-3.5 h-3.5 ${isOut ? 'text-white/90' : 'text-muted-foreground'}`} />;
-  if (status === 'sent') return <Check className={`w-3.5 h-3.5 ${isOut ? 'text-white/90' : 'text-muted-foreground'}`} />;
+const StatusIcon = ({ status }: { status: string }) => {
+  const baseClass = 'w-4 h-4 stroke-[3] shrink-0';
+  const textClass = 'text-[10px] font-bold leading-none';
+
+  if (status === 'failed') {
+    return (
+      <span className="inline-flex items-center gap-0.5 text-red-300" title="Failed">
+        <AlertCircle className={baseClass} />
+        <span className={textClass}>Failed</span>
+      </span>
+    );
+  }
+
+  if (status === 'read') {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-1.5 py-0.5 text-sky-700 shadow-sm ring-1 ring-sky-300" title="Seen">
+        <CheckCheck className={baseClass} />
+        <span className={textClass}>Seen</span>
+      </span>
+    );
+  }
+
+  if (status === 'delivered') {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-1.5 py-0.5 text-green-800 shadow-sm ring-1 ring-white/70" title="Delivered but not seen">
+        <CheckCheck className={baseClass} />
+        <span className={textClass}>Unseen</span>
+      </span>
+    );
+  }
+
+  if (status === 'sent') {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-1.5 py-0.5 text-green-800 shadow-sm ring-1 ring-white/60" title="Sent">
+        <Check className={baseClass} />
+        <span className={textClass}>Sent</span>
+      </span>
+    );
+  }
+
+  return null;
+};
+
+const ConversationStatusPill = ({ status }: { status?: string | null }) => {
+  if (status === 'read') {
+    return <span className="font-body text-[10px] font-bold text-sky-600 shrink-0">✓✓ Seen</span>;
+  }
+  if (status === 'delivered') {
+    return <span className="font-body text-[10px] font-bold text-green-700 shrink-0">✓✓ Unseen</span>;
+  }
+  if (status === 'failed') {
+    return <span className="font-body text-[10px] font-bold text-red-600 shrink-0">⚠ Failed</span>;
+  }
+  if (status === 'sent') {
+    return <span className="font-body text-[10px] font-bold text-muted-foreground shrink-0">✓ Sent</span>;
+  }
   return null;
 };
 
@@ -85,6 +140,7 @@ const WhatsAppChatPage = () => {
   const [search, setSearch] = useState('');
   const [newPhone, setNewPhone] = useState('');
   const [cloudEnabled, setCloudEnabled] = useState<boolean | null>(null);
+  const [conversationStatuses, setConversationStatuses] = useState<Record<string, string>>({});
   const isMobile = useIsMobile();
 
   // recording (MP3 — WhatsApp accepts audio/mpeg)
@@ -111,7 +167,23 @@ const WhatsAppChatPage = () => {
       .eq('archived', false)
       .order('last_message_at', { ascending: false });
     if (error) { toast.error(error.message); return; }
-    setConversations((data as Conversation[]) || []);
+    const rows = (data as Conversation[]) || [];
+    setConversations(rows);
+
+    const outboundIds = rows.filter(c => c.last_direction === 'outbound').map(c => c.id);
+    if (outboundIds.length === 0) { setConversationStatuses({}); return; }
+    const { data: statusData } = await supabase
+      .from('whatsapp_messages')
+      .select('conversation_id,status,created_at')
+      .in('conversation_id', outboundIds)
+      .eq('direction', 'outbound')
+      .order('created_at', { ascending: false })
+      .limit(1000);
+    const next: Record<string, string> = {};
+    ((statusData || []) as OutboundStatusRow[]).forEach((row) => {
+      if (row.conversation_id && !next[row.conversation_id]) next[row.conversation_id] = row.status || 'sent';
+    });
+    setConversationStatuses(next);
   };
 
   useEffect(() => {
@@ -412,11 +484,14 @@ const WhatsAppChatPage = () => {
               </div>
               {c.customer_name && <p className="font-body text-[11px] text-muted-foreground">+{c.phone}</p>}
               <div className="flex items-end justify-between gap-2 mt-0.5">
-                <p className={`font-body text-xs truncate flex-1 ${hasUnread ? 'text-foreground font-medium' : 'text-muted-foreground'}`}>
-                  {c.last_direction === 'outbound' && '↗ '}{c.last_message_preview || '—'}
-                </p>
+                <div className="flex items-center gap-1 min-w-0 flex-1">
+                  {c.last_direction === 'outbound' && <ConversationStatusPill status={conversationStatuses[c.id]} />}
+                  <p className={`font-body text-xs truncate ${hasUnread ? 'text-foreground font-medium' : 'text-muted-foreground'}`}>
+                    {hasUnread ? `${c.unread_count} new · ` : ''}{c.last_direction === 'outbound' && '↗ '}{c.last_message_preview || '—'}
+                  </p>
+                </div>
                 {hasUnread && (
-                  <span className="bg-green-600 text-white rounded-full text-[11px] font-bold px-2 py-0.5 min-w-[20px] text-center shrink-0 shadow-sm">
+                  <span className="bg-green-600 text-white rounded-full text-xs font-bold px-2.5 py-1 min-w-[24px] text-center shrink-0 shadow-md ring-2 ring-green-100">
                     {c.unread_count}
                   </span>
                 )}
@@ -471,11 +546,11 @@ const WhatsAppChatPage = () => {
                       ) : (
                         <p className="text-sm whitespace-pre-wrap break-words">{m.body}</p>
                       )}
-                      <div className={`flex items-center gap-1 mt-1 justify-end text-[10px] ${
+                      <div className={`flex items-center gap-1.5 mt-1 justify-end text-[10px] ${
                         isOut ? 'text-white/70' : 'text-muted-foreground'
                       }`}>
                         <span>{new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                        {isOut && <StatusIcon status={m.status} isOut />}
+                        {isOut && <StatusIcon status={m.status} />}
                       </div>
                       {m.error && <p className="text-[10px] text-red-300 mt-0.5">⚠ {m.error}</p>}
                     </div>
