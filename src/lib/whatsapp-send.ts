@@ -16,7 +16,13 @@ export type WaSendInput = {
   filename?: string;
 };
 
-export const sanitizeWaPhone = (phone: string) => (phone || '').replace(/[^\d]/g, '');
+export const sanitizeWaPhone = (phone: string) => {
+  let p = (phone || '').replace(/[^\d]/g, '');
+  if (p.startsWith('00')) p = p.slice(2);
+  // Kuwait default: local 8-digit number → prepend 965
+  if (p.length === 8 && /^[2569]/.test(p)) p = '965' + p;
+  return p;
+};
 
 export async function isWhatsAppCloudEnabled(): Promise<boolean> {
   try {
