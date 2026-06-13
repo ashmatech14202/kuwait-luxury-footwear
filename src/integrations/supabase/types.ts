@@ -1269,6 +1269,14 @@ export type Database = {
         Args: { _items: Json; _sign: number }
         Returns: undefined
       }
+      get_admin_display_names: {
+        Args: { _ids: string[] }
+        Returns: {
+          display_name: string
+          email: string
+          user_id: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
