@@ -23,7 +23,11 @@ async function getSettings(admin: any) {
 }
 
 function sanitize(phone: string) {
-  return (phone || '').replace(/[^\d]/g, '');
+  let p = (phone || '').replace(/[^\d]/g, '');
+  if (p.startsWith('00')) p = p.slice(2);
+  // Kuwait default: local 8-digit → prepend 965 so it matches Meta's wa_id
+  if (p.length === 8 && /^[2569]/.test(p)) p = '965' + p;
+  return p;
 }
 
 async function upsertConversation(admin: any, phone: string, name: string | null) {
