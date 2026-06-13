@@ -563,25 +563,52 @@ const WhatsAppChatPage = () => {
     <>
     <style>{`
       .wa-theme-dark {
-        --background: 220 18% 10%;
-        --foreground: 210 20% 96%;
-        --card: 220 18% 13%;
-        --card-foreground: 210 20% 96%;
+        --background: 220 18% 8%;
+        --foreground: 210 20% 98%;
+        --card: 220 18% 11%;
+        --card-foreground: 210 20% 98%;
         --popover: 220 18% 13%;
-        --popover-foreground: 210 20% 96%;
-        --primary: 142 70% 45%;
+        --popover-foreground: 210 20% 98%;
+        --primary: 142 70% 48%;
         --primary-foreground: 0 0% 100%;
-        --secondary: 220 14% 18%;
-        --secondary-foreground: 210 20% 96%;
-        --muted: 220 14% 18%;
-        --muted-foreground: 220 10% 70%;
-        --accent: 142 70% 45%;
+        --secondary: 220 14% 16%;
+        --secondary-foreground: 210 20% 98%;
+        --muted: 220 14% 16%;
+        --muted-foreground: 220 12% 78%;
+        --accent: 142 70% 48%;
         --accent-foreground: 0 0% 100%;
-        --border: 220 14% 22%;
-        --input: 220 14% 22%;
-        --ring: 142 70% 45%;
+        --border: 220 14% 24%;
+        --input: 220 14% 24%;
+        --ring: 142 70% 48%;
         color: hsl(var(--foreground));
+        background-color: hsl(var(--background));
       }
+      /* Light-tinted utility surfaces → dark equivalents */
+      .wa-theme-dark .bg-blue-100 { background-color: rgb(30 58 138 / 0.6) !important; }
+      .wa-theme-dark .text-blue-700 { color: rgb(147 197 253) !important; }
+      .wa-theme-dark .bg-amber-50 { background-color: rgb(120 53 15 / 0.4) !important; }
+      .wa-theme-dark .border-amber-200 { border-color: rgb(180 83 9 / 0.6) !important; }
+      .wa-theme-dark .text-amber-900 { color: rgb(252 211 77) !important; }
+      .wa-theme-dark .bg-emerald-100 { background-color: rgb(6 78 59 / 0.7) !important; }
+      .wa-theme-dark .text-emerald-800 { color: rgb(110 231 183) !important; }
+      .wa-theme-dark .bg-sky-100 { background-color: rgb(12 74 110 / 0.7) !important; }
+      .wa-theme-dark .text-sky-700,
+      .wa-theme-dark .text-sky-600 { color: rgb(125 211 252) !important; }
+      .wa-theme-dark .ring-sky-300 { --tw-ring-color: rgb(56 189 248 / 0.5) !important; }
+      .wa-theme-dark .text-green-700,
+      .wa-theme-dark .text-green-800 { color: rgb(134 239 172) !important; }
+      .wa-theme-dark .ring-green-100 { --tw-ring-color: rgb(34 197 94 / 0.3) !important; }
+      .wa-theme-dark .bg-white\\/95,
+      .wa-theme-dark .bg-white\\/90 { background-color: rgb(255 255 255 / 0.15) !important; }
+      .wa-theme-dark .ring-white\\/70,
+      .wa-theme-dark .ring-white\\/60 { --tw-ring-color: rgb(255 255 255 / 0.3) !important; }
+      .wa-theme-dark .text-red-600 { color: rgb(252 165 165) !important; }
+      .wa-theme-dark .text-red-300 { color: rgb(254 202 202) !important; }
+      /* Main chat area background slightly lighter than bubbles for separation */
+      .wa-theme-dark .bg-secondary\\/20 { background-color: hsl(220 18% 6%) !important; }
+      .wa-theme-dark .bg-secondary\\/40,
+      .wa-theme-dark .bg-secondary\\/50 { background-color: hsl(220 14% 14%) !important; }
+      .wa-theme-dark .bg-background\\/50 { background-color: hsl(220 18% 9% / 0.8) !important; }
     `}</style>
     <div className={theme === 'dark' ? 'wa-theme-dark' : ''}>
     <div className="h-[calc(100vh-7rem)] md:h-[calc(100vh-7rem)] h-[calc(100dvh-4rem)] flex bg-card md:border border-border md:rounded-lg overflow-hidden -mx-3 md:mx-0">
