@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useRef, useCallback } from 'react';
+import { getAttribution } from '@/lib/attribution';
 
 export interface CheckoutLead {
   id: string;
@@ -15,6 +16,10 @@ export interface CheckoutLead {
   cart_total: number;
   status: string;
   contacted: boolean;
+  utm_source: string | null;
+  utm_medium: string | null;
+  utm_campaign: string | null;
+  fbclid: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -55,6 +60,7 @@ export const useCheckoutLeadAutoSave = () => {
 
     debounceRef.current = setTimeout(async () => {
       const sessionId = getSessionId();
+      const attr = getAttribution();
       const payload = {
         session_id: sessionId,
         customer_name: data.name,
@@ -66,6 +72,10 @@ export const useCheckoutLeadAutoSave = () => {
         cart_items: data.cartItems,
         cart_total: data.cartTotal,
         status: 'pending_checkout',
+        utm_source: attr?.utm_source || null,
+        utm_medium: attr?.utm_medium || null,
+        utm_campaign: attr?.utm_campaign || null,
+        fbclid: attr?.fbclid || null,
       };
 
       try {
