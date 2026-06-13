@@ -199,9 +199,11 @@ const WhatsAppChatPage = () => {
 
   // load messages for active convo + realtime
   useEffect(() => {
-    if (!activeId) { setMessages([]); return; }
+    if (!activeId) { setMessages([]); setUnseenMessageIds(new Set()); return; }
     let cancelled = false;
     (async () => {
+      const convo = conversations.find(c => c.id === activeId);
+      const unreadCount = convo?.unread_count || 0;
       const { data, error } = await supabase
         .from('whatsapp_messages')
         .select('*')
@@ -209,7 +211,18 @@ const WhatsAppChatPage = () => {
         .order('created_at', { ascending: true })
         .limit(500);
       if (!cancelled && !error) {
-        setMessages((data as Message[]) || []);
+        const loadedMessages = (data as Message[]) || [];
+        setMessages(loadedMessages);
+        // mark the last N inbound messages as unseen (N = unread_count)
+        if (unreadCount > 0) {
+          const inboundIds = loadedMessages
+            .filter(m => m.direction === 'inbound')
+            .slice(-unreadCount)
+            .map(m => m.id);
+          setUnseenMessageIds(new Set(inboundIds));
+        } else {
+          setUnseenMessageIds(new Set());
+        }
         // mark read
         await supabase.from('whatsapp_conversations').update({ unread_count: 0 }).eq('id', activeId);
       }
@@ -223,6 +236,10 @@ const WhatsAppChatPage = () => {
             if (payload.eventType === 'INSERT') {
               const m = payload.new as Message;
               if (prev.some(p => p.id === m.id)) return prev;
+              // realtime inbound messages are unseen
+              if (m.direction === 'inbound') {
+                setUnseenMessageIds(ids => new Set([...ids, m.id]));
+              }
               return [...prev, m];
             }
             if (payload.eventType === 'UPDATE') {
@@ -236,7 +253,7 @@ const WhatsAppChatPage = () => {
         })
       .subscribe();
     return () => { cancelled = true; supabase.removeChannel(channel); };
-  }, [activeId]);
+  }, [activeId, conversations]);
 
   // sign media URLs for current messages
   useEffect(() => {
