@@ -47,6 +47,7 @@ type Message = {
   status: string;
   error: string | null;
   created_at: string;
+  sent_by: string | null;
 };
 
 type OutboundStatusRow = {
