@@ -578,7 +578,7 @@ const WhatsAppChatPage = () => {
                 return (
                   <div key={m.id} className={`flex ${isOut ? 'justify-end' : 'justify-start'}`}>
                     <div className={`max-w-[85%] md:max-w-[75%] rounded-lg px-3 py-2 shadow-sm ${
-                      isOut ? 'bg-green-600 text-white' : isUnseen ? 'bg-green-50 border-2 border-green-500' : 'bg-background border border-border'
+                      isOut ? 'bg-green-600 text-white' : isUnseen ? 'bg-green-600 border-2 border-green-700 shadow-lg' : 'bg-background border border-border'
                     }`}>
                       {m.media_path || m.media_url ? (
                         <div className="space-y-1.5">
