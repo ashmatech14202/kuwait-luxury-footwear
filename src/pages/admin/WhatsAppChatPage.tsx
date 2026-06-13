@@ -460,6 +460,44 @@ const WhatsAppChatPage = () => {
     setNewPhone('');
   };
 
+  // Edit / Delete message
+  const [editingMsg, setEditingMsg] = useState<Message | null>(null);
+  const [editText, setEditText] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  const openEdit = (m: Message) => {
+    setEditingMsg(m);
+    setEditText(m.body || '');
+  };
+
+  const saveEdit = async () => {
+    if (!editingMsg) return;
+    const newBody = editText.trim();
+    if (!newBody) { toast.error('Message cannot be empty'); return; }
+    setSavingEdit(true);
+    const { error } = await supabase
+      .from('whatsapp_messages')
+      .update({ body: newBody })
+      .eq('id', editingMsg.id);
+    setSavingEdit(false);
+    if (error) { toast.error(error.message); return; }
+    setMessages(prev => prev.map(x => x.id === editingMsg.id ? { ...x, body: newBody } : x));
+    toast.success('Message edited (admin view). Note: WhatsApp does not allow editing the message already delivered to the customer.');
+    setEditingMsg(null);
+  };
+
+  const deleteForEveryone = async (m: Message) => {
+    if (!confirm('Delete this message for everyone? It will be removed from your admin chat.\n\nNote: WhatsApp Cloud API cannot remove the message from the customer\'s phone.')) return;
+    const { error } = await supabase
+      .from('whatsapp_messages')
+      .delete()
+      .eq('id', m.id);
+    if (error) { toast.error(error.message); return; }
+    setMessages(prev => prev.filter(x => x.id !== m.id));
+    toast.success('Message deleted');
+  };
+
+
   if (cloudEnabled === false) {
     return (
       <div className="max-w-2xl">
