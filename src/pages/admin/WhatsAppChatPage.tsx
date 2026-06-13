@@ -537,26 +537,28 @@ const WhatsAppChatPage = () => {
               )}
               {messages.map(m => {
                 const isOut = m.direction === 'outbound';
+                const isUnseen = !isOut && m.status !== 'read' && m.direction === 'inbound';
                 return (
                   <div key={m.id} className={`flex ${isOut ? 'justify-end' : 'justify-start'}`}>
                     <div className={`max-w-[85%] md:max-w-[75%] rounded-lg px-3 py-2 shadow-sm ${
-                      isOut ? 'bg-green-600 text-white' : 'bg-background border border-border'
+                      isOut ? 'bg-green-600 text-white' : isUnseen ? 'bg-green-50 border-2 border-green-500' : 'bg-background border border-border'
                     }`}>
                       {m.media_path || m.media_url ? (
                         <div className="space-y-1.5">
                           <MediaBubble msg={m} signedUrl={m.media_path ? signedUrls[m.media_path] : null} />
                           {m.body && m.body !== `[${m.message_type}]` && (
-                            <p className="text-sm whitespace-pre-wrap break-words">{m.body}</p>
+                            <p className={`whitespace-pre-wrap break-words ${isUnseen ? 'text-green-900 font-bold text-base' : 'text-sm'}`}>{m.body}</p>
                           )}
                         </div>
                       ) : (
-                        <p className="text-sm whitespace-pre-wrap break-words">{m.body}</p>
+                        <p className={`whitespace-pre-wrap break-words ${isUnseen ? 'text-green-900 font-bold text-base' : 'text-sm'}`}>{m.body}</p>
                       )}
                       <div className={`flex items-center gap-1.5 mt-1 justify-end text-[10px] ${
-                        isOut ? 'text-white/70' : 'text-muted-foreground'
+                        isOut ? 'text-white/70' : isUnseen ? 'text-green-700 font-semibold' : 'text-muted-foreground'
                       }`}>
                         <span>{new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                         {isOut && <StatusIcon status={m.status} />}
+                        {isUnseen && <span className="text-green-700 font-bold text-[10px]">New</span>}
                       </div>
                       {m.error && <p className="text-[10px] text-red-300 mt-0.5">⚠ {m.error}</p>}
                     </div>
