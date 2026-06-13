@@ -621,7 +621,26 @@ const WhatsAppChatPage = () => {
                 const isOut = m.direction === 'outbound';
                 const isUnseen = !isOut && unseenMessageIds.has(m.id);
                 return (
-                  <div key={m.id} className={`flex ${isOut ? 'justify-end' : 'justify-start'}`}>
+                  <div key={m.id} className={`group flex items-center gap-1 ${isOut ? 'justify-end' : 'justify-start'}`}>
+                    {isOut && (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <button className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-muted text-muted-foreground" aria-label="Message options">
+                            <MoreVertical className="w-4 h-4" />
+                          </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-48">
+                          {m.body && !m.media_path && !m.media_url && (
+                            <DropdownMenuItem onClick={() => openEdit(m)}>
+                              <Pencil className="w-4 h-4 mr-2" /> Edit
+                            </DropdownMenuItem>
+                          )}
+                          <DropdownMenuItem onClick={() => deleteForEveryone(m)} className="text-red-600 focus:text-red-700">
+                            <Trash2 className="w-4 h-4 mr-2" /> Delete for everyone
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
                     <div className={`max-w-[85%] md:max-w-[75%] rounded-lg px-3 py-2 shadow-sm ${
                       isOut ? 'bg-green-600 text-white' : isUnseen ? 'bg-green-600 border-2 border-green-700 shadow-lg' : 'bg-background border border-border'
                     }`}>
@@ -644,6 +663,20 @@ const WhatsAppChatPage = () => {
                       </div>
                       {m.error && <p className="text-[10px] text-red-300 mt-0.5">⚠ {m.error}</p>}
                     </div>
+                    {!isOut && (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <button className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-muted text-muted-foreground" aria-label="Message options">
+                            <MoreVertical className="w-4 h-4" />
+                          </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" className="w-48">
+                          <DropdownMenuItem onClick={() => deleteForEveryone(m)} className="text-red-600 focus:text-red-700">
+                            <Trash2 className="w-4 h-4 mr-2" /> Delete for everyone
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
                   </div>
                 );
               })}
