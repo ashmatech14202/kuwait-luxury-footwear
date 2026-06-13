@@ -389,36 +389,52 @@ const WhatsAppChatPage = () => {
     }
   };
 
-  const sendMedia = async (file: File, type: 'image' | 'audio' | 'video' | 'document' | 'voice') => {
-    if (!active) return;
-    setSending(true);
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const dataUrl = reader.result as string;
-      const res = await sendViaCloudAPI({
-        phone: active.phone,
-        customerName: active.customer_name || undefined,
-        type,
-        mediaDataUrl: dataUrl,
-        mediaMime: file.type,
-        caption: type === 'image' || type === 'video' || type === 'document' ? text.trim() || undefined : undefined,
-        filename: type === 'document' ? file.name : undefined,
-      });
-      setSending(false);
-      if (!res.ok) { toast.error(res.error || 'Send failed'); return; }
-      setText('');
-    };
-    reader.readAsDataURL(file);
+  const sendMedia = async (file: File, type: 'image' | 'audio' | 'video' | 'document' | 'voice', captionOverride?: string | null): Promise<boolean> => {
+    if (!active) return false;
+    return await new Promise<boolean>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const dataUrl = reader.result as string;
+        const caption = captionOverride !== undefined
+          ? (captionOverride || undefined)
+          : (type === 'image' || type === 'video' || type === 'document' ? text.trim() || undefined : undefined);
+        const res = await sendViaCloudAPI({
+          phone: active.phone,
+          customerName: active.customer_name || undefined,
+          type,
+          mediaDataUrl: dataUrl,
+          mediaMime: file.type,
+          caption,
+          filename: type === 'document' ? file.name : undefined,
+        });
+        if (!res.ok) { toast.error(res.error || 'Send failed'); resolve(false); return; }
+        resolve(true);
+      };
+      reader.readAsDataURL(file);
+    });
   };
 
-  const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0]; if (!f) return;
-    const type: any = f.type.startsWith('image/') ? 'image'
-      : f.type.startsWith('video/') ? 'video'
-      : f.type.startsWith('audio/') ? 'audio'
-      : 'document';
-    sendMedia(f, type);
+  const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
     e.target.value = '';
+    if (!files.length) return;
+    setSending(true);
+    const sharedCaption = text.trim();
+    let sentAny = false;
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      const type: any = f.type.startsWith('image/') ? 'image'
+        : f.type.startsWith('video/') ? 'video'
+        : f.type.startsWith('audio/') ? 'audio'
+        : 'document';
+      // Only attach caption to the first item to avoid repetition
+      const cap = i === 0 ? sharedCaption : '';
+      const ok = await sendMedia(f, type, cap);
+      if (ok) sentAny = true;
+    }
+    setSending(false);
+    if (sentAny) setText('');
+    if (files.length > 1) toast.success(`Sent ${files.length} files`);
   };
 
   const startRecording = async () => {
