@@ -505,24 +505,24 @@ const WhatsAppChatPage = () => {
               }`}>
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className={`font-body text-sm truncate ${hasUnread ? 'font-bold text-foreground' : 'font-semibold'}`}>
+                  <span className={`font-body text-base truncate ${hasUnread ? 'font-extrabold text-foreground' : 'font-bold text-foreground'}`}>
                     {c.customer_name || `+${c.phone}`}
                   </span>
                   {c.source && (
-                    <span className="inline-flex items-center rounded bg-blue-100 text-blue-700 text-[9px] font-bold px-1.5 py-0.5 shrink-0">
+                    <span className="inline-flex items-center rounded bg-blue-100 text-blue-700 text-[10px] font-bold px-1.5 py-0.5 shrink-0">
                       {c.source}
                     </span>
                   )}
                 </div>
-                <span className={`font-body text-[10px] shrink-0 ${hasUnread ? 'text-green-600 font-semibold' : 'text-muted-foreground/70'}`}>
+                <span className={`font-body text-xs shrink-0 ${hasUnread ? 'text-green-700 font-bold' : 'text-muted-foreground font-semibold'}`}>
                   {new Date(c.last_message_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                 </span>
               </div>
-              {c.customer_name && <p className="font-body text-[11px] text-muted-foreground">+{c.phone}</p>}
-              <div className="flex items-end justify-between gap-2 mt-0.5">
+              {c.customer_name && <p className="font-body text-sm font-semibold text-muted-foreground">+{c.phone}</p>}
+              <div className="flex items-end justify-between gap-2 mt-1">
                 <div className="flex items-center gap-1 min-w-0 flex-1">
                   {c.last_direction === 'outbound' && <ConversationStatusPill status={conversationStatuses[c.id]} />}
-                  <p className={`font-body text-xs truncate ${hasUnread ? 'text-foreground font-medium' : 'text-muted-foreground'}`}>
+                  <p className={`font-body text-sm truncate ${hasUnread ? 'text-foreground font-bold' : 'text-muted-foreground font-medium'}`}>
                     {hasUnread ? `${c.unread_count} new · ` : ''}{c.last_direction === 'outbound' && '↗ '}{c.last_message_preview || '—'}
                   </p>
                 </div>
