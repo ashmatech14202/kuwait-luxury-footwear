@@ -772,6 +772,30 @@ const WhatsAppChatPage = () => {
         )}
       </main>
     </div>
+
+      <Dialog open={!!editingMsg} onOpenChange={(o) => !o && setEditingMsg(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit message</DialogTitle>
+          </DialogHeader>
+          <Textarea
+            value={editText}
+            onChange={e => setEditText(e.target.value)}
+            rows={5}
+            className="resize-none"
+          />
+          <p className="text-[11px] text-muted-foreground">
+            ⚠ This edits the message in your admin chat history. WhatsApp Cloud API cannot change a message already delivered to the customer.
+          </p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditingMsg(null)}>Cancel</Button>
+            <Button onClick={saveEdit} disabled={savingEdit} className="bg-green-600 hover:bg-green-700 text-white">
+              {savingEdit ? 'Saving…' : 'Save'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 };
 
