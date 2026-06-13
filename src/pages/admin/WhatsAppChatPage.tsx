@@ -37,6 +37,11 @@ type Message = {
   created_at: string;
 };
 
+type OutboundStatusRow = {
+  conversation_id: string;
+  status: string | null;
+};
+
 type VoiceRecorderState = {
   stream: MediaStream;
   context: AudioContext;
@@ -89,6 +94,22 @@ const StatusIcon = ({ status, isOut }: { status: string; isOut?: boolean }) => {
   return null;
 };
 
+const ConversationStatusPill = ({ status }: { status?: string | null }) => {
+  if (status === 'read') {
+    return <span className="font-body text-[10px] font-bold text-sky-600 shrink-0">✓✓ Seen</span>;
+  }
+  if (status === 'delivered') {
+    return <span className="font-body text-[10px] font-bold text-green-700 shrink-0">✓✓ Unseen</span>;
+  }
+  if (status === 'failed') {
+    return <span className="font-body text-[10px] font-bold text-red-600 shrink-0">⚠ Failed</span>;
+  }
+  if (status === 'sent') {
+    return <span className="font-body text-[10px] font-bold text-muted-foreground shrink-0">✓ Sent</span>;
+  }
+  return null;
+};
+
 const MediaBubble = ({ msg, signedUrl }: { msg: Message; signedUrl: string | null }) => {
   const url = signedUrl || msg.media_url;
   if (!url) return <p className="italic text-xs opacity-70">[media unavailable]</p>;
@@ -119,6 +140,7 @@ const WhatsAppChatPage = () => {
   const [search, setSearch] = useState('');
   const [newPhone, setNewPhone] = useState('');
   const [cloudEnabled, setCloudEnabled] = useState<boolean | null>(null);
+  const [conversationStatuses, setConversationStatuses] = useState<Record<string, string>>({});
   const isMobile = useIsMobile();
 
   // recording (MP3 — WhatsApp accepts audio/mpeg)
@@ -145,7 +167,23 @@ const WhatsAppChatPage = () => {
       .eq('archived', false)
       .order('last_message_at', { ascending: false });
     if (error) { toast.error(error.message); return; }
-    setConversations((data as Conversation[]) || []);
+    const rows = (data as Conversation[]) || [];
+    setConversations(rows);
+
+    const outboundIds = rows.filter(c => c.last_direction === 'outbound').map(c => c.id);
+    if (outboundIds.length === 0) { setConversationStatuses({}); return; }
+    const { data: statusData } = await supabase
+      .from('whatsapp_messages')
+      .select('conversation_id,status,created_at')
+      .in('conversation_id', outboundIds)
+      .eq('direction', 'outbound')
+      .order('created_at', { ascending: false })
+      .limit(1000);
+    const next: Record<string, string> = {};
+    ((statusData || []) as OutboundStatusRow[]).forEach((row) => {
+      if (row.conversation_id && !next[row.conversation_id]) next[row.conversation_id] = row.status || 'sent';
+    });
+    setConversationStatuses(next);
   };
 
   useEffect(() => {
@@ -446,9 +484,12 @@ const WhatsAppChatPage = () => {
               </div>
               {c.customer_name && <p className="font-body text-[11px] text-muted-foreground">+{c.phone}</p>}
               <div className="flex items-end justify-between gap-2 mt-0.5">
-                <p className={`font-body text-xs truncate flex-1 ${hasUnread ? 'text-foreground font-medium' : 'text-muted-foreground'}`}>
-                  {hasUnread ? `${c.unread_count} new · ` : ''}{c.last_direction === 'outbound' && '↗ '}{c.last_message_preview || '—'}
-                </p>
+                <div className="flex items-center gap-1 min-w-0 flex-1">
+                  {c.last_direction === 'outbound' && <ConversationStatusPill status={conversationStatuses[c.id]} />}
+                  <p className={`font-body text-xs truncate ${hasUnread ? 'text-foreground font-medium' : 'text-muted-foreground'}`}>
+                    {hasUnread ? `${c.unread_count} new · ` : ''}{c.last_direction === 'outbound' && '↗ '}{c.last_message_preview || '—'}
+                  </p>
+                </div>
                 {hasUnread && (
                   <span className="bg-green-600 text-white rounded-full text-xs font-bold px-2.5 py-1 min-w-[24px] text-center shrink-0 shadow-md ring-2 ring-green-100">
                     {c.unread_count}
