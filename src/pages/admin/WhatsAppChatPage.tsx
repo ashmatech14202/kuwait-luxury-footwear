@@ -47,6 +47,7 @@ type Message = {
   status: string;
   error: string | null;
   created_at: string;
+  sent_by: string | null;
 };
 
 type OutboundStatusRow = {
@@ -154,6 +155,7 @@ const WhatsAppChatPage = () => {
   const [cloudEnabled, setCloudEnabled] = useState<boolean | null>(null);
   const [conversationStatuses, setConversationStatuses] = useState<Record<string, string>>({});
   const [unseenMessageIds, setUnseenMessageIds] = useState<Set<string>>(new Set());
+  const [adminNames, setAdminNames] = useState<Record<string, string>>({});
   const isMobile = useIsMobile();
 
   // recording (MP3 — WhatsApp accepts audio/mpeg)
@@ -280,6 +282,23 @@ const WhatsAppChatPage = () => {
       }
     })();
   }, [messages]);
+
+  // resolve admin display names for sent_by user ids
+  useEffect(() => {
+    const ids = Array.from(new Set(
+      messages.filter(m => m.direction === 'outbound' && m.sent_by).map(m => m.sent_by as string),
+    )).filter(id => !(id in adminNames));
+    if (ids.length === 0) return;
+    (async () => {
+      const { data, error } = await supabase.rpc('get_admin_display_names', { _ids: ids });
+      if (error || !data) return;
+      const next: Record<string, string> = {};
+      (data as Array<{ user_id: string; display_name: string | null; email: string | null }>).forEach(r => {
+        next[r.user_id] = r.display_name || r.email || 'Admin';
+      });
+      setAdminNames(prev => ({ ...prev, ...next }));
+    })();
+  }, [messages, adminNames]);
 
   // autoscroll
   useEffect(() => {
@@ -610,7 +629,18 @@ const WhatsAppChatPage = () => {
                     </span>
                   )}
                 </div>
-                <p className="font-body text-xs text-muted-foreground truncate">+{active.phone}</p>
+                <p className="font-body text-xs text-muted-foreground truncate">
+                  +{active.phone}
+                  {(() => {
+                    const lastOut = [...messages].reverse().find(m => m.direction === 'outbound' && m.sent_by);
+                    const handler = lastOut?.sent_by ? adminNames[lastOut.sent_by] : null;
+                    return handler ? (
+                      <span className="ml-2 inline-flex items-center rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 align-middle">
+                        👤 Handled by {handler}
+                      </span>
+                    ) : null;
+                  })()}
+                </p>
               </div>
             </div>
 
@@ -658,6 +688,11 @@ const WhatsAppChatPage = () => {
                       <div className={`flex items-center gap-1.5 mt-1 justify-end text-[10px] ${
                         isOut ? 'text-white/70' : isUnseen ? 'text-white/90 font-semibold' : 'text-muted-foreground'
                       }`}>
+                        {isOut && m.sent_by && adminNames[m.sent_by] && (
+                          <span className="mr-auto text-white/90 font-semibold" title="Sent by this admin">
+                            ✍ {adminNames[m.sent_by]}
+                          </span>
+                        )}
                         <span>{new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                         {isOut && <StatusIcon status={m.status} />}
                         {isUnseen && <span className="text-white font-bold text-[10px] bg-green-800 px-1.5 py-0.5 rounded-full">New</span>}
