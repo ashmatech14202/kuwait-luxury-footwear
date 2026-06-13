@@ -629,7 +629,18 @@ const WhatsAppChatPage = () => {
                     </span>
                   )}
                 </div>
-                <p className="font-body text-xs text-muted-foreground truncate">+{active.phone}</p>
+                <p className="font-body text-xs text-muted-foreground truncate">
+                  +{active.phone}
+                  {(() => {
+                    const lastOut = [...messages].reverse().find(m => m.direction === 'outbound' && m.sent_by);
+                    const handler = lastOut?.sent_by ? adminNames[lastOut.sent_by] : null;
+                    return handler ? (
+                      <span className="ml-2 inline-flex items-center rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 align-middle">
+                        👤 Handled by {handler}
+                      </span>
+                    ) : null;
+                  })()}
+                </p>
               </div>
             </div>
 
