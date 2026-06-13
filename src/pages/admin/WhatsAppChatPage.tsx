@@ -156,6 +156,17 @@ const WhatsAppChatPage = () => {
   const [conversationStatuses, setConversationStatuses] = useState<Record<string, string>>({});
   const [unseenMessageIds, setUnseenMessageIds] = useState<Set<string>>(new Set());
   const [adminNames, setAdminNames] = useState<Record<string, string>>({});
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    const stored = typeof window !== 'undefined' ? localStorage.getItem('wa_chat_theme') : null;
+    return stored === 'dark' ? 'dark' : 'light';
+  });
+  const toggleTheme = () => {
+    setTheme(t => {
+      const next = t === 'dark' ? 'light' : 'dark';
+      try { localStorage.setItem('wa_chat_theme', next); } catch {}
+      return next;
+    });
+  };
   const isMobile = useIsMobile();
 
   // recording (MP3 — WhatsApp accepts audio/mpeg)
