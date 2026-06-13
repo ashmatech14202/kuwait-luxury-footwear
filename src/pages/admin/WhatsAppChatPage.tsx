@@ -8,7 +8,14 @@ import { toast } from 'sonner';
 import {
   Send, Image as ImageIcon, Mic, Square, Search, Check, CheckCheck,
   AlertCircle, MessageSquare, RefreshCw, Paperclip, ArrowLeft, Sparkles, X,
+  MoreVertical, Pencil, Trash2,
 } from 'lucide-react';
+import {
+  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem,
+} from '@/components/ui/dropdown-menu';
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
+} from '@/components/ui/dialog';
 import { sendViaCloudAPI, sanitizeWaPhone } from '@/lib/whatsapp-send';
 import { useIsMobile } from '@/hooks/use-mobile';
 
@@ -453,6 +460,44 @@ const WhatsAppChatPage = () => {
     setNewPhone('');
   };
 
+  // Edit / Delete message
+  const [editingMsg, setEditingMsg] = useState<Message | null>(null);
+  const [editText, setEditText] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  const openEdit = (m: Message) => {
+    setEditingMsg(m);
+    setEditText(m.body || '');
+  };
+
+  const saveEdit = async () => {
+    if (!editingMsg) return;
+    const newBody = editText.trim();
+    if (!newBody) { toast.error('Message cannot be empty'); return; }
+    setSavingEdit(true);
+    const { error } = await supabase
+      .from('whatsapp_messages')
+      .update({ body: newBody })
+      .eq('id', editingMsg.id);
+    setSavingEdit(false);
+    if (error) { toast.error(error.message); return; }
+    setMessages(prev => prev.map(x => x.id === editingMsg.id ? { ...x, body: newBody } : x));
+    toast.success('Message edited (admin view). Note: WhatsApp does not allow editing the message already delivered to the customer.');
+    setEditingMsg(null);
+  };
+
+  const deleteForEveryone = async (m: Message) => {
+    if (!confirm('Delete this message for everyone? It will be removed from your admin chat.\n\nNote: WhatsApp Cloud API cannot remove the message from the customer\'s phone.')) return;
+    const { error } = await supabase
+      .from('whatsapp_messages')
+      .delete()
+      .eq('id', m.id);
+    if (error) { toast.error(error.message); return; }
+    setMessages(prev => prev.filter(x => x.id !== m.id));
+    toast.success('Message deleted');
+  };
+
+
   if (cloudEnabled === false) {
     return (
       <div className="max-w-2xl">
@@ -471,6 +516,7 @@ const WhatsAppChatPage = () => {
   }
 
   return (
+    <>
     <div className="h-[calc(100vh-7rem)] md:h-[calc(100vh-7rem)] h-[calc(100dvh-4rem)] flex bg-card md:border border-border md:rounded-lg overflow-hidden -mx-3 md:mx-0">
       {/* Sidebar */}
       <aside className={`${isMobile ? (active ? 'hidden' : 'flex w-full') : 'flex w-72'} border-r border-border flex-col bg-background`}>
@@ -576,7 +622,26 @@ const WhatsAppChatPage = () => {
                 const isOut = m.direction === 'outbound';
                 const isUnseen = !isOut && unseenMessageIds.has(m.id);
                 return (
-                  <div key={m.id} className={`flex ${isOut ? 'justify-end' : 'justify-start'}`}>
+                  <div key={m.id} className={`group flex items-center gap-1 ${isOut ? 'justify-end' : 'justify-start'}`}>
+                    {isOut && (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <button className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-muted text-muted-foreground" aria-label="Message options">
+                            <MoreVertical className="w-4 h-4" />
+                          </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-48">
+                          {m.body && !m.media_path && !m.media_url && (
+                            <DropdownMenuItem onClick={() => openEdit(m)}>
+                              <Pencil className="w-4 h-4 mr-2" /> Edit
+                            </DropdownMenuItem>
+                          )}
+                          <DropdownMenuItem onClick={() => deleteForEveryone(m)} className="text-red-600 focus:text-red-700">
+                            <Trash2 className="w-4 h-4 mr-2" /> Delete for everyone
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
                     <div className={`max-w-[85%] md:max-w-[75%] rounded-lg px-3 py-2 shadow-sm ${
                       isOut ? 'bg-green-600 text-white' : isUnseen ? 'bg-green-600 border-2 border-green-700 shadow-lg' : 'bg-background border border-border'
                     }`}>
@@ -599,6 +664,20 @@ const WhatsAppChatPage = () => {
                       </div>
                       {m.error && <p className="text-[10px] text-red-300 mt-0.5">⚠ {m.error}</p>}
                     </div>
+                    {!isOut && (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <button className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-muted text-muted-foreground" aria-label="Message options">
+                            <MoreVertical className="w-4 h-4" />
+                          </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" className="w-48">
+                          <DropdownMenuItem onClick={() => deleteForEveryone(m)} className="text-red-600 focus:text-red-700">
+                            <Trash2 className="w-4 h-4 mr-2" /> Delete for everyone
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
                   </div>
                 );
               })}
@@ -694,6 +773,30 @@ const WhatsAppChatPage = () => {
         )}
       </main>
     </div>
+
+      <Dialog open={!!editingMsg} onOpenChange={(o) => !o && setEditingMsg(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit message</DialogTitle>
+          </DialogHeader>
+          <Textarea
+            value={editText}
+            onChange={e => setEditText(e.target.value)}
+            rows={5}
+            className="resize-none"
+          />
+          <p className="text-[11px] text-muted-foreground">
+            ⚠ This edits the message in your admin chat history. WhatsApp Cloud API cannot change a message already delivered to the customer.
+          </p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditingMsg(null)}>Cancel</Button>
+            <Button onClick={saveEdit} disabled={savingEdit} className="bg-green-600 hover:bg-green-700 text-white">
+              {savingEdit ? 'Saving…' : 'Save'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 };
 
