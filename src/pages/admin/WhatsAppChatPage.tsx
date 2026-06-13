@@ -516,6 +516,7 @@ const WhatsAppChatPage = () => {
   }
 
   return (
+    <>
     <div className="h-[calc(100vh-7rem)] md:h-[calc(100vh-7rem)] h-[calc(100dvh-4rem)] flex bg-card md:border border-border md:rounded-lg overflow-hidden -mx-3 md:mx-0">
       {/* Sidebar */}
       <aside className={`${isMobile ? (active ? 'hidden' : 'flex w-full') : 'flex w-72'} border-r border-border flex-col bg-background`}>
