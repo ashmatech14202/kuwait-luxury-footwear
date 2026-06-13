@@ -468,7 +468,7 @@ const WhatsAppChatPage = () => {
                         isOut ? 'text-white/70' : 'text-muted-foreground'
                       }`}>
                         <span>{new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                        {isOut && <StatusIcon status={m.status} />}
+                        {isOut && <StatusIcon status={m.status} isOut />}
                       </div>
                       {m.error && <p className="text-[10px] text-red-300 mt-0.5">⚠ {m.error}</p>}
                     </div>
