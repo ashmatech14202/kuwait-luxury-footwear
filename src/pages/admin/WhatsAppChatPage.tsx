@@ -51,7 +51,7 @@ type VoiceRecorderState = {
   sampleRate: number;
 };
 
-const StatusIcon = ({ status, isOut }: { status: string; isOut?: boolean }) => {
+const StatusIcon = ({ status }: { status: string }) => {
   const baseClass = 'w-4 h-4 stroke-[3] shrink-0';
   const textClass = 'text-[10px] font-bold leading-none';
 
@@ -550,7 +550,7 @@ const WhatsAppChatPage = () => {
                         isOut ? 'text-white/70' : 'text-muted-foreground'
                       }`}>
                         <span>{new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                        {isOut && <StatusIcon status={m.status} isOut />}
+                        {isOut && <StatusIcon status={m.status} />}
                       </div>
                       {m.error && <p className="text-[10px] text-red-300 mt-0.5">⚠ {m.error}</p>}
                     </div>
