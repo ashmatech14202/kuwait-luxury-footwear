@@ -61,7 +61,7 @@ const StatusIcon = ({ status, isOut }: { status: string; isOut?: boolean }) => {
 
   if (status === 'read') {
     return (
-      <span className={`inline-flex items-center gap-0.5 ${isOut ? 'text-sky-200' : 'text-blue-600'}`} title="Seen">
+      <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-1.5 py-0.5 text-sky-700 shadow-sm ring-1 ring-sky-300" title="Seen">
         <CheckCheck className={baseClass} />
         <span className={textClass}>Seen</span>
       </span>
@@ -70,7 +70,7 @@ const StatusIcon = ({ status, isOut }: { status: string; isOut?: boolean }) => {
 
   if (status === 'delivered') {
     return (
-      <span className={`inline-flex items-center gap-0.5 ${isOut ? 'text-white' : 'text-muted-foreground'}`} title="Delivered but not seen">
+      <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-1.5 py-0.5 text-green-800 shadow-sm ring-1 ring-white/70" title="Delivered but not seen">
         <CheckCheck className={baseClass} />
         <span className={textClass}>Unseen</span>
       </span>
@@ -79,7 +79,7 @@ const StatusIcon = ({ status, isOut }: { status: string; isOut?: boolean }) => {
 
   if (status === 'sent') {
     return (
-      <span className={`inline-flex items-center gap-0.5 ${isOut ? 'text-white/95' : 'text-muted-foreground'}`} title="Sent">
+      <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-1.5 py-0.5 text-green-800 shadow-sm ring-1 ring-white/60" title="Sent">
         <Check className={baseClass} />
         <span className={textClass}>Sent</span>
       </span>
@@ -447,10 +447,10 @@ const WhatsAppChatPage = () => {
               {c.customer_name && <p className="font-body text-[11px] text-muted-foreground">+{c.phone}</p>}
               <div className="flex items-end justify-between gap-2 mt-0.5">
                 <p className={`font-body text-xs truncate flex-1 ${hasUnread ? 'text-foreground font-medium' : 'text-muted-foreground'}`}>
-                  {c.last_direction === 'outbound' && '↗ '}{c.last_message_preview || '—'}
+                  {hasUnread ? `${c.unread_count} new · ` : ''}{c.last_direction === 'outbound' && '↗ '}{c.last_message_preview || '—'}
                 </p>
                 {hasUnread && (
-                  <span className="bg-green-600 text-white rounded-full text-[11px] font-bold px-2 py-0.5 min-w-[20px] text-center shrink-0 shadow-sm">
+                  <span className="bg-green-600 text-white rounded-full text-xs font-bold px-2.5 py-1 min-w-[24px] text-center shrink-0 shadow-md ring-2 ring-green-100">
                     {c.unread_count}
                   </span>
                 )}
