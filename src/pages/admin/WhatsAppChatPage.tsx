@@ -47,11 +47,45 @@ type VoiceRecorderState = {
 };
 
 const StatusIcon = ({ status, isOut }: { status: string; isOut?: boolean }) => {
-  if (status === 'failed') return <AlertCircle className="w-3.5 h-3.5 text-red-300" />;
-  // Read = blue double tick (WhatsApp style), visible on both bg
-  if (status === 'read') return <CheckCheck className={`w-3.5 h-3.5 ${isOut ? 'text-sky-300' : 'text-blue-500'}`} />;
-  if (status === 'delivered') return <CheckCheck className={`w-3.5 h-3.5 ${isOut ? 'text-white/90' : 'text-muted-foreground'}`} />;
-  if (status === 'sent') return <Check className={`w-3.5 h-3.5 ${isOut ? 'text-white/90' : 'text-muted-foreground'}`} />;
+  const baseClass = 'w-4 h-4 stroke-[3] shrink-0';
+  const textClass = 'text-[10px] font-bold leading-none';
+
+  if (status === 'failed') {
+    return (
+      <span className="inline-flex items-center gap-0.5 text-red-300" title="Failed">
+        <AlertCircle className={baseClass} />
+        <span className={textClass}>Failed</span>
+      </span>
+    );
+  }
+
+  if (status === 'read') {
+    return (
+      <span className={`inline-flex items-center gap-0.5 ${isOut ? 'text-sky-200' : 'text-blue-600'}`} title="Seen">
+        <CheckCheck className={baseClass} />
+        <span className={textClass}>Seen</span>
+      </span>
+    );
+  }
+
+  if (status === 'delivered') {
+    return (
+      <span className={`inline-flex items-center gap-0.5 ${isOut ? 'text-white' : 'text-muted-foreground'}`} title="Delivered but not seen">
+        <CheckCheck className={baseClass} />
+        <span className={textClass}>Unseen</span>
+      </span>
+    );
+  }
+
+  if (status === 'sent') {
+    return (
+      <span className={`inline-flex items-center gap-0.5 ${isOut ? 'text-white/95' : 'text-muted-foreground'}`} title="Sent">
+        <Check className={baseClass} />
+        <span className={textClass}>Sent</span>
+      </span>
+    );
+  }
+
   return null;
 };
 
@@ -471,7 +505,7 @@ const WhatsAppChatPage = () => {
                       ) : (
                         <p className="text-sm whitespace-pre-wrap break-words">{m.body}</p>
                       )}
-                      <div className={`flex items-center gap-1 mt-1 justify-end text-[10px] ${
+                      <div className={`flex items-center gap-1.5 mt-1 justify-end text-[10px] ${
                         isOut ? 'text-white/70' : 'text-muted-foreground'
                       }`}>
                         <span>{new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
