@@ -155,6 +155,7 @@ const WhatsAppChatPage = () => {
   const [cloudEnabled, setCloudEnabled] = useState<boolean | null>(null);
   const [conversationStatuses, setConversationStatuses] = useState<Record<string, string>>({});
   const [unseenMessageIds, setUnseenMessageIds] = useState<Set<string>>(new Set());
+  const [adminNames, setAdminNames] = useState<Record<string, string>>({});
   const isMobile = useIsMobile();
 
   // recording (MP3 — WhatsApp accepts audio/mpeg)
