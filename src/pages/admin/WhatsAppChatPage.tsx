@@ -863,7 +863,7 @@ const WhatsAppChatPage = () => {
 
             <div className="border-t border-border bg-background px-2 md:px-3 py-2 md:py-3">
               <div className="flex items-end gap-1.5 md:gap-2 bg-secondary/40 rounded-2xl p-1.5 border border-border/60 focus-within:border-green-600/50 focus-within:bg-background transition-colors">
-                <input ref={fileInputRef} type="file" hidden onChange={onFile}
+                <input ref={fileInputRef} type="file" hidden multiple onChange={onFile}
                   accept="image/*,video/*,audio/*,application/pdf" />
                 <Button variant="ghost" size="icon" onClick={() => fileInputRef.current?.click()}
                   disabled={sending} title="Attach"
