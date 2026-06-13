@@ -283,6 +283,23 @@ const WhatsAppChatPage = () => {
     })();
   }, [messages]);
 
+  // resolve admin display names for sent_by user ids
+  useEffect(() => {
+    const ids = Array.from(new Set(
+      messages.filter(m => m.direction === 'outbound' && m.sent_by).map(m => m.sent_by as string),
+    )).filter(id => !(id in adminNames));
+    if (ids.length === 0) return;
+    (async () => {
+      const { data, error } = await supabase.rpc('get_admin_display_names', { _ids: ids });
+      if (error || !data) return;
+      const next: Record<string, string> = {};
+      (data as Array<{ user_id: string; display_name: string | null; email: string | null }>).forEach(r => {
+        next[r.user_id] = r.display_name || r.email || 'Admin';
+      });
+      setAdminNames(prev => ({ ...prev, ...next }));
+    })();
+  }, [messages, adminNames]);
+
   // autoscroll
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
