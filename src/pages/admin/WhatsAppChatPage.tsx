@@ -20,6 +20,11 @@ type Conversation = {
   last_message_preview: string | null;
   last_direction: string | null;
   unread_count: number;
+  source: string | null;
+  utm_source: string | null;
+  utm_medium: string | null;
+  utm_campaign: string | null;
+  fbclid: string | null;
 };
 
 type Message = {
@@ -543,8 +548,15 @@ const WhatsAppChatPage = () => {
               <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold shrink-0">
                 {(active.customer_name || active.phone)[0]?.toUpperCase()}
               </div>
-              <div className="min-w-0">
-                <p className="font-body text-sm font-semibold truncate">{active.customer_name || `+${active.phone}`}</p>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <p className="font-body text-sm font-semibold truncate">{active.customer_name || `+${active.phone}`}</p>
+                  {active.source && (
+                    <span className="inline-flex items-center rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold px-2 py-0.5 shrink-0">
+                      {active.source}
+                    </span>
+                  )}
+                </div>
                 <p className="font-body text-xs text-muted-foreground truncate">+{active.phone}</p>
               </div>
             </div>
