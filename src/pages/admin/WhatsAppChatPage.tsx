@@ -522,7 +522,7 @@ const WhatsAppChatPage = () => {
               <div className="flex items-end justify-between gap-2 mt-1">
                 <div className="flex items-center gap-1 min-w-0 flex-1">
                   {c.last_direction === 'outbound' && <ConversationStatusPill status={conversationStatuses[c.id]} />}
-                  <p className={`font-body text-sm truncate ${hasUnread ? 'text-foreground font-bold' : 'text-muted-foreground font-medium'}`}>
+                  <p className={`font-body truncate ${hasUnread ? 'text-base text-green-700 font-extrabold' : 'text-sm text-muted-foreground font-medium'}`}>
                     {hasUnread ? `${c.unread_count} new · ` : ''}{c.last_direction === 'outbound' && '↗ '}{c.last_message_preview || '—'}
                   </p>
                 </div>
