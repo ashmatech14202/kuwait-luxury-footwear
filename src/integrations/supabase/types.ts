@@ -152,12 +152,16 @@ export type Database = {
           customer_email: string | null
           customer_name: string | null
           customer_phone: string
+          fbclid: string | null
           id: string
           notes: string | null
           session_id: string
           shipping_address: string | null
           status: string
           updated_at: string
+          utm_campaign: string | null
+          utm_medium: string | null
+          utm_source: string | null
         }
         Insert: {
           area?: string | null
@@ -168,12 +172,16 @@ export type Database = {
           customer_email?: string | null
           customer_name?: string | null
           customer_phone: string
+          fbclid?: string | null
           id?: string
           notes?: string | null
           session_id: string
           shipping_address?: string | null
           status?: string
           updated_at?: string
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
         }
         Update: {
           area?: string | null
@@ -184,12 +192,16 @@ export type Database = {
           customer_email?: string | null
           customer_name?: string | null
           customer_phone?: string
+          fbclid?: string | null
           id?: string
           notes?: string | null
           session_id?: string
           shipping_address?: string | null
           status?: string
           updated_at?: string
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
         }
         Relationships: []
       }
@@ -1066,6 +1078,7 @@ export type Database = {
           device_type: string | null
           entry_page: string | null
           exit_page: string | null
+          fbclid: string | null
           id: string
           ip_address: string | null
           is_online: boolean | null
@@ -1074,6 +1087,9 @@ export type Database = {
           referrer: string | null
           session_id: string
           updated_at: string
+          utm_campaign: string | null
+          utm_medium: string | null
+          utm_source: string | null
           visitor_id: string
         }
         Insert: {
@@ -1084,6 +1100,7 @@ export type Database = {
           device_type?: string | null
           entry_page?: string | null
           exit_page?: string | null
+          fbclid?: string | null
           id?: string
           ip_address?: string | null
           is_online?: boolean | null
@@ -1092,6 +1109,9 @@ export type Database = {
           referrer?: string | null
           session_id: string
           updated_at?: string
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
           visitor_id: string
         }
         Update: {
@@ -1102,6 +1122,7 @@ export type Database = {
           device_type?: string | null
           entry_page?: string | null
           exit_page?: string | null
+          fbclid?: string | null
           id?: string
           ip_address?: string | null
           is_online?: boolean | null
@@ -1110,6 +1131,9 @@ export type Database = {
           referrer?: string | null
           session_id?: string
           updated_at?: string
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
           visitor_id?: string
         }
         Relationships: []
@@ -1119,40 +1143,55 @@ export type Database = {
           archived: boolean
           created_at: string
           customer_name: string | null
+          fbclid: string | null
           id: string
           last_direction: string | null
           last_inbound_at: string | null
           last_message_at: string
           last_message_preview: string | null
           phone: string
+          source: string | null
           unread_count: number
           updated_at: string
+          utm_campaign: string | null
+          utm_medium: string | null
+          utm_source: string | null
         }
         Insert: {
           archived?: boolean
           created_at?: string
           customer_name?: string | null
+          fbclid?: string | null
           id?: string
           last_direction?: string | null
           last_inbound_at?: string | null
           last_message_at?: string
           last_message_preview?: string | null
           phone: string
+          source?: string | null
           unread_count?: number
           updated_at?: string
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
         }
         Update: {
           archived?: boolean
           created_at?: string
           customer_name?: string | null
+          fbclid?: string | null
           id?: string
           last_direction?: string | null
           last_inbound_at?: string | null
           last_message_at?: string
           last_message_preview?: string | null
           phone?: string
+          source?: string | null
           unread_count?: number
           updated_at?: string
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
         }
         Relationships: []
       }

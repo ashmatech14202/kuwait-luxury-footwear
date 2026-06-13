@@ -17,16 +17,47 @@ async function getSettings() {
 
 async function upsertConversation(phone: string, name: string | null) {
   const { data: existing } = await admin
-    .from('whatsapp_conversations').select('id, customer_name, unread_count').eq('phone', phone).maybeSingle();
+    .from('whatsapp_conversations').select('id, customer_name, unread_count, source, utm_source, utm_medium, utm_campaign, fbclid').eq('phone', phone).maybeSingle();
+  
+  // Try to find attribution from checkout leads
+  let attr: any = null;
+  if (!existing?.utm_source) {
+    const { data: lead } = await admin
+      .from('checkout_leads')
+      .select('utm_source, utm_medium, utm_campaign, fbclid')
+      .eq('customer_phone', phone)
+      .not('utm_source', 'is', null)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (lead?.utm_source) attr = lead;
+  }
+
   if (existing) {
     const update: any = { last_inbound_at: new Date().toISOString(), unread_count: (existing.unread_count || 0) + 1 };
     if (name && !existing.customer_name) update.customer_name = name;
+    // Only set attribution if not already present
+    if (!existing.utm_source && attr) {
+      update.source = attr.utm_source?.toLowerCase().includes('facebook') || attr.utm_source?.toLowerCase().includes('fb') || attr.fbclid ? 'Facebook Ads' : attr.utm_source;
+      update.utm_source = attr.utm_source;
+      update.utm_medium = attr.utm_medium;
+      update.utm_campaign = attr.utm_campaign;
+      update.fbclid = attr.fbclid;
+    }
     await admin.from('whatsapp_conversations').update(update).eq('id', existing.id);
     return existing.id;
   }
-  const { data: inserted } = await admin.from('whatsapp_conversations').insert({
+  const insertPayload: any = {
     phone, customer_name: name, last_inbound_at: new Date().toISOString(), unread_count: 1,
-  }).select('id').single();
+  };
+  if (attr) {
+    insertPayload.source = attr.utm_source?.toLowerCase().includes('facebook') || attr.utm_source?.toLowerCase().includes('fb') || attr.fbclid ? 'Facebook Ads' : attr.utm_source;
+    insertPayload.utm_source = attr.utm_source;
+    insertPayload.utm_medium = attr.utm_medium;
+    insertPayload.utm_campaign = attr.utm_campaign;
+    insertPayload.fbclid = attr.fbclid;
+  }
+  const { data: inserted } = await admin.from('whatsapp_conversations').insert(insertPayload).select('id').single();
   return inserted!.id;
 }
 

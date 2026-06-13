@@ -2,6 +2,7 @@ import { MessageCircle } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useLocation } from 'react-router-dom';
 import { useSettings } from '@/hooks/useDatabase';
+import { getAttribution } from '@/lib/attribution';
 
 const WhatsAppButton = () => {
   const { data: settings } = useSettings();
@@ -12,7 +13,12 @@ const WhatsAppButton = () => {
   );
   const raw = (settings as any)?.whatsapp_number || '96590993896';
   const phoneNumber = raw.replace(/[^0-9]/g, '');
-  const message = encodeURIComponent('Hi! I am interested in your shoes. Can you help me?');
+
+  // Include attribution hint if coming from Facebook Ads
+  const attr = getAttribution();
+  const isFromFacebook = attr?.utm_source?.toLowerCase().includes('facebook') || attr?.utm_source?.toLowerCase().includes('fb') || !!attr?.fbclid;
+  const baseMessage = 'Hi! I am interested in your shoes. Can you help me?';
+  const message = encodeURIComponent(isFromFacebook ? `${baseMessage} (Came from Facebook)` : baseMessage);
 
   if (!phoneNumber) return null;
   if (!isStorefront) return null;

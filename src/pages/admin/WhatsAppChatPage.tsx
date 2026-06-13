@@ -20,6 +20,11 @@ type Conversation = {
   last_message_preview: string | null;
   last_direction: string | null;
   unread_count: number;
+  source: string | null;
+  utm_source: string | null;
+  utm_medium: string | null;
+  utm_campaign: string | null;
+  fbclid: string | null;
 };
 
 type Message = {
@@ -164,7 +169,7 @@ const WhatsAppChatPage = () => {
   const fetchConversations = async () => {
     const { data, error } = await supabase
       .from('whatsapp_conversations')
-      .select('*')
+      .select('id, phone, customer_name, last_message_at, last_message_preview, last_direction, unread_count, source, utm_source, utm_medium, utm_campaign, fbclid')
       .eq('archived', false)
       .order('last_message_at', { ascending: false });
     if (error) { toast.error(error.message); return; }
@@ -499,9 +504,16 @@ const WhatsAppChatPage = () => {
                 activeId === c.id ? 'bg-primary/5 border-l-2 border-l-primary' : 'hover:bg-muted/50'
               }`}>
               <div className="flex items-center justify-between gap-2">
-                <span className={`font-body text-sm truncate ${hasUnread ? 'font-bold text-foreground' : 'font-semibold'}`}>
-                  {c.customer_name || `+${c.phone}`}
-                </span>
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className={`font-body text-sm truncate ${hasUnread ? 'font-bold text-foreground' : 'font-semibold'}`}>
+                    {c.customer_name || `+${c.phone}`}
+                  </span>
+                  {c.source && (
+                    <span className="inline-flex items-center rounded bg-blue-100 text-blue-700 text-[9px] font-bold px-1.5 py-0.5 shrink-0">
+                      {c.source}
+                    </span>
+                  )}
+                </div>
                 <span className={`font-body text-[10px] shrink-0 ${hasUnread ? 'text-green-600 font-semibold' : 'text-muted-foreground/70'}`}>
                   {new Date(c.last_message_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                 </span>
@@ -543,8 +555,15 @@ const WhatsAppChatPage = () => {
               <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold shrink-0">
                 {(active.customer_name || active.phone)[0]?.toUpperCase()}
               </div>
-              <div className="min-w-0">
-                <p className="font-body text-sm font-semibold truncate">{active.customer_name || `+${active.phone}`}</p>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <p className="font-body text-sm font-semibold truncate">{active.customer_name || `+${active.phone}`}</p>
+                  {active.source && (
+                    <span className="inline-flex items-center rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold px-2 py-0.5 shrink-0">
+                      {active.source}
+                    </span>
+                  )}
+                </div>
                 <p className="font-body text-xs text-muted-foreground truncate">+{active.phone}</p>
               </div>
             </div>

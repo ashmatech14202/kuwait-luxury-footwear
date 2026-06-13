@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { getAttribution } from '@/lib/attribution';
 
 const getVisitorId = () => {
   let vid = localStorage.getItem('v_id');
@@ -64,6 +65,7 @@ export const useVisitorTracking = () => {
       if (initialized.current) return;
       initialized.current = true;
 
+      const attr = getAttribution();
       const payload = {
         session_id: sessionId,
         visitor_id: visitorId,
@@ -75,6 +77,10 @@ export const useVisitorTracking = () => {
         exit_page: location.pathname,
         is_online: true,
         last_active_at: new Date().toISOString(),
+        utm_source: attr?.utm_source || null,
+        utm_medium: attr?.utm_medium || null,
+        utm_campaign: attr?.utm_campaign || null,
+        fbclid: attr?.fbclid || null,
       };
 
       try {
