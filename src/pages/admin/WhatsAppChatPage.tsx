@@ -8,7 +8,14 @@ import { toast } from 'sonner';
 import {
   Send, Image as ImageIcon, Mic, Square, Search, Check, CheckCheck,
   AlertCircle, MessageSquare, RefreshCw, Paperclip, ArrowLeft, Sparkles, X,
+  MoreVertical, Pencil, Trash2,
 } from 'lucide-react';
+import {
+  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem,
+} from '@/components/ui/dropdown-menu';
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
+} from '@/components/ui/dialog';
 import { sendViaCloudAPI, sanitizeWaPhone } from '@/lib/whatsapp-send';
 import { useIsMobile } from '@/hooks/use-mobile';
 
