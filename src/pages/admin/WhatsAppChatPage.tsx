@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import {
   Send, Image as ImageIcon, Mic, Square, Search, Check, CheckCheck,
   AlertCircle, MessageSquare, RefreshCw, Paperclip, ArrowLeft, Sparkles, X,
-  MoreVertical, Pencil, Trash2,
+  MoreVertical, Pencil, Trash2, Sun, Moon,
 } from 'lucide-react';
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem,
