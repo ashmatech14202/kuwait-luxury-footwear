@@ -862,6 +862,8 @@ const WhatsAppChatPage = () => {
         )}
       </main>
     </div>
+    </div>
+
 
       <Dialog open={!!editingMsg} onOpenChange={(o) => !o && setEditingMsg(null)}>
         <DialogContent>
