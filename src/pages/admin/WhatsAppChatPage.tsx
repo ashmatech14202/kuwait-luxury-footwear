@@ -555,7 +555,7 @@ const WhatsAppChatPage = () => {
               )}
               {messages.map(m => {
                 const isOut = m.direction === 'outbound';
-                const isUnseen = !isOut && m.status !== 'read' && m.direction === 'inbound';
+                const isUnseen = !isOut && unseenMessageIds.has(m.id);
                 return (
                   <div key={m.id} className={`flex ${isOut ? 'justify-end' : 'justify-start'}`}>
                     <div className={`max-w-[85%] md:max-w-[75%] rounded-lg px-3 py-2 shadow-sm ${
