@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import {
   Send, Image as ImageIcon, Mic, Square, Search, Check, CheckCheck,
   AlertCircle, MessageSquare, RefreshCw, Paperclip, ArrowLeft, Sparkles, X,
-  MoreVertical, Pencil, Trash2,
+  MoreVertical, Pencil, Trash2, Sun, Moon,
 } from 'lucide-react';
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem,
@@ -156,6 +156,17 @@ const WhatsAppChatPage = () => {
   const [conversationStatuses, setConversationStatuses] = useState<Record<string, string>>({});
   const [unseenMessageIds, setUnseenMessageIds] = useState<Set<string>>(new Set());
   const [adminNames, setAdminNames] = useState<Record<string, string>>({});
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    const stored = typeof window !== 'undefined' ? localStorage.getItem('wa_chat_theme') : null;
+    return stored === 'dark' ? 'dark' : 'light';
+  });
+  const toggleTheme = () => {
+    setTheme(t => {
+      const next = t === 'dark' ? 'light' : 'dark';
+      try { localStorage.setItem('wa_chat_theme', next); } catch {}
+      return next;
+    });
+  };
   const isMobile = useIsMobile();
 
   // recording (MP3 — WhatsApp accepts audio/mpeg)
@@ -550,6 +561,29 @@ const WhatsAppChatPage = () => {
 
   return (
     <>
+    <style>{`
+      .wa-theme-dark {
+        --background: 220 18% 10%;
+        --foreground: 210 20% 96%;
+        --card: 220 18% 13%;
+        --card-foreground: 210 20% 96%;
+        --popover: 220 18% 13%;
+        --popover-foreground: 210 20% 96%;
+        --primary: 142 70% 45%;
+        --primary-foreground: 0 0% 100%;
+        --secondary: 220 14% 18%;
+        --secondary-foreground: 210 20% 96%;
+        --muted: 220 14% 18%;
+        --muted-foreground: 220 10% 70%;
+        --accent: 142 70% 45%;
+        --accent-foreground: 0 0% 100%;
+        --border: 220 14% 22%;
+        --input: 220 14% 22%;
+        --ring: 142 70% 45%;
+        color: hsl(var(--foreground));
+      }
+    `}</style>
+    <div className={theme === 'dark' ? 'wa-theme-dark' : ''}>
     <div className="h-[calc(100vh-7rem)] md:h-[calc(100vh-7rem)] h-[calc(100dvh-4rem)] flex bg-card md:border border-border md:rounded-lg overflow-hidden -mx-3 md:mx-0">
       {/* Sidebar */}
       <aside className={`${isMobile ? (active ? 'hidden' : 'flex w-full') : 'flex w-72'} border-r border-border flex-col bg-background`}>
@@ -557,7 +591,10 @@ const WhatsAppChatPage = () => {
           <div className="flex items-center gap-2">
             <MessageSquare className="w-4 h-4 text-primary" />
             <h2 className="font-heading text-sm font-bold uppercase tracking-wider">Conversations</h2>
-            <button onClick={fetchConversations} className="ml-auto text-muted-foreground hover:text-foreground">
+            <button onClick={toggleTheme} className="ml-auto text-muted-foreground hover:text-foreground" title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>
+              {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+            </button>
+            <button onClick={fetchConversations} className="text-muted-foreground hover:text-foreground">
               <RefreshCw className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -825,6 +862,8 @@ const WhatsAppChatPage = () => {
         )}
       </main>
     </div>
+    </div>
+
 
       <Dialog open={!!editingMsg} onOpenChange={(o) => !o && setEditingMsg(null)}>
         <DialogContent>
