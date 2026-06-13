@@ -688,6 +688,11 @@ const WhatsAppChatPage = () => {
                       <div className={`flex items-center gap-1.5 mt-1 justify-end text-[10px] ${
                         isOut ? 'text-white/70' : isUnseen ? 'text-white/90 font-semibold' : 'text-muted-foreground'
                       }`}>
+                        {isOut && m.sent_by && adminNames[m.sent_by] && (
+                          <span className="mr-auto text-white/90 font-semibold" title="Sent by this admin">
+                            ✍ {adminNames[m.sent_by]}
+                          </span>
+                        )}
                         <span>{new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                         {isOut && <StatusIcon status={m.status} />}
                         {isUnseen && <span className="text-white font-bold text-[10px] bg-green-800 px-1.5 py-0.5 rounded-full">New</span>}
