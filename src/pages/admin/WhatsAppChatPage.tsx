@@ -174,7 +174,8 @@ const WhatsAppChatPage = () => {
     const el = textareaRef.current;
     if (!el) return;
     el.style.height = 'auto';
-    el.style.height = Math.min(el.scrollHeight, 128) + 'px'; // max-h-32 = 128px
+    const newHeight = Math.min(el.scrollHeight, 128); // max-h-32 = 128px
+    el.style.height = Math.max(newHeight, 40) + 'px';
   };
 
   useEffect(() => {
