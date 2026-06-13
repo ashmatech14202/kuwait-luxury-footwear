@@ -168,6 +168,15 @@ const WhatsAppChatPage = () => {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const autoResizeTextarea = () => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    const newHeight = Math.min(el.scrollHeight, 128); // max-h-32 = 128px
+    el.style.height = Math.max(newHeight, 40) + 'px';
+  };
 
   useEffect(() => {
     supabase.from('site_settings').select('whatsapp_cloud_enabled').limit(1).maybeSingle()
@@ -304,6 +313,11 @@ const WhatsAppChatPage = () => {
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
   }, [messages.length, activeId]);
+
+  // auto-resize textarea when text changes
+  useEffect(() => {
+    autoResizeTextarea();
+  }, [text]);
 
   const active = useMemo(() => conversations.find(c => c.id === activeId) || null, [conversations, activeId]);
 
@@ -787,12 +801,15 @@ const WhatsAppChatPage = () => {
                     <Square className="w-[18px] h-[18px]" />
                   </Button>
                 )}
-                <Textarea value={text} onChange={e => setText(e.target.value)}
+                <Textarea
+                  ref={textareaRef}
+                  value={text}
+                  onChange={e => { setText(e.target.value); autoResizeTextarea(); }}
                   onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
                   placeholder={recording ? '🎤 Recording…' : 'Type a message'}
                   rows={1}
-                  className="resize-none min-h-[40px] max-h-32 border-0 bg-transparent shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 px-2 py-2 text-[15px] leading-snug placeholder:text-muted-foreground/70"
-                  style={{ fontFamily: "'Inter', system-ui, sans-serif" }}
+                  className="resize-none min-h-[40px] max-h-32 border-0 bg-transparent shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 px-2 py-2 text-[15px] leading-snug placeholder:text-muted-foreground/70 overflow-y-auto"
+                  style={{ fontFamily: "'Inter', system-ui, sans-serif", height: '40px' }}
                   disabled={sending || recording} />
                 <Button onClick={send} disabled={sending || recording || !text.trim()}
                   size="icon"
