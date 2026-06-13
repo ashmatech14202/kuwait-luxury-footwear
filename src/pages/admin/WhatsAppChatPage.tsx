@@ -46,11 +46,12 @@ type VoiceRecorderState = {
   sampleRate: number;
 };
 
-const StatusIcon = ({ status }: { status: string }) => {
-  if (status === 'failed') return <AlertCircle className="w-3.5 h-3.5 text-red-500" />;
-  if (status === 'read') return <CheckCheck className="w-3.5 h-3.5 text-blue-500" />;
-  if (status === 'delivered') return <CheckCheck className="w-3.5 h-3.5 text-muted-foreground" />;
-  if (status === 'sent') return <Check className="w-3.5 h-3.5 text-muted-foreground" />;
+const StatusIcon = ({ status, isOut }: { status: string; isOut?: boolean }) => {
+  if (status === 'failed') return <AlertCircle className="w-3.5 h-3.5 text-red-300" />;
+  // Read = blue double tick (WhatsApp style), visible on both bg
+  if (status === 'read') return <CheckCheck className={`w-3.5 h-3.5 ${isOut ? 'text-sky-300' : 'text-blue-500'}`} />;
+  if (status === 'delivered') return <CheckCheck className={`w-3.5 h-3.5 ${isOut ? 'text-white/90' : 'text-muted-foreground'}`} />;
+  if (status === 'sent') return <Check className={`w-3.5 h-3.5 ${isOut ? 'text-white/90' : 'text-muted-foreground'}`} />;
   return null;
 };
 
