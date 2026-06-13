@@ -504,9 +504,16 @@ const WhatsAppChatPage = () => {
                 activeId === c.id ? 'bg-primary/5 border-l-2 border-l-primary' : 'hover:bg-muted/50'
               }`}>
               <div className="flex items-center justify-between gap-2">
-                <span className={`font-body text-sm truncate ${hasUnread ? 'font-bold text-foreground' : 'font-semibold'}`}>
-                  {c.customer_name || `+${c.phone}`}
-                </span>
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className={`font-body text-sm truncate ${hasUnread ? 'font-bold text-foreground' : 'font-semibold'}`}>
+                    {c.customer_name || `+${c.phone}`}
+                  </span>
+                  {c.source && (
+                    <span className="inline-flex items-center rounded bg-blue-100 text-blue-700 text-[9px] font-bold px-1.5 py-0.5 shrink-0">
+                      {c.source}
+                    </span>
+                  )}
+                </div>
                 <span className={`font-body text-[10px] shrink-0 ${hasUnread ? 'text-green-600 font-semibold' : 'text-muted-foreground/70'}`}>
                   {new Date(c.last_message_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                 </span>
