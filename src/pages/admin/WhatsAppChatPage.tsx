@@ -584,18 +584,18 @@ const WhatsAppChatPage = () => {
                         <div className="space-y-1.5">
                           <MediaBubble msg={m} signedUrl={m.media_path ? signedUrls[m.media_path] : null} />
                           {m.body && m.body !== `[${m.message_type}]` && (
-                            <p className={`whitespace-pre-wrap break-words ${isUnseen ? 'text-green-900 font-bold text-base' : 'text-sm'}`}>{m.body}</p>
+                            <p className={`whitespace-pre-wrap break-words ${isUnseen ? 'text-white font-bold text-base' : 'text-sm'}`}>{m.body}</p>
                           )}
                         </div>
                       ) : (
-                        <p className={`whitespace-pre-wrap break-words ${isUnseen ? 'text-green-900 font-bold text-base' : 'text-sm'}`}>{m.body}</p>
+                        <p className={`whitespace-pre-wrap break-words ${isUnseen ? 'text-white font-bold text-base' : 'text-sm'}`}>{m.body}</p>
                       )}
                       <div className={`flex items-center gap-1.5 mt-1 justify-end text-[10px] ${
-                        isOut ? 'text-white/70' : isUnseen ? 'text-green-700 font-semibold' : 'text-muted-foreground'
+                        isOut ? 'text-white/70' : isUnseen ? 'text-white/90 font-semibold' : 'text-muted-foreground'
                       }`}>
                         <span>{new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                         {isOut && <StatusIcon status={m.status} />}
-                        {isUnseen && <span className="text-green-700 font-bold text-[10px]">New</span>}
+                        {isUnseen && <span className="text-white font-bold text-[10px] bg-green-800 px-1.5 py-0.5 rounded-full">New</span>}
                       </div>
                       {m.error && <p className="text-[10px] text-red-300 mt-0.5">⚠ {m.error}</p>}
                     </div>
