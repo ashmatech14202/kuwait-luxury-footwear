@@ -288,11 +288,17 @@ const WhatsAppChatPage = () => {
     if (!lastInbound?.body) { toast.error('No customer message to reply to'); return; }
     setSuggesting(true);
     try {
+      const history = messages
+        .filter(m => !!m.body)
+        .slice(-20)
+        .map(m => ({ direction: m.direction as 'inbound' | 'outbound', body: m.body as string }));
       const { data, error } = await supabase.functions.invoke('generate-reply', {
         body: {
           customerMessage: lastInbound.body,
           tone: 'friendly',
           context: active?.customer_name ? `Customer name: ${active.customer_name}` : undefined,
+          customerPhone: active?.phone,
+          history,
         },
       });
       if (error) throw error;
