@@ -168,6 +168,14 @@ const WhatsAppChatPage = () => {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const autoResizeTextarea = () => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 128) + 'px'; // max-h-32 = 128px
+  };
 
   useEffect(() => {
     supabase.from('site_settings').select('whatsapp_cloud_enabled').limit(1).maybeSingle()
