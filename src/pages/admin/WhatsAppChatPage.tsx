@@ -313,6 +313,11 @@ const WhatsAppChatPage = () => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
   }, [messages.length, activeId]);
 
+  // auto-resize textarea when text changes
+  useEffect(() => {
+    autoResizeTextarea();
+  }, [text]);
+
   const active = useMemo(() => conversations.find(c => c.id === activeId) || null, [conversations, activeId]);
 
   const filteredConvos = useMemo(() => {
