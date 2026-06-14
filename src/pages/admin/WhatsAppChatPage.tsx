@@ -359,7 +359,7 @@ const WhatsAppChatPage = () => {
   useEffect(() => { setSuggestions(null); }, [activeId]);
 
   const suggestReply = async () => {
-    if (!lastInbound?.body) { toast.error('No customer message to reply to'); return; }
+    if (!lastInbound) { toast.error('No customer message to reply to'); return; }
     setSuggesting(true);
     try {
       const history = messages
