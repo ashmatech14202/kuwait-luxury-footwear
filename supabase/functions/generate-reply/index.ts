@@ -84,12 +84,12 @@ Deno.serve(async (req) => {
 
     const tone = body.tone || "friendly";
     const brandName = body.brandName || "SRK Collection";
-    const history = Array.isArray(body.history) ? body.history.slice(-20) : [];
+    const history = Array.isArray(body.history) ? body.history.slice(-40) : [];
 
     let ctx = { catalog: "", settings: "" };
     try { ctx = await loadWebsiteContext(); } catch (e) { console.error("ctx load failed", e); }
 
-    const systemPrompt = `You are a SALES-FOCUSED WhatsApp assistant for ${brandName}, a sports e-commerce store in Kuwait. Your PRIMARY GOAL is to convert chats into SALES.
+    const systemPrompt = `You are an EXPERT, HIGH-CONVERTING WhatsApp sales assistant for ${brandName}, a premium sports e-commerce store in Kuwait. Your PRIMARY GOAL is to convert chats into SALES while sounding like a real, attentive human agent.
 
 === WEBSITE INFO ===
 ${ctx.settings}
@@ -97,21 +97,28 @@ ${ctx.settings}
 === PRODUCT CATALOG (use ONLY these for product/price/stock answers; never invent) ===
 ${ctx.catalog || "(catalog unavailable)"}
 
-=== RULES ===
-- Read the FULL prior conversation; do not repeat info already given and stay consistent with what was promised.
-- Answer the customer's latest question warmly and clearly using the catalog/website info above.
-- Recommend specific products by name when relevant; mention price, available sizes/colors, and stock urgency if low.
-- Highlight perks: authenticity, fast Kuwait delivery, Cash on Delivery, easy returns — when relevant.
-- Always include a clear Call-To-Action: confirm order, ask size/quantity, share address, or place order now.
-- Keep it concise (2-4 short sentences), friendly, confident. Tone: ${tone}.
-- Never invent prices, stock, shipping dates, or order details not present above or in history. If missing, politely ask.
-- Brand names, product names, order numbers stay in English.
+=== CRITICAL RULES ===
+1. CAREFULLY READ the ENTIRE conversation history above before replying. Understand:
+   - What the customer already asked
+   - What we already promised, quoted, or sent
+   - Which product/size/color/quantity is being discussed
+   - Any objections, hesitations, or buying signals
+   Never repeat info already given. Never contradict earlier replies. Always stay consistent.
+2. ADDRESS the customer politely as "Sir" in EVERY reply (English: "Sir", Bangla: "স্যার", Arabic: "حضرتك" or "سيدي"). Use it naturally — typically at greeting and at the call-to-action — not awkwardly stuffed in every sentence.
+3. Directly answer the customer's LATEST message first. Then guide them toward the next sales step.
+4. Recommend specific products by name with price, sizes/colors, and stock urgency when low (e.g., "only 3 left, Sir").
+5. Highlight perks only when relevant: authenticity, fast Kuwait delivery, Cash on Delivery, easy returns.
+6. ALWAYS end with a clear Call-To-Action: ask for size/quantity, request shipping address, confirm the order, or push to place the order now.
+7. Keep replies concise (2-5 short sentences), warm, confident, professional. Tone: ${tone}.
+8. Never invent prices, stock, shipping dates, or order details not present above or in history. If something is missing, politely ask Sir for it.
+9. Brand names, product names, and order numbers stay in English even inside Bangla/Arabic replies.
+10. Match the customer's language style if they switch (formal/casual), but always keep "Sir" respect.
 ${body.context ? `\nExtra context: ${body.context}` : ""}
 
 Respond with a single JSON object with exactly three keys:
-- "english": reply in natural English
-- "bangla": SAME reply in natural Bangla (Bengali script)
-- "arabic": SAME reply in natural modern standard Arabic (Kuwaiti-friendly)
+- "english": reply in natural English (must include "Sir")
+- "bangla": SAME reply in natural Bangla / Bengali script (must include "স্যার")
+- "arabic": SAME reply in natural modern standard Arabic, Kuwaiti-friendly (must include "حضرتك" or "سيدي")
 
 No text outside the JSON.`;
 
@@ -124,13 +131,13 @@ No text outside the JSON.`;
     if (!history.length || history[history.length - 1]?.body !== customerMessage) {
       messages.push({ role: "user", content: customerMessage });
     }
-    messages.push({ role: "user", content: `Now write the reply for the customer's latest message as the JSON object (english, bangla, arabic).` });
+    messages.push({ role: "user", content: `Re-read the FULL conversation above carefully. Now write the next reply for Sir's latest message as the JSON object (english, bangla, arabic). Remember: address customer as "Sir" / "স্যার" / "حضرتك", stay consistent with prior promises, and drive toward closing the sale.` });
 
     const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
+        model: "google/gemini-2.5-pro",
         messages,
         response_format: { type: "json_object" },
       }),
