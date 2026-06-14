@@ -127,16 +127,44 @@ Respond with a single JSON object with exactly three keys:
 
 No text outside the JSON.`;
 
+    const imageUrls = Array.isArray(body.imageUrls) ? body.imageUrls.filter(Boolean).slice(0, 4) : [];
+
     const messages: any[] = [{ role: "system", content: systemPrompt }];
     for (const h of history) {
-      if (!h?.body) continue;
-      messages.push({ role: h.direction === "inbound" ? "user" : "assistant", content: h.body });
+      if (!h?.body && !h?.imageUrl) continue;
+      const role = h.direction === "inbound" ? "user" : "assistant";
+      if (h.imageUrl && role === "user") {
+        messages.push({
+          role,
+          content: [
+            { type: "text", text: h.body || "(image)" },
+            { type: "image_url", image_url: { url: h.imageUrl } },
+          ],
+        });
+      } else {
+        messages.push({ role, content: h.body || "" });
+      }
     }
-    // Ensure latest customer message is last user turn
-    if (!history.length || history[history.length - 1]?.body !== customerMessage) {
-      messages.push({ role: "user", content: customerMessage });
+    // Ensure latest customer message + any attached images is last user turn
+    const lastHist = history[history.length - 1];
+    const lastAlreadyMatches = lastHist && lastHist.body === customerMessage && !imageUrls.length;
+    if (!lastAlreadyMatches) {
+      if (imageUrls.length) {
+        messages.push({
+          role: "user",
+          content: [
+            { type: "text", text: customerMessage || "(see attached image)" },
+            ...imageUrls.map((u) => ({ type: "image_url", image_url: { url: u } })),
+          ],
+        });
+      } else {
+        messages.push({ role: "user", content: customerMessage });
+      }
     }
-    messages.push({ role: "user", content: `Re-read the FULL conversation above carefully. Now write the next reply for Sir's latest message as the JSON object (english, bangla, arabic). Remember: address customer as "Sir" / "স্যার" / "حضرتك", stay consistent with prior promises, and drive toward closing the sale.` });
+    messages.push({
+      role: "user",
+      content: `Re-read the FULL conversation above carefully, including any attached customer images. If Sir sent a photo/screenshot of a product, VISUALLY analyse it (type, brand cues, colour, silhouette, sole, logo) and match it to the closest item(s) in the PRODUCT CATALOG by name. If unsure, suggest the 2 closest matches and politely ask Sir to confirm. Now write the next reply as the JSON object (english, bangla, arabic). Always address customer as "Sir" / "স্যার" / "حضرتك", stay consistent with prior promises, and drive toward closing the sale.`,
+    });
 
     const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
