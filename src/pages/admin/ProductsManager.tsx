@@ -102,11 +102,12 @@ const ProductsManager = () => {
   const brandList = Array.from(new Set(products.map(p => p.brand).filter(Boolean))).sort();
 
   const filtered = products.filter(p => {
-    const q = search.toLowerCase();
-    const matchesSearch =
-      p.name.toLowerCase().includes(q) ||
-      p.brand.toLowerCase().includes(q) ||
-      (p.sku && (p.sku as string).toLowerCase().includes(q));
+    const q = search.trim().toLowerCase();
+    const matchesSearch = !q ||
+      (p.name || '').toLowerCase().includes(q) ||
+      (p.brand || '').toLowerCase().includes(q) ||
+      ((p as any).sku ? String((p as any).sku).toLowerCase().includes(q) : false) ||
+      String(p.id || '').toLowerCase().includes(q);
     const matchesCategory = filterCategory === 'all' || p.category === filterCategory;
     const matchesBrand = filterBrand === 'all' || p.brand === filterBrand;
     return matchesSearch && matchesCategory && matchesBrand;
