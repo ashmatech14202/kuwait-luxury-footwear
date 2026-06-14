@@ -8,7 +8,7 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-interface HistoryItem { direction: "inbound" | "outbound"; body: string; }
+interface HistoryItem { direction: "inbound" | "outbound"; body: string; imageUrl?: string; }
 interface RequestBody {
   customerMessage: string;
   tone?: string;
@@ -16,6 +16,7 @@ interface RequestBody {
   brandName?: string;
   history?: HistoryItem[];
   customerPhone?: string;
+  imageUrls?: string[]; // images attached to the LATEST customer message (for visual product matching)
 }
 
 // Tiny in-memory cache so we don't re-query every suggestion
@@ -30,11 +31,11 @@ async function loadWebsiteContext() {
 
   const [{ data: products }, { data: settingsRows }] = await Promise.all([
     sb.from("products")
-      .select("name,brand,price,original_price,category,stock,sizes,colors,is_trending,is_new,is_active")
+      .select("id,name,brand,price,original_price,category,stock,sizes,colors,is_trending,is_new,is_active,description,image,images,sku")
       .eq("is_active", true)
       .order("is_trending", { ascending: false })
       .order("created_at", { ascending: false })
-      .limit(60),
+      .limit(300),
     sb.from("site_settings")
       .select("site_name,site_description,currency,free_shipping_threshold,whatsapp_number,contact_phone,contact_email,contact_address,about_short,badge_authentic,badge_free_delivery,badge_return_policy,badge_cod")
       .limit(1),
@@ -56,7 +57,11 @@ Perks: ${[s.badge_authentic && "Authentic", s.badge_free_delivery && "Free deliv
     const tags = [p.is_trending && "TRENDING", p.is_new && "NEW"].filter(Boolean).join(",");
     const sizes = Array.isArray(p.sizes) && p.sizes.length ? ` sizes:${p.sizes.join("/")}` : "";
     const colors = Array.isArray(p.colors) && p.colors.length ? ` colors:${p.colors.join("/")}` : "";
-    return `- ${p.name}${p.brand ? ` [${p.brand}]` : ""} | ${p.category || "-"} | ${price}${orig} | ${stock}${sizes}${colors}${tags ? ` | ${tags}` : ""}`;
+    const sku = p.sku ? ` SKU:${p.sku}` : "";
+    const desc = p.description ? ` :: ${String(p.description).replace(/\s+/g, " ").slice(0, 220)}` : "";
+    const imgs = [p.image, ...(Array.isArray(p.images) ? p.images : [])]
+      .filter(Boolean).filter((v: any, i: number, a: any[]) => a.indexOf(v) === i).slice(0, 3).join(" | ");
+    return `- ${p.name}${p.brand ? ` [${p.brand}]` : ""} | ${p.category || "-"} | ${price}${orig} | ${stock}${sizes}${colors}${sku}${tags ? ` | ${tags}` : ""}${desc}${imgs ? `\n   images: ${imgs}` : ""}`;
   }).join("\n");
 
   cache = { at: Date.now(), catalog, settings };
