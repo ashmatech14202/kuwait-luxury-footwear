@@ -351,7 +351,7 @@ const WhatsAppChatPage = () => {
   };
 
   const lastInbound = useMemo(
-    () => [...messages].reverse().find(m => m.direction === 'inbound' && m.body),
+    () => [...messages].reverse().find(m => m.direction === 'inbound' && (!!m.body || !!(m as any).media_url)),
     [messages],
   );
 
