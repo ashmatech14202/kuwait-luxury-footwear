@@ -351,7 +351,7 @@ const WhatsAppChatPage = () => {
   };
 
   const lastInbound = useMemo(
-    () => [...messages].reverse().find(m => m.direction === 'inbound' && m.body),
+    () => [...messages].reverse().find(m => m.direction === 'inbound' && (!!m.body || !!(m as any).media_url)),
     [messages],
   );
 
@@ -359,20 +359,29 @@ const WhatsAppChatPage = () => {
   useEffect(() => { setSuggestions(null); }, [activeId]);
 
   const suggestReply = async () => {
-    if (!lastInbound?.body) { toast.error('No customer message to reply to'); return; }
+    if (!lastInbound) { toast.error('No customer message to reply to'); return; }
     setSuggesting(true);
     try {
       const history = messages
-        .filter(m => !!m.body)
-        .slice(-20)
-        .map(m => ({ direction: m.direction as 'inbound' | 'outbound', body: m.body as string }));
+        .filter(m => !!m.body || !!(m as any).media_url)
+        .slice(-30)
+        .map(m => ({
+          direction: m.direction as 'inbound' | 'outbound',
+          body: (m.body as string) || '',
+          imageUrl: ((m as any).media_mime?.startsWith?.('image/') ? (m as any).media_url : undefined) || undefined,
+        }));
+      const lastImageUrls = messages
+        .filter(m => m.direction === 'inbound' && (m as any).media_mime?.startsWith?.('image/') && (m as any).media_url)
+        .slice(-3)
+        .map(m => (m as any).media_url as string);
       const { data, error } = await supabase.functions.invoke('generate-reply', {
         body: {
-          customerMessage: lastInbound.body,
+          customerMessage: lastInbound.body || '(customer sent an image)',
           tone: 'friendly',
           context: active?.customer_name ? `Customer name: ${active.customer_name}` : undefined,
           customerPhone: active?.phone,
           history,
+          imageUrls: lastImageUrls,
         },
       });
       if (error) throw error;
