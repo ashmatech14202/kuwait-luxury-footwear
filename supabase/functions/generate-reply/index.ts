@@ -121,7 +121,7 @@ Respond with a single JSON object with exactly three keys:
 
 No text outside the JSON.`;
 
-    const imageUrls = Array.isArray(body.imageUrls) ? body.imageUrls.filter(Boolean).slice(0, 4) : [];
+    const imageUrls = Array.isArray(body.imageUrls) ? body.imageUrls.filter(Boolean).slice(0, 1) : [];
 
     const messages: any[] = [{ role: "system", content: systemPrompt }];
     for (const h of history) {
