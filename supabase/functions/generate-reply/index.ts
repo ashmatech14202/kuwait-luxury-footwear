@@ -31,37 +31,31 @@ async function loadWebsiteContext() {
 
   const [{ data: products }, { data: settingsRows }] = await Promise.all([
     sb.from("products")
-      .select("id,name,brand,price,original_price,category,stock,sizes,colors,is_trending,is_new,is_active,description,image,images,sku")
+      .select("name,brand,price,original_price,category,stock,sizes,colors,is_trending,is_new,is_active")
       .eq("is_active", true)
       .order("is_trending", { ascending: false })
       .order("created_at", { ascending: false })
-      .limit(300),
+      .limit(80),
     sb.from("site_settings")
-      .select("site_name,site_description,currency,free_shipping_threshold,whatsapp_number,contact_phone,contact_email,contact_address,about_short,badge_authentic,badge_free_delivery,badge_return_policy,badge_cod")
+      .select("site_name,site_description,currency,free_shipping_threshold,whatsapp_number,contact_phone,about_short,badge_authentic,badge_free_delivery,badge_return_policy,badge_cod")
       .limit(1),
   ]);
 
   const s = settingsRows?.[0] || {};
   const settings = `Website: ${s.site_name || "SRK Collection"}
 About: ${s.about_short || s.site_description || "Premium sports gear in Kuwait"}
-Currency: ${s.currency || "KWD"}
-Free shipping above: ${s.free_shipping_threshold ?? "-"}
-WhatsApp: ${s.whatsapp_number || "-"} | Phone: ${s.contact_phone || "-"} | Email: ${s.contact_email || "-"}
-Address: ${s.contact_address || "-"}
-Perks: ${[s.badge_authentic && "Authentic", s.badge_free_delivery && "Free delivery", s.badge_return_policy && "Easy returns", s.badge_cod && "Cash on Delivery"].filter(Boolean).join(", ")}`;
+Currency: ${s.currency || "KWD"} | Free shipping above: ${s.free_shipping_threshold ?? "-"}
+WhatsApp: ${s.whatsapp_number || "-"} | Phone: ${s.contact_phone || "-"}
+Perks: ${[s.badge_authentic && "Authentic", s.badge_free_delivery && "Free delivery", s.badge_return_policy && "Easy returns", s.badge_cod && "COD"].filter(Boolean).join(", ")}`;
 
   const catalog = (products || []).map((p: any) => {
-    const price = `${p.price} ${s.currency || "KWD"}`;
-    const orig = p.original_price && p.original_price > p.price ? ` (was ${p.original_price})` : "";
-    const stock = p.stock > 0 ? `in stock${p.stock < 5 ? ` — only ${p.stock} left` : ""}` : "out of stock";
-    const tags = [p.is_trending && "TRENDING", p.is_new && "NEW"].filter(Boolean).join(",");
-    const sizes = Array.isArray(p.sizes) && p.sizes.length ? ` sizes:${p.sizes.join("/")}` : "";
-    const colors = Array.isArray(p.colors) && p.colors.length ? ` colors:${p.colors.join("/")}` : "";
-    const sku = p.sku ? ` SKU:${p.sku}` : "";
-    const desc = p.description ? ` :: ${String(p.description).replace(/\s+/g, " ").slice(0, 220)}` : "";
-    const imgs = [p.image, ...(Array.isArray(p.images) ? p.images : [])]
-      .filter(Boolean).filter((v: any, i: number, a: any[]) => a.indexOf(v) === i).slice(0, 3).join(" | ");
-    return `- ${p.name}${p.brand ? ` [${p.brand}]` : ""} | ${p.category || "-"} | ${price}${orig} | ${stock}${sizes}${colors}${sku}${tags ? ` | ${tags}` : ""}${desc}${imgs ? `\n   images: ${imgs}` : ""}`;
+    const price = `${p.price}${s.currency ? " " + s.currency : ""}`;
+    const orig = p.original_price && p.original_price > p.price ? `(was ${p.original_price})` : "";
+    const stock = p.stock > 0 ? `s:${p.stock}` : "OOS";
+    const tags = [p.is_trending && "HOT", p.is_new && "NEW"].filter(Boolean).join(",");
+    const sizes = Array.isArray(p.sizes) && p.sizes.length ? ` sz:${p.sizes.join("/")}` : "";
+    const colors = Array.isArray(p.colors) && p.colors.length ? ` c:${p.colors.join("/")}` : "";
+    return `- ${p.name}${p.brand ? ` [${p.brand}]` : ""}|${p.category || "-"}|${price}${orig}|${stock}${sizes}${colors}${tags ? `|${tags}` : ""}`;
   }).join("\n");
 
   cache = { at: Date.now(), catalog, settings };
