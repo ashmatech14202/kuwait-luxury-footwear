@@ -127,17 +127,7 @@ No text outside the JSON.`;
     for (const h of history) {
       if (!h?.body && !h?.imageUrl) continue;
       const role = h.direction === "inbound" ? "user" : "assistant";
-      if (h.imageUrl && role === "user") {
-        messages.push({
-          role,
-          content: [
-            { type: "text", text: h.body || "(image)" },
-            { type: "image_url", image_url: { url: h.imageUrl } },
-          ],
-        });
-      } else {
-        messages.push({ role, content: h.body || "" });
-      }
+      messages.push({ role, content: h.body || (h.imageUrl ? "(sent a photo)" : "") });
     }
     // Ensure latest customer message + any attached images is last user turn
     const lastHist = history[history.length - 1];
