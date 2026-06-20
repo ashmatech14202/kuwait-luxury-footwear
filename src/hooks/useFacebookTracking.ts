@@ -9,6 +9,7 @@ import {
   trackCompleteRegistration,
 } from '@/lib/facebook-pixel';
 import { supabase } from '@/integrations/supabase/client';
+import { buildHashedUserData } from '@/lib/hash-user-data';
 
 /**
  * Hook that provides tracking functions gated by admin settings.
