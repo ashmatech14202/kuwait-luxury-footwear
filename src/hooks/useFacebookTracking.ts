@@ -47,13 +47,10 @@ export const useFacebookTracking = () => {
     data: Record<string, any>,
   ) => {
     const capiEnabled = settings?.facebook_capi_enabled;
+    const eventId = browserTrackFn(data);
     if (capiEnabled) {
-      // Server-only: generate ID and send via CAPI (avoids duplicate with browser pixel)
-      const eventId = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+      // Browser + CAPI with the same event ID lets Meta deduplicate while keeping Pixel Helper visible.
       sendServerEvent(eventName, eventId, data);
-    } else {
-      // Browser-only: fire pixel
-      browserTrackFn(data);
     }
   }, [settings?.facebook_capi_enabled, sendServerEvent]);
 
@@ -90,12 +87,10 @@ export const useFacebookTracking = () => {
     user?: { phone?: string; email?: string; fullName?: string; country?: string },
   ) => {
     const capiEnabled = settings?.facebook_capi_enabled;
+    const eventId = browserTrackFn(data);
     if (capiEnabled) {
-      const eventId = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
       const userData = user ? await buildHashedUserData(user) : {};
       sendServerEvent(eventName, eventId, data, userData);
-    } else {
-      browserTrackFn(data);
     }
   }, [settings?.facebook_capi_enabled, sendServerEvent]);
 
