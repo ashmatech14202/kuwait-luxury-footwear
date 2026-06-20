@@ -82,30 +82,50 @@ export const useFacebookTracking = () => {
     fireEvent('AddToCart', (d) => trackAddToCart(d as any), data);
   }, [settings, fireEvent]);
 
+  const fireEventWithUser = useCallback(async (
+    eventName: string,
+    browserTrackFn: (data: Record<string, any>) => string,
+    data: Record<string, any>,
+    user?: { phone?: string; email?: string; fullName?: string; country?: string },
+  ) => {
+    const capiEnabled = settings?.facebook_capi_enabled;
+    if (capiEnabled) {
+      const eventId = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+      const userData = user ? await buildHashedUserData(user) : {};
+      sendServerEvent(eventName, eventId, data, userData);
+    } else {
+      browserTrackFn(data);
+    }
+  }, [settings?.facebook_capi_enabled, sendServerEvent]);
+
   const fbTrackInitiateCheckout = useCallback((params: {
     content_ids: string[];
     value: number;
     num_items: number;
+    user?: { phone?: string; email?: string; fullName?: string };
   }) => {
     if (!settings?.facebook_pixel_enabled || !settings?.tracking_initiatecheckout) return;
     const currency = settings.currency || 'KWD';
     const contentType = settings.default_content_type || 'product';
-    const data = { ...params, currency, content_type: contentType };
-    fireEvent('InitiateCheckout', (d) => trackInitiateCheckout(d as any), data);
-  }, [settings, fireEvent]);
+    const { user, ...rest } = params;
+    const data = { ...rest, currency, content_type: contentType };
+    fireEventWithUser('InitiateCheckout', (d) => trackInitiateCheckout(d as any), data, { ...user, country: 'kw' });
+  }, [settings, fireEventWithUser]);
 
   const fbTrackPurchase = useCallback((params: {
     content_ids: string[];
     value: number;
     num_items: number;
     order_id?: string;
+    user?: { phone?: string; email?: string; fullName?: string };
   }) => {
     if (!settings?.facebook_pixel_enabled || !settings?.tracking_purchase) return;
     const currency = settings.currency || 'KWD';
     const contentType = settings.default_content_type || 'product';
-    const data = { ...params, currency, content_type: contentType };
-    fireEvent('Purchase', (d) => trackPurchase(d as any), data);
-  }, [settings, fireEvent]);
+    const { user, ...rest } = params;
+    const data = { ...rest, currency, content_type: contentType };
+    fireEventWithUser('Purchase', (d) => trackPurchase(d as any), data, { ...user, country: 'kw' });
+  }, [settings, fireEventWithUser]);
 
   const fbTrackLead = useCallback((params?: { value?: number }) => {
     if (!settings?.facebook_pixel_enabled || !settings?.tracking_lead) return;
