@@ -86,6 +86,7 @@ const bulkTemplateNames: Record<string, string> = {
   elite: 'elite_customer_promo',
   sale: 'flash_sale',
   new_arrival: 'new_arrivals',
+  video_review: 'video_review_offer',
   first_order: 'first_order_welcome',
   abandoned_cart: 'abandoned_cart_followup',
   referral: 'refer_and_earn',
@@ -96,5 +97,8 @@ const bulkTemplateNames: Record<string, string> = {
 export const buildBulkTemplatePayload = (key: string, customerName: string): WhatsAppTemplatePayload | null => {
   const templateName = bulkTemplateNames[key];
   if (!templateName) return null;
+  if (key === 'video_review') {
+    return { type: 'template', templateName, language: 'en', components: bodyParams(customerName || 'Customer', 'your recent order') };
+  }
   return { type: 'template', templateName, language: 'en', components: bodyParams(customerName || 'Customer') };
 };
