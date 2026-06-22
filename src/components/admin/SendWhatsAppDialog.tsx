@@ -153,6 +153,11 @@ const SendWhatsAppDialog = ({ order, trigger }: Props) => {
     if (!phone) return;
     setSending(true);
     const templatePayload = buildOrderTemplatePayload(templateKey, lang, order, whatsappNumber);
+    if (!templatePayload) {
+      setSending(false);
+      toast.error('This is not an approved WhatsApp template. Select an approved template or use WhatsApp Web.');
+      return;
+    }
     const res = await sendViaCloudAPI({
       phone,
       text: message,
@@ -160,7 +165,7 @@ const SendWhatsAppDialog = ({ order, trigger }: Props) => {
       ...(templatePayload || {}),
     });
     setSending(false);
-    if (res.ok) { toast.success(templatePayload ? 'Approved template sent via WhatsApp Cloud API' : 'Sent via WhatsApp Cloud API'); setOpen(false); }
+    if (res.ok) { toast.success('Approved template sent via WhatsApp Cloud API'); setOpen(false); }
     else toast.error(res.error || 'Send failed');
   };
 

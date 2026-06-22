@@ -119,6 +119,10 @@ const BulkWhatsAppPage = () => {
   const sendTo = async (c: Customer) => {
     if (useCloud) {
       const templatePayload = buildBulkTemplatePayload(templateKey, c.name);
+      if (!templatePayload) {
+        toast.error(`${templateLabels[templateKey]} is not an approved Cloud API template. Select an approved template or use WhatsApp Web.`);
+        return;
+      }
       const res = await sendViaCloudAPI({
         phone: c.phone,
         text: renderMessage(c.name),
