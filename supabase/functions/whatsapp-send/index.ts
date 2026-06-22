@@ -224,7 +224,10 @@ Deno.serve(async (req) => {
     const convoId = await upsertConversation(admin, phone, customerName);
 
     if (!waRes.ok) {
-      const errMsg = waJson?.error?.message || `HTTP ${waRes.status}`;
+      const metaMsg = waJson?.error?.message || `HTTP ${waRes.status}`;
+      const errMsg = /re-?engagement|outside.*24|24-hour|24 hour/i.test(metaMsg)
+        ? `${metaMsg} — Use an approved WhatsApp template for customers outside the 24-hour reply window.`
+        : metaMsg;
       // log failed attempt
       await admin.from('whatsapp_messages').insert({
         conversation_id: convoId, phone, direction: 'outbound',

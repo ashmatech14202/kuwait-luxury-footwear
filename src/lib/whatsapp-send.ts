@@ -9,6 +9,7 @@ export type WaSendInput = {
   type?: 'text' | 'template' | 'image' | 'audio' | 'voice' | 'video' | 'document';
   templateName?: string;
   language?: string;
+  components?: unknown[];
   mediaUrl?: string;
   mediaDataUrl?: string;
   mediaMime?: string;
@@ -48,6 +49,7 @@ export async function sendViaCloudAPI(input: WaSendInput): Promise<{ ok: boolean
         text: input.text,
         template_name: input.templateName,
         language: input.language,
+        components: input.components,
         media_url: input.mediaUrl,
         media_data_url: input.mediaDataUrl,
         media_mime: input.mediaMime,
