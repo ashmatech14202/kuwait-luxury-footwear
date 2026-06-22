@@ -9,7 +9,7 @@ export type WaSendInput = {
   type?: 'text' | 'template' | 'image' | 'audio' | 'voice' | 'video' | 'document';
   templateName?: string;
   language?: string;
-  components?: Array<Record<string, unknown>>;
+  components?: unknown[];
   mediaUrl?: string;
   mediaDataUrl?: string;
   mediaMime?: string;
