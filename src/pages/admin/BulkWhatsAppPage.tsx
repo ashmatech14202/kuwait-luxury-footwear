@@ -9,6 +9,7 @@ import { Send, MessageCircle, CheckCircle2, SkipForward, Users, Cloud } from 'lu
 import { toast } from 'sonner';
 import { logActivity } from '@/lib/activity-log';
 import { sendViaCloudAPI } from '@/lib/whatsapp-send';
+import { buildBulkTemplatePayload } from '@/lib/whatsapp-template-payload';
 
 const sanitizePhone = (phone: string) => phone.replace(/[^\d]/g, '');
 
@@ -117,7 +118,13 @@ const BulkWhatsAppPage = () => {
 
   const sendTo = async (c: Customer) => {
     if (useCloud) {
-      const res = await sendViaCloudAPI({ phone: c.phone, text: renderMessage(c.name), customerName: c.name });
+      const templatePayload = buildBulkTemplatePayload(templateKey, c.name);
+      const res = await sendViaCloudAPI({
+        phone: c.phone,
+        text: renderMessage(c.name),
+        customerName: c.name,
+        ...(templatePayload || {}),
+      });
       if (res.ok) {
         setSent(prev => new Set(prev).add(c.phone));
         logActivity({

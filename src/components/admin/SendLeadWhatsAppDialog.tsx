@@ -8,6 +8,7 @@ import { useSettings } from '@/hooks/useDatabase';
 import type { CheckoutLead } from '@/hooks/useCheckoutLeads';
 import { sendViaCloudAPI, openWaMe, sanitizeWaPhone } from '@/lib/whatsapp-send';
 import { toast } from 'sonner';
+import { buildLeadTemplatePayload } from '@/lib/whatsapp-template-payload';
 
 interface Props {
   lead: CheckoutLead;
@@ -133,9 +134,15 @@ const SendLeadWhatsAppDialog = ({ lead, trigger }: Props) => {
     const phone = sanitizeWaPhone(lead.customer_phone || '');
     if (!phone) return;
     setSending(true);
-    const res = await sendViaCloudAPI({ phone, text: message, customerName: lead.customer_name || undefined });
+    const templatePayload = buildLeadTemplatePayload(templateKey, lang, lead);
+    const res = await sendViaCloudAPI({
+      phone,
+      text: message,
+      customerName: lead.customer_name || undefined,
+      ...(templatePayload || {}),
+    });
     setSending(false);
-    if (res.ok) { toast.success('Sent via WhatsApp Cloud API'); setOpen(false); }
+    if (res.ok) { toast.success(templatePayload ? 'Approved template sent via WhatsApp Cloud API' : 'Sent via WhatsApp Cloud API'); setOpen(false); }
     else toast.error(res.error || 'Send failed');
   };
 

@@ -9,6 +9,7 @@ import { useSettings } from '@/hooks/useDatabase';
 import { getOrderCharges } from '@/lib/order-charges';
 import { sendViaCloudAPI, openWaMe, sanitizeWaPhone } from '@/lib/whatsapp-send';
 import { toast } from 'sonner';
+import { buildOrderTemplatePayload } from '@/lib/whatsapp-template-payload';
 
 interface Props {
   order: DbOrder;
@@ -151,9 +152,15 @@ const SendWhatsAppDialog = ({ order, trigger }: Props) => {
     const phone = sanitizeWaPhone(order.customer_phone || '');
     if (!phone) return;
     setSending(true);
-    const res = await sendViaCloudAPI({ phone, text: message, customerName: order.customer_name || undefined });
+    const templatePayload = buildOrderTemplatePayload(templateKey, lang, order, whatsappNumber);
+    const res = await sendViaCloudAPI({
+      phone,
+      text: message,
+      customerName: order.customer_name || undefined,
+      ...(templatePayload || {}),
+    });
     setSending(false);
-    if (res.ok) { toast.success('Sent via WhatsApp Cloud API'); setOpen(false); }
+    if (res.ok) { toast.success(templatePayload ? 'Approved template sent via WhatsApp Cloud API' : 'Sent via WhatsApp Cloud API'); setOpen(false); }
     else toast.error(res.error || 'Send failed');
   };
 
