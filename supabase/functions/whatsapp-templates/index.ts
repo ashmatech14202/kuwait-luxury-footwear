@@ -71,13 +71,44 @@ Deno.serve(async (req) => {
     }
 
     if (action === 'create') {
-      const { name, language, category, header, body: bodyText, footer, buttons } = body;
+      const { name, language, category, header, body: bodyText, footer, buttons, bodyExamples, headerExample } = body;
       if (!name || !language || !category || !bodyText) {
         return new Response(JSON.stringify({ error: 'name, language, category, body required' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
       }
+
+      // Meta requires example values for every {{n}} variable. Auto-fill if not provided.
+      const sampleDefaults = ['Ahmed', 'ORD-1234', 'KD 12.500', 'https://srkcollection.shop', '96590993896', 'Kuwait', 'today'];
+      const extractVarCount = (s: string) => {
+        const matches = s.match(/\{\{\s*(\d+)\s*\}\}/g) || [];
+        const nums = matches.map((m) => parseInt(m.replace(/[^\d]/g, ''), 10)).filter((n) => !isNaN(n));
+        return nums.length ? Math.max(...nums) : 0;
+      };
+      const buildSamples = (count: number, provided?: string[]) => {
+        const out: string[] = [];
+        for (let i = 0; i < count; i++) {
+          const v = provided?.[i];
+          out.push(v && String(v).trim() ? String(v) : (sampleDefaults[i] || `Sample${i + 1}`));
+        }
+        return out;
+      };
+
       const components: any[] = [];
-      if (header) components.push({ type: 'HEADER', format: 'TEXT', text: header });
-      components.push({ type: 'BODY', text: bodyText });
+      if (header) {
+        const hCount = extractVarCount(header);
+        const hComp: any = { type: 'HEADER', format: 'TEXT', text: header };
+        if (hCount > 0) {
+          const samples = buildSamples(hCount, headerExample ? [headerExample] : undefined);
+          hComp.example = { header_text: samples };
+        }
+        components.push(hComp);
+      }
+      const bCount = extractVarCount(bodyText);
+      const bodyComp: any = { type: 'BODY', text: bodyText };
+      if (bCount > 0) {
+        const samples = buildSamples(bCount, Array.isArray(bodyExamples) ? bodyExamples : undefined);
+        bodyComp.example = { body_text: [samples] };
+      }
+      components.push(bodyComp);
       if (footer) components.push({ type: 'FOOTER', text: footer });
       if (Array.isArray(buttons) && buttons.length) {
         components.push({
