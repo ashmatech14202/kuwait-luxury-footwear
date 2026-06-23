@@ -5,10 +5,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Phone, MessageCircle, Trash2, Send, Search, X, Upload } from 'lucide-react';
+import { Phone, MessageCircle, Trash2, Send, Search, X, Upload, Cloud, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { logActivity } from '@/lib/activity-log';
+import { sendViaCloudAPI } from '@/lib/whatsapp-send';
+import { buildBulkTemplatePayload } from '@/lib/whatsapp-template-payload';
 
 const sanitizePhone = (p: string) => (p || '').replace(/[^\d]/g, '');
 
@@ -22,20 +25,29 @@ type ImportedCustomer = {
   created_at: string;
 };
 
+// Templates use SAME keys as Bulk page so Cloud API can map to approved templates.
 const templates: Record<string, string> = {
-  tiktok_old: `Hello {name}! 👋\n\nYou already bought shoes from us on TikTok — thank you for that trust! 🙏\n\nWe have exciting news: {site} is now LIVE on our own website! 🎉\n\n🛒 All top brands in one place — Nike, Adidas, Puma, Jordan & more\n⭐ Better quality, 100% authentic products\n🔥 New collections dropping every week\n🚚 FREE Delivery across Kuwait\n💵 Cash on Delivery available\n\nNo more scrolling TikTok — browse everything easily on our site:\n👉 https://srkcollection.shop/shop\n\nWe saved something special for our TikTok family. ❤️\n\n— {site} Team 🇰🇼`,
-  intro: `Hello {name}! 👋\n\nThis is {site} — Kuwait's trusted store for authentic sports shoes. 👟\n\n🛒 Nike, Adidas, Puma, Jordan & more\n🚚 FREE Delivery across Kuwait\n💵 Cash on Delivery\n\nBrowse now 👉 https://srkcollection.shop/shop\n\n— {site} Team 🇰🇼`,
-  sale: `Hi {name}! 🔥\n\nFLASH SALE at {site}! 🎉\n\nUp to 50% OFF on top sports shoes — Nike, Adidas, Puma & more.\n\n🚚 Free delivery across Kuwait\n💵 Cash on Delivery\n⏰ Limited time only!\n\nShop now: https://srkcollection.shop/shop\n\n— {site}`,
-  new_arrival: `Hi {name}! 👟✨\n\nFresh new arrivals just landed at {site}!\n\nCheck out the latest Nike, Adidas & Puma collection — exclusive styles, limited stock.\n\n👉 https://srkcollection.shop/shop\n\nFree delivery + COD available 🇰🇼\n\n— {site}`,
+  elite: `Hello {name}! 👑\n\nYou are one of our Elite Customers at {site} — thank you for trusting us!\n\n🎁 NEW ARRIVALS just dropped\n🔥 LIMITED-TIME DEALS for loyal customers\n🚚 FREE Delivery across Kuwait\n💵 Cash on Delivery available\n\nVisit: https://srkcollection.shop/shop`,
+  sale: `Hi {name}! 🔥\n\nFLASH SALE at {site} — up to 50% OFF on Nike, Adidas, Puma and more.\n\n🚚 Free delivery across Kuwait\n💵 Cash on Delivery\n⏰ Limited time only!\n\nShop now: https://srkcollection.shop/shop`,
+  new_arrival: `Hi {name}! ✨\n\nFresh new arrivals just landed at {site}!\n\nCheck out the latest Nike, Adidas and Puma collection — exclusive styles, limited stock.\n\nhttps://srkcollection.shop/shop\n\nFree delivery + COD available 🇰🇼`,
+  first_order: `Hi {name}! 🎉\n\nWelcome to the {site} family! Thank you for your first order — we're preparing it with extra care.\n\nUse code WELCOME20 for 20% OFF your next order.\n\nBrowse more: https://srkcollection.shop/shop`,
+  abandoned_cart: `Hi {name}! 👋\n\nYour cart at {site} is still waiting for you!\n\n🚚 FREE Delivery across Kuwait\n💵 Cash on Delivery available\n🔥 Stocks are limited\n\nComplete your order: https://srkcollection.shop/shop`,
+  referral: `Hi {name}! 💙\n\nShare {site} and earn rewards!\n\nRefer a friend and both of you get:\n🎁 15% OFF your next order\n🚚 FREE delivery on referral orders\n\nhttps://srkcollection.shop/shop`,
+  weekend_special: `Hi {name}! 🌟\n\nWEEKEND SPECIAL at {site} — BUY 2 GET 1 FREE on selected Nike, Adidas, Puma!\n\n🚚 FREE delivery across Kuwait\n💵 Cash on Delivery\n⏰ Ends Sunday midnight!\n\nhttps://srkcollection.shop/shop`,
+  restock: `Hi {name}! 📦\n\nGREAT NEWS — the sizes you were looking for are BACK IN STOCK at {site}!\n\n👟 All sizes available\n🚚 FREE Delivery across Kuwait\n💵 Cash on Delivery\n\nShop now: https://srkcollection.shop/shop`,
   custom: '',
 };
 
 const templateLabels: Record<string, string> = {
-  tiktok_old: '📱 TikTok → Website',
-  intro: '👋 Intro Message',
+  elite: '👑 Elite Customer',
   sale: '🔥 Flash Sale',
   new_arrival: '✨ New Arrivals',
-  custom: '✍️ Custom',
+  first_order: '🎉 First Order Welcome',
+  abandoned_cart: '🛒 Abandoned Cart',
+  referral: '💙 Refer & Earn',
+  weekend_special: '🌟 Weekend Special',
+  restock: '📦 Back In Stock',
+  custom: '✍️ Custom (WhatsApp Web only)',
 };
 
 const PAGE_SIZE = 50;
@@ -43,17 +55,30 @@ const PAGE_SIZE = 50;
 const ImportedCustomersPage = () => {
   const { data: settings } = useSettings();
   const siteName = settings?.site_name || 'SRK Collection';
+  const cloudEnabled = !!(settings as any)?.whatsapp_cloud_enabled
+    && !!(settings as any)?.whatsapp_phone_number_id
+    && !!(settings as any)?.whatsapp_access_token;
 
   const [imported, setImported] = useState<ImportedCustomer[]>([]);
   const [count, setCount] = useState(0);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [useCloud, setUseCloud] = useState(cloudEnabled);
+  useEffect(() => { setUseCloud(cloudEnabled); }, [cloudEnabled]);
+
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [sent, setSent] = useState<Set<string>>(new Set());
 
   const [waOpen, setWaOpen] = useState(false);
   const [waTarget, setWaTarget] = useState<{ name: string; phone: string } | null>(null);
-  const [templateKey, setTemplateKey] = useState('tiktok_old');
-  const [message, setMessage] = useState(templates.tiktok_old);
+  const [templateKey, setTemplateKey] = useState('elite');
+  const [message, setMessage] = useState(templates.elite);
+
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkTemplateKey, setBulkTemplateKey] = useState('elite');
+  const [bulkMessage, setBulkMessage] = useState(templates.elite);
+  const [sending, setSending] = useState(false);
 
   // Add form
   const [addOpen, setAddOpen] = useState(false);
@@ -108,6 +133,9 @@ const ImportedCustomersPage = () => {
     setPage(0); load();
   };
 
+  const renderMessage = (text: string, name: string) =>
+    text.replace(/\{name\}/g, name || 'Customer').replace(/\{site\}/g, siteName);
+
   const openWhatsApp = (name: string, phone: string) => {
     const cleaned = sanitizePhone(phone);
     if (!cleaned) return toast.error('Invalid phone');
@@ -115,24 +143,117 @@ const ImportedCustomersPage = () => {
     setWaOpen(true);
   };
 
-  const sendWhatsApp = () => {
+  const sendWhatsApp = async () => {
     if (!waTarget) return;
-    const rendered = message
-      .replace(/\{name\}/g, waTarget.name)
-      .replace(/\{site\}/g, siteName);
+    const rendered = renderMessage(message, waTarget.name);
     if (!rendered.trim()) return toast.error('Message is empty');
-    const url = `https://wa.me/${waTarget.phone}?text=${encodeURIComponent(rendered)}`;
-    window.open(url, '_blank', 'noopener,noreferrer');
-    logActivity({
-      action: 'whatsapp.imported_send',
-      entity_type: 'imported_customer',
-      entity_id: waTarget.phone,
-      description: `WhatsApp sent to imported ${waTarget.name} (${waTarget.phone}) — ${templateLabels[templateKey]}`,
-    });
+
+    if (useCloud) {
+      const payload = buildBulkTemplatePayload(templateKey, waTarget.name);
+      if (!payload) {
+        toast.error(`${templateLabels[templateKey]} is not an approved Cloud API template. Pick an approved template or turn off Cloud API.`);
+        return;
+      }
+      const res = await sendViaCloudAPI({
+        phone: waTarget.phone,
+        text: rendered,
+        customerName: waTarget.name,
+        ...payload,
+      });
+      if (!res.ok) {
+        toast.error(`Cloud API failed: ${res.error}`);
+        return;
+      }
+      toast.success('Sent via WhatsApp Cloud API');
+      logActivity({
+        action: 'whatsapp.imported_send_cloud',
+        entity_type: 'imported_customer',
+        entity_id: waTarget.phone,
+        description: `Cloud API → imported ${waTarget.name} (${waTarget.phone}) — ${templateLabels[templateKey]}`,
+      });
+    } else {
+      const url = `https://wa.me/${waTarget.phone}?text=${encodeURIComponent(rendered)}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+      logActivity({
+        action: 'whatsapp.imported_send',
+        entity_type: 'imported_customer',
+        entity_id: waTarget.phone,
+        description: `WhatsApp Web → imported ${waTarget.name} (${waTarget.phone}) — ${templateLabels[templateKey]}`,
+      });
+    }
     setWaOpen(false);
   };
 
+  const toggle = (phone: string) => {
+    const next = new Set(selected);
+    next.has(phone) ? next.delete(phone) : next.add(phone);
+    setSelected(next);
+  };
+
+  const toggleAllOnPage = () => {
+    const allSelected = imported.every(c => selected.has(c.phone));
+    const next = new Set(selected);
+    if (allSelected) imported.forEach(c => next.delete(c.phone));
+    else imported.forEach(c => next.add(c.phone));
+    setSelected(next);
+  };
+
+  const sendBulk = async () => {
+    const pending = imported.filter(c => selected.has(c.phone) && !sent.has(c.phone) && sanitizePhone(c.phone));
+    if (pending.length === 0) return toast.info('No selected pending recipients on this page');
+
+    if (useCloud) {
+      const payload = buildBulkTemplatePayload(bulkTemplateKey, 'Customer');
+      if (!payload) {
+        toast.error(`${templateLabels[bulkTemplateKey]} is not an approved Cloud API template.`);
+        return;
+      }
+      if (!window.confirm(`Send ${pending.length} messages via WhatsApp Cloud API?`)) return;
+      setSending(true);
+      toast.info(`Sending ${pending.length}…`);
+      let ok = 0, fail = 0;
+      for (const c of pending) {
+        const namePayload = buildBulkTemplatePayload(bulkTemplateKey, c.name || 'Customer')!;
+        const res = await sendViaCloudAPI({
+          phone: sanitizePhone(c.phone),
+          text: renderMessage(bulkMessage, c.name),
+          customerName: c.name,
+          ...namePayload,
+        });
+        if (res.ok) {
+          ok++;
+          setSent(prev => new Set(prev).add(c.phone));
+        } else {
+          fail++;
+        }
+        await new Promise(r => setTimeout(r, 220));
+      }
+      setSending(false);
+      toast.success(`Done — ${ok} sent, ${fail} failed`);
+      logActivity({
+        action: 'whatsapp.imported_bulk_cloud',
+        entity_type: 'imported_customer',
+        entity_id: 'bulk',
+        description: `Cloud API bulk to ${pending.length} imported — ${templateLabels[bulkTemplateKey]} (ok ${ok}, fail ${fail})`,
+      });
+      setBulkOpen(false);
+      return;
+    }
+
+    if (!window.confirm(`Open ${pending.length} WhatsApp tabs? Browser may block — allow popups for this site.`)) return;
+    pending.forEach((c, i) => {
+      setTimeout(() => {
+        const url = `https://wa.me/${sanitizePhone(c.phone)}?text=${encodeURIComponent(renderMessage(bulkMessage, c.name))}`;
+        window.open(url, '_blank', 'noopener,noreferrer');
+        setSent(prev => new Set(prev).add(c.phone));
+      }, i * 600);
+    });
+    toast.success(`Opening ${pending.length} WhatsApp chats…`);
+    setBulkOpen(false);
+  };
+
   const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
+  const selectedCount = imported.filter(c => selected.has(c.phone)).length;
 
   return (
     <div>
@@ -143,12 +264,37 @@ const ImportedCustomersPage = () => {
             {count.toLocaleString()} contacts · separate marketing list (TikTok / phonebook imports)
           </p>
         </div>
-        <Button onClick={() => setAddOpen(true)} className="gap-2">
-          <Upload className="w-4 h-4" /> Add Contact
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {cloudEnabled && (
+            <label className="flex items-center gap-2 px-3 py-1.5 rounded-md border border-border bg-card cursor-pointer">
+              <Cloud className="w-4 h-4 text-primary" />
+              <span className="text-xs font-medium">Cloud API</span>
+              <Checkbox checked={useCloud} onCheckedChange={v => setUseCloud(!!v)} />
+            </label>
+          )}
+          <Button
+            variant="outline"
+            disabled={selectedCount === 0}
+            onClick={() => { setBulkMessage(templates[bulkTemplateKey] || ''); setBulkOpen(true); }}
+            className="gap-2"
+          >
+            <Users className="w-4 h-4" /> Send to {selectedCount} selected
+          </Button>
+          <Button onClick={() => setAddOpen(true)} className="gap-2">
+            <Upload className="w-4 h-4" /> Add Contact
+          </Button>
+        </div>
       </div>
 
-      <div className="mb-3 flex justify-end">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Button size="sm" variant="outline" onClick={toggleAllOnPage}>
+            {imported.length > 0 && imported.every(c => selected.has(c.phone)) ? 'Deselect page' : 'Select page'}
+          </Button>
+          {sent.size > 0 && (
+            <Button size="sm" variant="ghost" onClick={() => setSent(new Set())}>Reset sent ({sent.size})</Button>
+          )}
+        </div>
         <div className="relative">
           <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -177,6 +323,7 @@ const ImportedCustomersPage = () => {
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border">
+                  <th className="p-3 w-10"></th>
                   <th className="text-left p-3 font-heading text-xs uppercase tracking-wider text-muted-foreground">Name</th>
                   <th className="text-left p-3 font-heading text-xs uppercase tracking-wider text-muted-foreground">Phone</th>
                   <th className="text-right p-3 font-heading text-xs uppercase tracking-wider text-muted-foreground">Actions</th>
@@ -184,7 +331,10 @@ const ImportedCustomersPage = () => {
               </thead>
               <tbody>
                 {imported.map(c => (
-                  <tr key={c.id} className="border-b border-border last:border-0 hover:bg-secondary/50 transition-colors">
+                  <tr key={c.id} className={`border-b border-border last:border-0 transition-colors ${sent.has(c.phone) ? 'bg-green-50/50' : 'hover:bg-secondary/50'}`}>
+                    <td className="p-3">
+                      <Checkbox checked={selected.has(c.phone)} onCheckedChange={() => toggle(c.phone)} />
+                    </td>
                     <td className="p-3">
                       <div className="flex items-center gap-3">
                         <div className="w-9 h-9 bg-primary/10 rounded-full flex items-center justify-center font-heading font-bold text-primary">{(c.name || '?').charAt(0).toUpperCase()}</div>
@@ -258,29 +408,44 @@ const ImportedCustomersPage = () => {
         </DialogContent>
       </Dialog>
 
-      {/* WhatsApp Dialog */}
+      {/* Single WhatsApp Dialog */}
       <Dialog open={waOpen} onOpenChange={setWaOpen}>
         <DialogContent className="max-w-lg">
           <DialogHeader><DialogTitle>Send WhatsApp to {waTarget?.name}</DialogTitle></DialogHeader>
           <div className="space-y-3 py-2">
-            <p className="text-xs text-muted-foreground">Sending to +{waTarget?.phone}</p>
+            <div className="flex items-center justify-between">
+              <p className="text-xs text-muted-foreground">Sending to +{waTarget?.phone}</p>
+              {cloudEnabled && (
+                <label className="flex items-center gap-2 text-xs">
+                  <Cloud className="w-3.5 h-3.5 text-primary" /> Cloud API
+                  <Checkbox checked={useCloud} onCheckedChange={v => setUseCloud(!!v)} />
+                </label>
+              )}
+            </div>
             <div>
-              <Label className="text-xs uppercase tracking-wider">Template</Label>
+              <Label className="text-xs uppercase tracking-wider">Template {useCloud && <span className="text-[10px] text-primary">(approved only)</span>}</Label>
               <div className="flex flex-wrap gap-1.5 mt-2">
-                {Object.keys(templates).map(key => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => { setTemplateKey(key); setMessage(templates[key] ?? ''); }}
-                    className={`px-3 py-1.5 rounded-md font-body text-xs font-medium border transition-colors ${
-                      templateKey === key
-                        ? 'bg-primary text-primary-foreground border-primary'
-                        : 'bg-card text-muted-foreground border-border hover:border-primary/30 hover:text-foreground'
-                    }`}
-                  >
-                    {templateLabels[key]}
-                  </button>
-                ))}
+                {Object.keys(templates).map(key => {
+                  const cloudOk = !!buildBulkTemplatePayload(key, 'x');
+                  const disabled = useCloud && !cloudOk;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => { setTemplateKey(key); setMessage(templates[key] ?? ''); }}
+                      className={`px-3 py-1.5 rounded-md font-body text-xs font-medium border transition-colors ${
+                        templateKey === key
+                          ? 'bg-primary text-primary-foreground border-primary'
+                          : disabled
+                            ? 'bg-muted/40 text-muted-foreground/50 border-border cursor-not-allowed'
+                            : 'bg-card text-muted-foreground border-border hover:border-primary/30 hover:text-foreground'
+                      }`}
+                    >
+                      {templateLabels[key]}
+                    </button>
+                  );
+                })}
               </div>
             </div>
             <div>
@@ -288,13 +453,68 @@ const ImportedCustomersPage = () => {
               <Textarea value={message} onChange={e => setMessage(e.target.value)} rows={10} className="font-body text-sm mt-2" placeholder="Use {name} and {site} as placeholders" />
               <p className="text-[11px] text-muted-foreground mt-1">
                 Placeholders: <code>{'{name}'}</code> and <code>{'{site}'}</code>
+                {useCloud && ' · Cloud API will send the approved template body — this preview is shown for reference.'}
               </p>
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setWaOpen(false)}>Cancel</Button>
             <Button onClick={sendWhatsApp} className="gap-2 bg-green-600 hover:bg-green-700 text-white">
-              <Send className="w-4 h-4" /> Send via WhatsApp
+              <Send className="w-4 h-4" /> {useCloud ? 'Send via Cloud API' : 'Open WhatsApp Web'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Bulk Dialog */}
+      <Dialog open={bulkOpen} onOpenChange={setBulkOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader><DialogTitle>Send to {selectedCount} selected contacts</DialogTitle></DialogHeader>
+          <div className="space-y-3 py-2">
+            <div className="flex items-center justify-between">
+              <p className="text-xs text-muted-foreground">Selection on current page only.</p>
+              {cloudEnabled && (
+                <label className="flex items-center gap-2 text-xs">
+                  <Cloud className="w-3.5 h-3.5 text-primary" /> Cloud API
+                  <Checkbox checked={useCloud} onCheckedChange={v => setUseCloud(!!v)} />
+                </label>
+              )}
+            </div>
+            <div>
+              <Label className="text-xs uppercase tracking-wider">Template {useCloud && <span className="text-[10px] text-primary">(approved only)</span>}</Label>
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {Object.keys(templates).map(key => {
+                  const cloudOk = !!buildBulkTemplatePayload(key, 'x');
+                  const disabled = useCloud && !cloudOk;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => { setBulkTemplateKey(key); setBulkMessage(templates[key] ?? ''); }}
+                      className={`px-3 py-1.5 rounded-md font-body text-xs font-medium border transition-colors ${
+                        bulkTemplateKey === key
+                          ? 'bg-primary text-primary-foreground border-primary'
+                          : disabled
+                            ? 'bg-muted/40 text-muted-foreground/50 border-border cursor-not-allowed'
+                            : 'bg-card text-muted-foreground border-border hover:border-primary/30 hover:text-foreground'
+                      }`}
+                    >
+                      {templateLabels[key]}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <div>
+              <Label className="text-xs uppercase tracking-wider">Message preview</Label>
+              <Textarea value={bulkMessage} onChange={e => setBulkMessage(e.target.value)} rows={8} className="font-body text-sm mt-2" />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" disabled={sending} onClick={() => setBulkOpen(false)}>Cancel</Button>
+            <Button onClick={sendBulk} disabled={sending} className="gap-2 bg-green-600 hover:bg-green-700 text-white">
+              <Send className="w-4 h-4" /> {sending ? 'Sending…' : useCloud ? `Send to ${selectedCount} via Cloud API` : `Open ${selectedCount} chats`}
             </Button>
           </DialogFooter>
         </DialogContent>
