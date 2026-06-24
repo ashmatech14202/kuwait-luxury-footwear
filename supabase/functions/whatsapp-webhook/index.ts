@@ -347,6 +347,13 @@ Deno.serve(async (req) => {
             last_message_preview: (body || `[${mtype}]`).slice(0, 120),
             last_direction: 'inbound',
           }).eq('id', convoId);
+
+          // Fire-and-forget AI auto-reply (text + caption + image messages)
+          try {
+            await handleAutoReply(settings, convoId, phone, body, mediaUrl, mediaMime);
+          } catch (e) {
+            console.error('auto-reply failed', e);
+          }
         }
 
         // Status updates (delivered/read/failed)
