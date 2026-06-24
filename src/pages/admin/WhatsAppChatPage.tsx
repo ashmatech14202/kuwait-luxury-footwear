@@ -746,6 +746,29 @@ const WhatsAppChatPage = () => {
                   })()}
                 </p>
               </div>
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!active) return;
+                  const next = !active.auto_reply_disabled;
+                  const { error } = await supabase
+                    .from('whatsapp_conversations')
+                    .update({ auto_reply_disabled: next })
+                    .eq('id', active.id);
+                  if (error) { toast.error(error.message); return; }
+                  setConversations(prev => prev.map(c => c.id === active.id ? { ...c, auto_reply_disabled: next } : c));
+                  toast.success(next ? 'AI auto-reply OFF for this chat' : 'AI auto-reply ON for this chat');
+                }}
+                title={active.auto_reply_disabled ? 'AI auto-reply is OFF — click to enable' : 'AI auto-reply is ON — click to disable'}
+                className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                  active.auto_reply_disabled
+                    ? 'border-muted-foreground/30 bg-muted text-muted-foreground hover:bg-muted/70'
+                    : 'border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                }`}
+              >
+                <span className={`inline-block w-2 h-2 rounded-full ${active.auto_reply_disabled ? 'bg-muted-foreground' : 'bg-emerald-500'}`} />
+                🤖 {active.auto_reply_disabled ? 'AI OFF' : 'AI ON'}
+              </button>
             </div>
 
             <div ref={scrollRef} className="flex-1 overflow-y-auto px-3 md:px-4 py-3 md:py-4 space-y-2">
