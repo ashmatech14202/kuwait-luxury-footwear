@@ -1,5 +1,5 @@
 import { Link, Outlet, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Package, ShoppingCart, Tag, Image, Settings, Users, BarChart3, ChevronLeft, Menu, Megaphone, LogOut, FolderTree, UserSearch, Activity, Truck, MessageSquare, FileText, X, TrendingUp, Sparkles, UserCog, History, Send, Upload, Database, Rss, Eye, Wallet, MessagesSquare } from 'lucide-react';
+import { LayoutDashboard, Package, ShoppingCart, Tag, Image, Settings, Users, BarChart3, ChevronLeft, Menu, Megaphone, LogOut, FolderTree, UserSearch, Activity, Truck, MessageSquare, FileText, X, TrendingUp, Sparkles, UserCog, History, Send, Upload, Database, Rss, Eye, Wallet, MessagesSquare, Bell } from 'lucide-react';
 import { useState } from 'react';
 import { useAdminAuth } from '@/hooks/useAdminAuth';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -28,6 +28,7 @@ const navItems: { path: string; label: string; icon: any; exact?: boolean; permi
   { path: '/admin/bulk-whatsapp', label: 'Bulk WhatsApp', icon: Send, permission: 'bulk_whatsapp' },
   { path: '/admin/whatsapp-chat', label: 'WhatsApp Chat', icon: MessagesSquare, permission: 'bulk_whatsapp' },
   { path: '/admin/whatsapp-templates', label: 'WhatsApp Templates', icon: FileText, permission: 'bulk_whatsapp' },
+  { path: '/admin/push-notifications', label: 'Push Notifications', icon: Bell, permission: 'bulk_whatsapp' },
   { path: '/admin/shipping', label: 'Shipping Methods', icon: Truck, permission: 'shipping' },
   { path: '/admin/pages', label: 'Pages', icon: FileText, permission: 'pages' },
   { path: '/admin/team', label: 'Team & Drivers', icon: UserCog, permission: 'team' },
