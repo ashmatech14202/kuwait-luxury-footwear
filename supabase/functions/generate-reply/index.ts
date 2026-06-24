@@ -19,6 +19,26 @@ interface RequestBody {
   imageUrls?: string[]; // images attached to the LATEST customer message (for visual product matching)
 }
 
+function jsonResponse(payload: Record<string, unknown>, status: number) {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
+function looksLikeOpenAIKey(value: string) {
+  return /^(sk-|sk-proj-|sk-svcacct-)/.test(value.trim());
+}
+
+function safeAiErrorMessage(status: number) {
+  if (status === 401) {
+    return "Invalid OpenAI API key. Please update OPENAI_API_KEY with a real OpenAI key from platform.openai.com that starts with sk-, sk-proj-, or sk-svcacct-.";
+  }
+  if (status === 429) return "OpenAI rate limit exceeded. Please try again shortly.";
+  if (status === 402) return "OpenAI credits exhausted. Please add credits or check billing in your OpenAI account.";
+  return "OpenAI request failed. Please try again shortly.";
+}
+
 // Tiny in-memory cache so we don't re-query every suggestion
 let cache: { at: number; catalog: string; settings: string } | null = null;
 const CACHE_MS = 60_000;
@@ -68,17 +88,18 @@ Deno.serve(async (req) => {
   try {
     const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
     if (!OPENAI_API_KEY) {
-      return new Response(JSON.stringify({ error: "OPENAI_API_KEY not configured" }), {
-        status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonResponse({ error: "OPENAI_API_KEY not configured" }, 500);
+    }
+    if (!looksLikeOpenAIKey(OPENAI_API_KEY)) {
+      return jsonResponse({
+        error: "Invalid OPENAI_API_KEY format. OpenAI keys start with sk-, sk-proj-, or sk-svcacct-. The current saved value is not an OpenAI API key.",
+      }, 401);
     }
 
     const body = (await req.json()) as RequestBody;
     const customerMessage = (body.customerMessage || "").trim();
     if (!customerMessage) {
-      return new Response(JSON.stringify({ error: "customerMessage is required" }), {
-        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonResponse({ error: "customerMessage is required" }, 400);
     }
 
     const tone = body.tone || "friendly";
@@ -161,20 +182,8 @@ No text outside the JSON.`;
     });
 
     if (!aiResponse.ok) {
-      const text = await aiResponse.text();
-      if (aiResponse.status === 429) {
-        return new Response(JSON.stringify({ error: "Rate limit exceeded. Please try again shortly." }), {
-          status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      if (aiResponse.status === 402) {
-        return new Response(JSON.stringify({ error: "AI credits exhausted. Add credits in Workspace Settings." }), {
-          status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      return new Response(JSON.stringify({ error: `AI gateway error [${aiResponse.status}]: ${text}` }), {
-        status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      await aiResponse.text(); // Consume response body without exposing key details to the app UI.
+      return jsonResponse({ error: safeAiErrorMessage(aiResponse.status) }, aiResponse.status === 401 ? 401 : aiResponse.status >= 400 && aiResponse.status < 500 ? aiResponse.status : 502);
     }
 
     const aiData = await aiResponse.json();
@@ -185,15 +194,13 @@ No text outside the JSON.`;
       if (m) { try { parsed = JSON.parse(m[0]); } catch { /* ignore */ } }
     }
 
-    return new Response(JSON.stringify({
+    return jsonResponse({
       english: parsed.english || "",
       bangla: parsed.bangla || "",
       arabic: parsed.arabic || "",
-    }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }, 200);
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Unknown error";
-    return new Response(JSON.stringify({ error: msg }), {
-      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonResponse({ error: msg }, 500);
   }
 });
