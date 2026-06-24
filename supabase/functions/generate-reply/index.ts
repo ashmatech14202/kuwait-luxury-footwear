@@ -104,7 +104,7 @@ Deno.serve(async (req) => {
 
     const tone = body.tone || "friendly";
     const brandName = body.brandName || "SRK Collection";
-    const history = Array.isArray(body.history) ? body.history.slice(-12) : [];
+    const history = Array.isArray(body.history) ? body.history.slice(-30) : [];
 
     let ctx = { catalog: "", settings: "" };
     try { ctx = await loadWebsiteContext(); } catch (e) { console.error("ctx load failed", e); }
