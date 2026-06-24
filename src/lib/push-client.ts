@@ -47,9 +47,10 @@ export async function subscribeToPush(): Promise<boolean> {
   const reg = await registerSW();
   let sub = await reg.pushManager.getSubscription();
   if (!sub) {
+    const keyBytes = urlBase64ToUint8Array(VAPID_PUBLIC_KEY);
     sub = await reg.pushManager.subscribe({
       userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+      applicationServerKey: keyBytes.buffer.slice(keyBytes.byteOffset, keyBytes.byteOffset + keyBytes.byteLength) as ArrayBuffer,
     });
   }
 
