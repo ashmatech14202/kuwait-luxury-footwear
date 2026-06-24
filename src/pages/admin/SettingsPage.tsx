@@ -244,6 +244,32 @@ const SettingsPage = () => {
           <Field form={form} setForm={setForm} label="App Secret (optional, for signature verification)" field="whatsapp_app_secret" type="password" />
           <Field form={form} setForm={setForm} label="Default Template Name (for outside 24h window)" field="whatsapp_default_template" placeholder="hello_world" />
 
+          <div className="mt-3 rounded-md border border-primary/30 bg-primary/5 p-3 space-y-3">
+            <label className="flex items-center justify-between gap-3 cursor-pointer">
+              <div>
+                <span className="font-body text-sm text-foreground font-semibold block">🤖 AI Auto-Reply (ChatGPT)</span>
+                <span className="font-body text-xs text-muted-foreground">
+                  When ON, ChatGPT automatically replies to every incoming WhatsApp message using your live products & site info. Matches the customer's language (EN/AR/BN). Requires OPENAI_API_KEY.
+                </span>
+              </div>
+              <button type="button" role="switch" aria-checked={!!form.whatsapp_auto_reply_enabled}
+                onClick={() => setForm(prev => ({ ...prev, whatsapp_auto_reply_enabled: !prev.whatsapp_auto_reply_enabled }))}
+                className={`relative inline-flex h-6 w-11 shrink-0 rounded-full transition-colors ${form.whatsapp_auto_reply_enabled ? 'bg-primary' : 'bg-muted-foreground/30'}`}>
+                <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform mt-0.5 ${form.whatsapp_auto_reply_enabled ? 'translate-x-5' : 'translate-x-0.5'}`} />
+              </button>
+            </label>
+            <div>
+              <label className="font-body text-xs text-muted-foreground block mb-1">Extra instructions for the AI (optional)</label>
+              <textarea
+                value={form.whatsapp_auto_reply_extra_prompt || ''}
+                onChange={e => setForm(prev => ({ ...prev, whatsapp_auto_reply_extra_prompt: e.target.value }))}
+                rows={3}
+                placeholder="e.g. Always offer 10% off for first-time buyers. Delivery in Kuwait City within 24h."
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-body"
+              />
+            </div>
+          </div>
+
           <div className="bg-primary/5 border border-primary/20 rounded-md p-3 text-xs space-y-2">
             <p className="font-bold text-foreground">Meta Webhook Configuration</p>
             <div className="text-foreground space-y-1">
