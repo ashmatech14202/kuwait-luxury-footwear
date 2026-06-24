@@ -10,9 +10,193 @@ const admin = createClient(SUPABASE_URL, SERVICE_KEY);
 
 async function getSettings() {
   const { data } = await admin.from('site_settings').select(
-    'whatsapp_phone_number_id, whatsapp_access_token, whatsapp_verify_token'
+    'whatsapp_phone_number_id, whatsapp_access_token, whatsapp_verify_token, whatsapp_cloud_enabled, whatsapp_auto_reply_enabled, whatsapp_auto_reply_extra_prompt, site_name, currency, free_shipping_threshold, whatsapp_number, contact_phone, about_short, site_description, badge_authentic, badge_free_delivery, badge_return_policy, badge_cod'
   ).limit(1).maybeSingle();
   return data;
+}
+
+const GRAPH = 'https://graph.facebook.com/v20.0';
+const AUTO_REPLY_CACHE_MS = 60_000;
+let catalogCache: { at: number; text: string } | null = null;
+
+async function loadCatalog() {
+  if (catalogCache && Date.now() - catalogCache.at < AUTO_REPLY_CACHE_MS) return catalogCache.text;
+  const { data: products } = await admin.from('products')
+    .select('name,brand,price,original_price,category,stock,sizes,colors,is_trending,is_new')
+    .eq('is_active', true)
+    .order('is_trending', { ascending: false })
+    .order('created_at', { ascending: false })
+    .limit(80);
+  const text = (products || []).map((p: any) => {
+    const orig = p.original_price && p.original_price > p.price ? `(was ${p.original_price})` : '';
+    const stock = p.stock > 0 ? `s:${p.stock}` : 'OOS';
+    const tags = [p.is_trending && 'HOT', p.is_new && 'NEW'].filter(Boolean).join(',');
+    const sizes = Array.isArray(p.sizes) && p.sizes.length ? ` sz:${p.sizes.join('/')}` : '';
+    const colors = Array.isArray(p.colors) && p.colors.length ? ` c:${p.colors.join('/')}` : '';
+    return `- ${p.name}${p.brand ? ` [${p.brand}]` : ''}|${p.category || '-'}|${p.price}|${stock}${sizes}${colors}${orig}${tags ? `|${tags}` : ''}`;
+  }).join('\n');
+  catalogCache = { at: Date.now(), text };
+  return text;
+}
+
+async function generateAutoReply(
+  settings: any,
+  phone: string,
+  latestMessage: string,
+  imageUrl: string | null,
+): Promise<string | null> {
+  const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY');
+  if (!OPENAI_API_KEY) return null;
+
+  // Last 20 messages for context
+  const { data: history } = await admin
+    .from('whatsapp_messages')
+    .select('direction, body, media_url, media_mime, created_at')
+    .eq('phone', phone)
+    .order('created_at', { ascending: false })
+    .limit(20);
+  const ordered = (history || []).reverse();
+
+  const catalog = await loadCatalog().catch(() => '');
+  const s = settings || {};
+  const brandName = s.site_name || 'SRK Collection';
+  const websiteInfo = `Website: ${brandName}
+About: ${s.about_short || s.site_description || 'Premium sports gear in Kuwait'}
+Currency: ${s.currency || 'KWD'} | Free shipping above: ${s.free_shipping_threshold ?? '-'}
+WhatsApp: ${s.whatsapp_number || '-'} | Phone: ${s.contact_phone || '-'}
+Perks: ${[s.badge_authentic && 'Authentic', s.badge_free_delivery && 'Free delivery', s.badge_return_policy && 'Easy returns', s.badge_cod && 'COD'].filter(Boolean).join(', ')}`;
+
+  const systemPrompt = `You are the official WhatsApp sales agent for ${brandName}, a premium sports e-commerce store in Kuwait. You are talking DIRECTLY to the customer — no admin will review your message. Your goal: convert chats into sales while sounding like a real, attentive human agent.
+
+=== WEBSITE INFO ===
+${websiteInfo}
+
+=== PRODUCT CATALOG (ONLY source of truth for product/price/stock) ===
+${catalog || '(catalog unavailable)'}
+
+=== RULES ===
+1. AUTO-DETECT customer's language from their latest message and reply in the SAME language (English, Arabic, Bangla, or Hindi). Match script too.
+2. Address the customer respectfully as "Sir" (English) / "স্যার" (Bangla) / "حضرتك" or "سيدي" (Arabic).
+3. READ the full conversation history above. Never repeat info, never contradict earlier replies, stay consistent.
+4. Answer the LATEST customer message directly, then guide them to the next step.
+5. Recommend specific products by name with price (in ${s.currency || 'KWD'}), available sizes/colors, and urgency when stock is low.
+6. Mention perks only when relevant: authenticity, fast Kuwait delivery, Cash on Delivery, easy returns.
+7. ALWAYS end with a clear Call-To-Action (ask for size/quantity, request shipping address, confirm the order).
+8. Keep replies SHORT (2-4 sentences), warm, confident, professional.
+9. NEVER invent prices, stock, shipping dates, or order details that are not above or in history.
+10. Brand names, product names, and order numbers stay in English even inside Bangla/Arabic replies.
+11. If the customer sent a photo of a product, visually identify it and match to the closest catalog item by name. If unsure, suggest the 2 closest matches and ask Sir to confirm.
+12. Reply with PLAIN TEXT only — no JSON, no markdown bold/asterisks, no code blocks. WhatsApp will render the text as-is.
+${s.whatsapp_auto_reply_extra_prompt ? `\nAdditional store-specific instructions:\n${s.whatsapp_auto_reply_extra_prompt}` : ''}`;
+
+  const messages: any[] = [{ role: 'system', content: systemPrompt }];
+  for (const h of ordered) {
+    if (!h.body && !h.media_url) continue;
+    const role = h.direction === 'inbound' ? 'user' : 'assistant';
+    messages.push({ role, content: h.body || '(sent a photo)' });
+  }
+  // Ensure latest user message with image is last
+  const lastInHist = ordered[ordered.length - 1];
+  const sameAsLast = lastInHist && lastInHist.direction === 'inbound' && lastInHist.body === latestMessage && !imageUrl;
+  if (!sameAsLast) {
+    if (imageUrl) {
+      messages.push({
+        role: 'user',
+        content: [
+          { type: 'text', text: latestMessage || '(see attached image)' },
+          { type: 'image_url', image_url: { url: imageUrl } },
+        ],
+      });
+    } else {
+      messages.push({ role: 'user', content: latestMessage });
+    }
+  }
+
+  try {
+    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${OPENAI_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'gpt-4o-mini', messages, temperature: 0.7 }),
+    });
+    if (!res.ok) {
+      console.error('openai err', res.status, await res.text());
+      return null;
+    }
+    const data = await res.json();
+    const reply = (data?.choices?.[0]?.message?.content || '').trim();
+    return reply || null;
+  } catch (e) {
+    console.error('openai exception', e);
+    return null;
+  }
+}
+
+async function sendWhatsAppText(settings: any, phone: string, text: string) {
+  const phoneNumberId = settings?.whatsapp_phone_number_id;
+  const token = settings?.whatsapp_access_token;
+  if (!phoneNumberId || !token) return null;
+  try {
+    const res = await fetch(`${GRAPH}/${phoneNumberId}/messages`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        messaging_product: 'whatsapp', to: phone,
+        type: 'text', text: { body: text, preview_url: true },
+      }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      console.error('wa send err', res.status, json);
+      return { ok: false, json };
+    }
+    return { ok: true, json, waId: json?.messages?.[0]?.id || null };
+  } catch (e) {
+    console.error('wa send exception', e);
+    return null;
+  }
+}
+
+async function handleAutoReply(
+  settings: any,
+  convoId: string,
+  phone: string,
+  latestBody: string,
+  mediaUrl: string | null,
+  mediaMime: string | null,
+) {
+  if (!settings?.whatsapp_auto_reply_enabled || !settings?.whatsapp_cloud_enabled) return;
+
+  // Loop guard: skip if we already auto-sent within the last 4 seconds
+  const sinceIso = new Date(Date.now() - 4000).toISOString();
+  const { count } = await admin
+    .from('whatsapp_messages')
+    .select('id', { count: 'exact', head: true })
+    .eq('phone', phone)
+    .eq('direction', 'outbound')
+    .gte('created_at', sinceIso);
+  if ((count || 0) > 0) return;
+
+  const imageUrl = mediaMime?.startsWith?.('image/') ? mediaUrl : null;
+  const messageForAI = latestBody || (imageUrl ? '(customer sent an image)' : '');
+  if (!messageForAI) return;
+
+  const reply = await generateAutoReply(settings, phone, messageForAI, imageUrl);
+  if (!reply) return;
+
+  const sendRes = await sendWhatsAppText(settings, phone, reply);
+  if (!sendRes?.ok) return;
+
+  await admin.from('whatsapp_messages').insert({
+    conversation_id: convoId, phone, direction: 'outbound',
+    message_type: 'text', body: reply,
+    wa_message_id: sendRes.waId, status: 'sent',
+    raw: { ...(sendRes.json || {}), auto_reply: true },
+  });
+  await admin.from('whatsapp_conversations').update({
+    last_message_at: new Date().toISOString(),
+    last_message_preview: reply.slice(0, 120),
+    last_direction: 'outbound',
+  }).eq('id', convoId);
 }
 
 async function upsertConversation(phone: string, name: string | null) {
