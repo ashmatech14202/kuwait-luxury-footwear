@@ -150,11 +150,11 @@ No text outside the JSON.`;
       content: `Re-read the FULL conversation above carefully, including any attached customer images. If Sir sent a photo/screenshot of a product, VISUALLY analyse it (type, brand cues, colour, silhouette, sole, logo) and match it to the closest item(s) in the PRODUCT CATALOG by name. If unsure, suggest the 2 closest matches and politely ask Sir to confirm. Now write the next reply as the JSON object (english, bangla, arabic). Always address customer as "Sir" / "স্যার" / "حضرتك", stay consistent with prior promises, and drive toward closing the sale.`,
     });
 
-    const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const aiResponse = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
-      headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
+      headers: { Authorization: `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
+        model: "gpt-4o-mini",
         messages,
         response_format: { type: "json_object" },
       }),
