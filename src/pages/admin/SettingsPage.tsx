@@ -65,6 +65,7 @@ const SettingsPage = () => {
     whatsapp_cloud_enabled: false,
     whatsapp_phone_number_id: '', whatsapp_access_token: '', whatsapp_business_account_id: '',
     whatsapp_verify_token: '', whatsapp_callback_url: '', whatsapp_app_secret: '', whatsapp_default_template: '',
+    whatsapp_auto_reply_enabled: false, whatsapp_auto_reply_extra_prompt: '',
   });
 
   useEffect(() => {
@@ -94,6 +95,8 @@ const SettingsPage = () => {
         whatsapp_callback_url: s.whatsapp_callback_url || defaultWhatsAppCallbackUrl,
         whatsapp_app_secret: s.whatsapp_app_secret || '',
         whatsapp_default_template: s.whatsapp_default_template || '',
+        whatsapp_auto_reply_enabled: !!(s as any).whatsapp_auto_reply_enabled,
+        whatsapp_auto_reply_extra_prompt: (s as any).whatsapp_auto_reply_extra_prompt || '',
       });
     }
   }, [settings, defaultWhatsAppCallbackUrl]);
@@ -240,6 +243,32 @@ const SettingsPage = () => {
 
           <Field form={form} setForm={setForm} label="App Secret (optional, for signature verification)" field="whatsapp_app_secret" type="password" />
           <Field form={form} setForm={setForm} label="Default Template Name (for outside 24h window)" field="whatsapp_default_template" placeholder="hello_world" />
+
+          <div className="mt-3 rounded-md border border-primary/30 bg-primary/5 p-3 space-y-3">
+            <label className="flex items-center justify-between gap-3 cursor-pointer">
+              <div>
+                <span className="font-body text-sm text-foreground font-semibold block">🤖 AI Auto-Reply (ChatGPT)</span>
+                <span className="font-body text-xs text-muted-foreground">
+                  When ON, ChatGPT automatically replies to every incoming WhatsApp message using your live products & site info. Matches the customer's language (EN/AR/BN). Requires OPENAI_API_KEY.
+                </span>
+              </div>
+              <button type="button" role="switch" aria-checked={!!form.whatsapp_auto_reply_enabled}
+                onClick={() => setForm(prev => ({ ...prev, whatsapp_auto_reply_enabled: !prev.whatsapp_auto_reply_enabled }))}
+                className={`relative inline-flex h-6 w-11 shrink-0 rounded-full transition-colors ${form.whatsapp_auto_reply_enabled ? 'bg-primary' : 'bg-muted-foreground/30'}`}>
+                <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform mt-0.5 ${form.whatsapp_auto_reply_enabled ? 'translate-x-5' : 'translate-x-0.5'}`} />
+              </button>
+            </label>
+            <div>
+              <label className="font-body text-xs text-muted-foreground block mb-1">Extra instructions for the AI (optional)</label>
+              <textarea
+                value={form.whatsapp_auto_reply_extra_prompt || ''}
+                onChange={e => setForm(prev => ({ ...prev, whatsapp_auto_reply_extra_prompt: e.target.value }))}
+                rows={3}
+                placeholder="e.g. Always offer 10% off for first-time buyers. Delivery in Kuwait City within 24h."
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-body"
+              />
+            </div>
+          </div>
 
           <div className="bg-primary/5 border border-primary/20 rounded-md p-3 text-xs space-y-2">
             <p className="font-bold text-foreground">Meta Webhook Configuration</p>
