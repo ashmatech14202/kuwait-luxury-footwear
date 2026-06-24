@@ -166,6 +166,14 @@ async function handleAutoReply(
 ) {
   if (!settings?.whatsapp_auto_reply_enabled || !settings?.whatsapp_cloud_enabled) return;
 
+  // Per-conversation off switch
+  const { data: convo } = await admin
+    .from('whatsapp_conversations')
+    .select('auto_reply_disabled')
+    .eq('id', convoId)
+    .maybeSingle();
+  if (convo?.auto_reply_disabled) return;
+
   // Loop guard: skip if we already auto-sent within the last 4 seconds
   const sinceIso = new Date(Date.now() - 4000).toISOString();
   const { count } = await admin

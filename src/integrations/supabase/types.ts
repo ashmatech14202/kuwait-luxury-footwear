@@ -1237,6 +1237,7 @@ export type Database = {
       whatsapp_conversations: {
         Row: {
           archived: boolean
+          auto_reply_disabled: boolean
           created_at: string
           customer_name: string | null
           fbclid: string | null
@@ -1255,6 +1256,7 @@ export type Database = {
         }
         Insert: {
           archived?: boolean
+          auto_reply_disabled?: boolean
           created_at?: string
           customer_name?: string | null
           fbclid?: string | null
@@ -1273,6 +1275,7 @@ export type Database = {
         }
         Update: {
           archived?: boolean
+          auto_reply_disabled?: boolean
           created_at?: string
           customer_name?: string | null
           fbclid?: string | null
