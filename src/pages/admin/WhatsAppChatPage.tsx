@@ -199,7 +199,7 @@ const WhatsAppChatPage = () => {
   const fetchConversations = async () => {
     const { data, error } = await supabase
       .from('whatsapp_conversations')
-      .select('id, phone, customer_name, last_message_at, last_message_preview, last_direction, unread_count, source, utm_source, utm_medium, utm_campaign, fbclid')
+      .select('id, phone, customer_name, last_message_at, last_message_preview, last_direction, unread_count, source, utm_source, utm_medium, utm_campaign, fbclid, auto_reply_disabled')
       .eq('archived', false)
       .order('last_message_at', { ascending: false });
     if (error) { toast.error(error.message); return; }
