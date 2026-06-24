@@ -95,6 +95,8 @@ const SettingsPage = () => {
         whatsapp_callback_url: s.whatsapp_callback_url || defaultWhatsAppCallbackUrl,
         whatsapp_app_secret: s.whatsapp_app_secret || '',
         whatsapp_default_template: s.whatsapp_default_template || '',
+        whatsapp_auto_reply_enabled: !!(s as any).whatsapp_auto_reply_enabled,
+        whatsapp_auto_reply_extra_prompt: (s as any).whatsapp_auto_reply_extra_prompt || '',
       });
     }
   }, [settings, defaultWhatsAppCallbackUrl]);
