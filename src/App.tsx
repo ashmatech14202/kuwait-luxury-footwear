@@ -53,6 +53,8 @@ import ProductViewsPage from "./pages/admin/ProductViewsPage.tsx";
 import AboutPage from "./pages/AboutPage.tsx";
 import ContactPage from "./pages/ContactPage.tsx";
 import NotFound from "./pages/NotFound.tsx";
+import PushNotificationsPage from "./pages/admin/PushNotificationsPage.tsx";
+import PushPrompt from "./components/PushPrompt.tsx";
 
 const queryClient = new QueryClient();
 
@@ -111,10 +113,12 @@ const App = () => (
                 <Route path="database-export" element={<ProtectedAdminRoute permission="settings"><DatabaseExportPage /></ProtectedAdminRoute>} />
                 <Route path="product-feed" element={<ProtectedAdminRoute permission="marketing"><ProductFeedPage /></ProtectedAdminRoute>} />
                 <Route path="product-views" element={<ProtectedAdminRoute permission="visitor_analytics"><ProductViewsPage /></ProtectedAdminRoute>} />
+                <Route path="push-notifications" element={<ProtectedAdminRoute permission="bulk_whatsapp"><PushNotificationsPage /></ProtectedAdminRoute>} />
               </Route>
               <Route path="*" element={<NotFound />} />
             </Routes>
             <VisitorTracker />
+            <PushPrompt />
             <WhatsAppButton />
             <MobileBottomNav />
             <FacebookPixelProvider />
