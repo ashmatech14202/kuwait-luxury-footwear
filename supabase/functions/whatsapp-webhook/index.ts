@@ -183,14 +183,6 @@ async function handleAutoReply(
     .eq('direction', 'outbound')
     .gte('created_at', sinceIso);
   if ((count || 0) > 0) return;
-  const sinceIso = new Date(Date.now() - 4000).toISOString();
-  const { count } = await admin
-    .from('whatsapp_messages')
-    .select('id', { count: 'exact', head: true })
-    .eq('phone', phone)
-    .eq('direction', 'outbound')
-    .gte('created_at', sinceIso);
-  if ((count || 0) > 0) return;
 
   const imageUrl = mediaMime?.startsWith?.('image/') ? mediaUrl : null;
   const messageForAI = latestBody || (imageUrl ? '(customer sent an image)' : '');
