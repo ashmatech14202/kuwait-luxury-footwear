@@ -699,6 +699,96 @@ export type Database = {
         }
         Relationships: []
       }
+      push_campaigns: {
+        Row: {
+          body: string
+          click_url: string | null
+          completed_at: string | null
+          created_at: string
+          created_by: string | null
+          failed_count: number
+          icon_url: string | null
+          id: string
+          image_url: string | null
+          sent_count: number
+          status: string
+          title: string
+          total_targets: number
+        }
+        Insert: {
+          body: string
+          click_url?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          failed_count?: number
+          icon_url?: string | null
+          id?: string
+          image_url?: string | null
+          sent_count?: number
+          status?: string
+          title: string
+          total_targets?: number
+        }
+        Update: {
+          body?: string
+          click_url?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          failed_count?: number
+          icon_url?: string | null
+          id?: string
+          image_url?: string | null
+          sent_count?: number
+          status?: string
+          title?: string
+          total_targets?: number
+        }
+        Relationships: []
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          device_type: string | null
+          endpoint: string
+          id: string
+          is_active: boolean
+          language: string | null
+          last_seen_at: string
+          p256dh: string
+          user_agent: string | null
+          visitor_id: string | null
+        }
+        Insert: {
+          auth: string
+          created_at?: string
+          device_type?: string | null
+          endpoint: string
+          id?: string
+          is_active?: boolean
+          language?: string | null
+          last_seen_at?: string
+          p256dh: string
+          user_agent?: string | null
+          visitor_id?: string | null
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          device_type?: string | null
+          endpoint?: string
+          id?: string
+          is_active?: boolean
+          language?: string | null
+          last_seen_at?: string
+          p256dh?: string
+          user_agent?: string | null
+          visitor_id?: string | null
+        }
+        Relationships: []
+      }
       reviews: {
         Row: {
           created_at: string
