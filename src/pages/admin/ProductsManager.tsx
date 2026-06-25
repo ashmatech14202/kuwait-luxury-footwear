@@ -5,7 +5,8 @@ import { useSaveVariations, useProductVariations, useAllVariationsForProducts } 
 import { useActiveCategories } from '@/hooks/useCategories';
 import { useProductCategoryIds, useSyncProductCategories } from '@/hooks/useProductCategories';
 import { uploadProductImage, deleteProductImage } from '@/lib/image-upload';
-import { Plus, Pencil, Trash2, X, Search, Upload, ImageIcon, Loader2, Eye } from 'lucide-react';
+import { Plus, Pencil, Trash2, X, Search, Upload, ImageIcon, Loader2, Eye, Sparkles } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
 import { Link } from 'react-router-dom';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
@@ -49,6 +50,65 @@ const ProductsManager = () => {
   const mainImageRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   const [autoOpened, setAutoOpened] = useState(false);
+  const [aiGenerating, setAiGenerating] = useState(false);
+  const [bulkAiProgress, setBulkAiProgress] = useState<{ current: number; total: number } | null>(null);
+
+  const generateAiDescription = async () => {
+    if (!form.name) { toast.error('Enter product name first'); return; }
+    setAiGenerating(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('generate-product-description', {
+        body: {
+          name: form.name, brand: form.brand, category: form.category,
+          colors: form.colors.split(',').map(c => c.trim()).filter(Boolean),
+          price: form.price,
+        },
+      });
+      if (error) throw error;
+      if (data?.description) {
+        setForm(f => ({ ...f, description: data.description }));
+        toast.success('AI description generated');
+      } else throw new Error(data?.error || 'No description returned');
+    } catch (e: any) {
+      toast.error(e.message || 'Failed to generate');
+    } finally { setAiGenerating(false); }
+  };
+
+  const bulkGenerateDescriptions = async () => {
+    const targets = products.filter(p => !p.description || p.description.trim().length < 20);
+    if (targets.length === 0) { toast.info('All products already have descriptions'); return; }
+    if (!confirm(`Generate AI descriptions for ${targets.length} products? This may take a few minutes.`)) return;
+
+    setBulkAiProgress({ current: 0, total: targets.length });
+    let success = 0;
+    try {
+      const batchSize = 5;
+      for (let i = 0; i < targets.length; i += batchSize) {
+        const batch = targets.slice(i, i + batchSize);
+        const { data, error } = await supabase.functions.invoke('generate-product-description', {
+          body: {
+            products: batch.map(p => ({
+              id: p.id, name: p.name, brand: p.brand, category: p.category,
+              colors: p.colors || [], price: Number(p.price),
+            })),
+          },
+        });
+        if (error) throw error;
+        for (const r of (data?.results || [])) {
+          if (r.description) {
+            await supabase.from('products').update({ description: r.description }).eq('id', r.id);
+            success++;
+          }
+        }
+        setBulkAiProgress({ current: Math.min(i + batchSize, targets.length), total: targets.length });
+      }
+      toast.success(`Generated descriptions for ${success}/${targets.length} products`);
+    } catch (e: any) {
+      toast.error(e.message || 'Bulk generation failed');
+    } finally {
+      setBulkAiProgress(null);
+    }
+  };
 
   // Auto-open product from URL params
   useEffect(() => {
@@ -285,6 +345,21 @@ const ProductsManager = () => {
         </button>
       </div>
 
+      <div className="mb-4">
+        <button
+          type="button"
+          onClick={bulkGenerateDescriptions}
+          disabled={!!bulkAiProgress}
+          className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-md font-body text-xs font-bold uppercase tracking-wider hover:opacity-90 disabled:opacity-50 transition-all"
+        >
+          {bulkAiProgress ? (
+            <><Loader2 className="w-4 h-4 animate-spin" /> Generating {bulkAiProgress.current}/{bulkAiProgress.total}...</>
+          ) : (
+            <><Sparkles className="w-4 h-4" /> AI: Generate descriptions for all products without one</>
+          )}
+        </button>
+      </div>
+
       <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_auto] gap-3 mb-6">
         <div className="relative">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -456,7 +531,19 @@ const ProductsManager = () => {
                   </div>
                 )}
                 <div>
-                  <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">Description</label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground">Description</label>
+                    <button
+                      type="button"
+                      onClick={generateAiDescription}
+                      disabled={aiGenerating || !form.name}
+                      className="flex items-center gap-1.5 px-3 py-1 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded text-xs font-bold uppercase tracking-wider hover:opacity-90 disabled:opacity-50 transition-all"
+                      title={!form.name ? 'Enter product name first' : 'Generate with AI'}
+                    >
+                      {aiGenerating ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
+                      {aiGenerating ? 'Writing...' : 'Write with AI'}
+                    </button>
+                  </div>
                   <textarea value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} rows={3} placeholder="Product description..."
                     className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-none" />
                 </div>
