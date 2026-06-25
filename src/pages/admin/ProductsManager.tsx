@@ -50,6 +50,65 @@ const ProductsManager = () => {
   const mainImageRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   const [autoOpened, setAutoOpened] = useState(false);
+  const [aiGenerating, setAiGenerating] = useState(false);
+  const [bulkAiProgress, setBulkAiProgress] = useState<{ current: number; total: number } | null>(null);
+
+  const generateAiDescription = async () => {
+    if (!form.name) { toast.error('Enter product name first'); return; }
+    setAiGenerating(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('generate-product-description', {
+        body: {
+          name: form.name, brand: form.brand, category: form.category,
+          colors: form.colors.split(',').map(c => c.trim()).filter(Boolean),
+          price: form.price,
+        },
+      });
+      if (error) throw error;
+      if (data?.description) {
+        setForm(f => ({ ...f, description: data.description }));
+        toast.success('AI description generated');
+      } else throw new Error(data?.error || 'No description returned');
+    } catch (e: any) {
+      toast.error(e.message || 'Failed to generate');
+    } finally { setAiGenerating(false); }
+  };
+
+  const bulkGenerateDescriptions = async () => {
+    const targets = products.filter(p => !p.description || p.description.trim().length < 20);
+    if (targets.length === 0) { toast.info('All products already have descriptions'); return; }
+    if (!confirm(`Generate AI descriptions for ${targets.length} products? This may take a few minutes.`)) return;
+
+    setBulkAiProgress({ current: 0, total: targets.length });
+    let success = 0;
+    try {
+      const batchSize = 5;
+      for (let i = 0; i < targets.length; i += batchSize) {
+        const batch = targets.slice(i, i + batchSize);
+        const { data, error } = await supabase.functions.invoke('generate-product-description', {
+          body: {
+            products: batch.map(p => ({
+              id: p.id, name: p.name, brand: p.brand, category: p.category,
+              colors: p.colors || [], price: Number(p.price),
+            })),
+          },
+        });
+        if (error) throw error;
+        for (const r of (data?.results || [])) {
+          if (r.description) {
+            await supabase.from('products').update({ description: r.description }).eq('id', r.id);
+            success++;
+          }
+        }
+        setBulkAiProgress({ current: Math.min(i + batchSize, targets.length), total: targets.length });
+      }
+      toast.success(`Generated descriptions for ${success}/${targets.length} products`);
+    } catch (e: any) {
+      toast.error(e.message || 'Bulk generation failed');
+    } finally {
+      setBulkAiProgress(null);
+    }
+  };
 
   // Auto-open product from URL params
   useEffect(() => {
