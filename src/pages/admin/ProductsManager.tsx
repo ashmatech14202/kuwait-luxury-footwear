@@ -531,7 +531,19 @@ const ProductsManager = () => {
                   </div>
                 )}
                 <div>
-                  <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">Description</label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground">Description</label>
+                    <button
+                      type="button"
+                      onClick={generateAiDescription}
+                      disabled={aiGenerating || !form.name}
+                      className="flex items-center gap-1.5 px-3 py-1 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded text-xs font-bold uppercase tracking-wider hover:opacity-90 disabled:opacity-50 transition-all"
+                      title={!form.name ? 'Enter product name first' : 'Generate with AI'}
+                    >
+                      {aiGenerating ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
+                      {aiGenerating ? 'Writing...' : 'Write with AI'}
+                    </button>
+                  </div>
                   <textarea value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} rows={3} placeholder="Product description..."
                     className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-none" />
                 </div>
