@@ -214,7 +214,24 @@ Deno.serve(async (req) => {
       logType = 'text';
     } else if (type === 'template') {
       const templateName = body.template_name || settings.whatsapp_default_template || 'hello_world';
-      const language = body.language || 'en_US';
+      const requestedLanguage = normalizeLanguage(body.language || 'en_US');
+      let language = requestedLanguage;
+      if (settings.whatsapp_business_account_id) {
+        const templateInfo = await listApprovedTemplateLanguages(settings.whatsapp_business_account_id, token, templateName);
+        if (templateInfo.ok) {
+          const approvedLanguage = chooseTemplateLanguage(templateInfo.languages, requestedLanguage);
+          if (!approvedLanguage) {
+            const available = templateInfo.names.length ? ` Approved templates found: ${templateInfo.names.join(', ')}` : '';
+            return new Response(JSON.stringify({
+              error: `WhatsApp template "${templateName}" is not approved/found in Meta. Please select an approved template name from WhatsApp Templates page.${available}`,
+              template_name: templateName,
+              requested_language: requestedLanguage,
+              approved_languages: [],
+            }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+          }
+          language = approvedLanguage;
+        }
+      }
       waPayload.type = 'template';
       waPayload.template = {
         name: templateName,
@@ -269,13 +286,19 @@ Deno.serve(async (req) => {
     let { r: waRes, j: waJson } = await callMeta(waPayload);
     if (!waRes.ok && type === 'template' && waJson?.error?.code === 132001) {
       const tried = new Set<string>([waPayload.template.language.code]);
-      const fallbacks = ['en_US', 'en', 'en_GB', 'ar', 'ar_AR'];
+      const liveLanguages = settings.whatsapp_business_account_id
+        ? (await listApprovedTemplateLanguages(settings.whatsapp_business_account_id, token, waPayload.template.name)).languages
+        : [];
+      const fallbacks = uniqueLanguages([...liveLanguages, 'en_US', 'en', 'en_GB', 'ar', 'ar_AR']);
       for (const lang of fallbacks) {
         if (tried.has(lang)) continue;
         tried.add(lang);
         waPayload.template.language.code = lang;
         ({ r: waRes, j: waJson } = await callMeta(waPayload));
         if (waRes.ok || waJson?.error?.code !== 132001) break;
+      }
+      if (!waRes.ok && waJson?.error?.code === 132001) {
+        waJson.error.message = `Template "${waPayload.template.name}" was not found in any approved language for this WhatsApp account. Check the exact approved template name/language in WhatsApp Templates page.`;
       }
     }
 
