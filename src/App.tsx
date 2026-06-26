@@ -46,6 +46,7 @@ import ActivityLogsPage from "./pages/admin/ActivityLogsPage.tsx";
 import BulkWhatsAppPage from "./pages/admin/BulkWhatsAppPage.tsx";
 import WhatsAppChatPage from "./pages/admin/WhatsAppChatPage.tsx";
 import WhatsAppTemplatesPage from "./pages/admin/WhatsAppTemplatesPage.tsx";
+import WhatsAppLeadsPage from "./pages/admin/WhatsAppLeadsPage.tsx";
 import CustomerLookupPage from "./pages/admin/CustomerLookupPage.tsx";
 import ImportedCustomersPage from "./pages/admin/ImportedCustomersPage.tsx";
 import ProductFeedPage from "./pages/admin/ProductFeedPage.tsx";
