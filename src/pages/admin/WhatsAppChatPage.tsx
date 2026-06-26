@@ -695,6 +695,23 @@ const WhatsAppChatPage = () => {
             <Button size="sm" variant="outline" onClick={startConversation} className="h-8 px-2 text-xs">New</Button>
           </div>
         </div>
+        <div className="px-2 pt-2 pb-1 border-b border-border flex flex-wrap gap-1 bg-background">
+          {([
+            { key: 'all', name: `All (${counts.all})`, cls: 'bg-foreground/10 text-foreground' },
+            { key: 'unseen', name: `Unseen (${counts.unseen})`, cls: 'bg-green-600 text-white' },
+            ...CONVO_LABELS.map(l => ({ key: l.key, name: `${l.name} (${counts[l.key] || 0})`, cls: `${l.bg} ${l.color}` })),
+          ]).map(t => (
+            <button
+              key={t.key}
+              onClick={() => setFilter(t.key)}
+              className={`text-[11px] font-bold px-2 py-1 rounded-full transition ring-1 ring-transparent ${
+                filter === t.key ? `${t.cls} ring-current` : 'bg-muted text-muted-foreground hover:bg-muted/70'
+              }`}
+            >
+              {t.name}
+            </button>
+          ))}
+        </div>
         <ScrollArea className="flex-1">
           {filteredConvos.length === 0 ? (
             <p className="p-6 text-center text-xs text-muted-foreground">No conversations yet</p>
