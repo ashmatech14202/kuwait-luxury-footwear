@@ -1393,6 +1393,7 @@ export type Database = {
           customer_name: string | null
           fbclid: string | null
           id: string
+          label: string | null
           last_direction: string | null
           last_inbound_at: string | null
           last_message_at: string
@@ -1412,6 +1413,7 @@ export type Database = {
           customer_name?: string | null
           fbclid?: string | null
           id?: string
+          label?: string | null
           last_direction?: string | null
           last_inbound_at?: string | null
           last_message_at?: string
@@ -1431,6 +1433,7 @@ export type Database = {
           customer_name?: string | null
           fbclid?: string | null
           id?: string
+          label?: string | null
           last_direction?: string | null
           last_inbound_at?: string | null
           last_message_at?: string
