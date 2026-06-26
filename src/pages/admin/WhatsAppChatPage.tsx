@@ -8,8 +8,18 @@ import { toast } from 'sonner';
 import {
   Send, Image as ImageIcon, Mic, Square, Search, Check, CheckCheck,
   AlertCircle, MessageSquare, RefreshCw, Paperclip, ArrowLeft, Sparkles, X,
-  MoreVertical, Pencil, Trash2, Sun, Moon,
+  MoreVertical, Pencil, Trash2, Sun, Moon, Tag,
 } from 'lucide-react';
+
+const CONVO_LABELS: { key: string; name: string; color: string; bg: string; ring: string }[] = [
+  { key: 'will_buy', name: 'Will Buy', color: 'text-emerald-800', bg: 'bg-emerald-100', ring: 'ring-emerald-300' },
+  { key: 'hot_lead', name: 'Hot Lead', color: 'text-red-800', bg: 'bg-red-100', ring: 'ring-red-300' },
+  { key: 'follow_up', name: 'Follow Up', color: 'text-amber-800', bg: 'bg-amber-100', ring: 'ring-amber-300' },
+  { key: 'interested', name: 'Interested', color: 'text-blue-800', bg: 'bg-blue-100', ring: 'ring-blue-300' },
+  { key: 'ordered', name: 'Ordered', color: 'text-violet-800', bg: 'bg-violet-100', ring: 'ring-violet-300' },
+  { key: 'not_interested', name: 'Not Interested', color: 'text-gray-700', bg: 'bg-gray-200', ring: 'ring-gray-300' },
+];
+const labelByKey = (k?: string | null) => CONVO_LABELS.find(l => l.key === k) || null;
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem,
 } from '@/components/ui/dropdown-menu';
