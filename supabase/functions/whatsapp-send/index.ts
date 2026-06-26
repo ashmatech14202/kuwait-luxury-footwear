@@ -11,7 +11,7 @@ const GRAPH = 'https://graph.facebook.com/v20.0';
 
 async function getSettings(admin: any) {
   const { data, error } = await admin.from('site_settings').select(
-    'whatsapp_cloud_enabled, whatsapp_phone_number_id, whatsapp_access_token, whatsapp_default_template'
+    'whatsapp_cloud_enabled, whatsapp_phone_number_id, whatsapp_access_token, whatsapp_default_template, whatsapp_business_account_id'
   ).limit(1).maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) throw new Error('site_settings row missing');
@@ -20,6 +20,53 @@ async function getSettings(admin: any) {
     throw new Error('WhatsApp Cloud API credentials missing');
   }
   return data;
+}
+
+function normalizeLanguage(code: string | null | undefined) {
+  return String(code || '').trim().replace('-', '_');
+}
+
+function uniqueLanguages(values: Array<string | null | undefined>) {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const value of values) {
+    const lang = normalizeLanguage(value);
+    if (!lang || seen.has(lang)) continue;
+    seen.add(lang);
+    out.push(lang);
+  }
+  return out;
+}
+
+async function listApprovedTemplateLanguages(wabaId: string, token: string, templateName: string) {
+  const r = await fetch(`${GRAPH}/${wabaId}/message_templates?limit=250&fields=name,language,status`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    return { ok: false, error: j?.error?.message || `Template list HTTP ${r.status}`, details: j, languages: [] as string[], names: [] as string[] };
+  }
+  const rows = Array.isArray(j?.data) ? j.data : [];
+  const approved = rows.filter((t: any) => String(t?.status || '').toUpperCase() === 'APPROVED');
+  const requested = String(templateName || '').trim().toLowerCase();
+  const matches = approved.filter((t: any) => String(t?.name || '').trim().toLowerCase() === requested);
+  return {
+    ok: true,
+    languages: uniqueLanguages(matches.map((t: any) => t.language)),
+    names: approved.map((t: any) => `${t.name} (${t.language})`).filter(Boolean).slice(0, 25),
+    details: null,
+    error: null,
+  };
+}
+
+function chooseTemplateLanguage(available: string[], requested: string) {
+  const wanted = normalizeLanguage(requested);
+  const wantedBase = wanted.split('_')[0];
+  return available.find((l) => l === wanted)
+    || available.find((l) => l.split('_')[0] === wantedBase)
+    || available.find((l) => ['en_US', 'en', 'en_GB'].includes(l))
+    || available[0]
+    || null;
 }
 
 function sanitize(phone: string) {
@@ -167,7 +214,24 @@ Deno.serve(async (req) => {
       logType = 'text';
     } else if (type === 'template') {
       const templateName = body.template_name || settings.whatsapp_default_template || 'hello_world';
-      const language = body.language || 'en_US';
+      const requestedLanguage = normalizeLanguage(body.language || 'en_US');
+      let language = requestedLanguage;
+      if (settings.whatsapp_business_account_id) {
+        const templateInfo = await listApprovedTemplateLanguages(settings.whatsapp_business_account_id, token, templateName);
+        if (templateInfo.ok) {
+          const approvedLanguage = chooseTemplateLanguage(templateInfo.languages, requestedLanguage);
+          if (!approvedLanguage) {
+            const available = templateInfo.names.length ? ` Approved templates found: ${templateInfo.names.join(', ')}` : '';
+            return new Response(JSON.stringify({
+              error: `WhatsApp template "${templateName}" is not approved/found in Meta. Please select an approved template name from WhatsApp Templates page.${available}`,
+              template_name: templateName,
+              requested_language: requestedLanguage,
+              approved_languages: [],
+            }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+          }
+          language = approvedLanguage;
+        }
+      }
       waPayload.type = 'template';
       waPayload.template = {
         name: templateName,
@@ -222,13 +286,19 @@ Deno.serve(async (req) => {
     let { r: waRes, j: waJson } = await callMeta(waPayload);
     if (!waRes.ok && type === 'template' && waJson?.error?.code === 132001) {
       const tried = new Set<string>([waPayload.template.language.code]);
-      const fallbacks = ['en_US', 'en', 'en_GB', 'ar', 'ar_AR'];
+      const liveLanguages = settings.whatsapp_business_account_id
+        ? (await listApprovedTemplateLanguages(settings.whatsapp_business_account_id, token, waPayload.template.name)).languages
+        : [];
+      const fallbacks = uniqueLanguages([...liveLanguages, 'en_US', 'en', 'en_GB', 'ar', 'ar_AR']);
       for (const lang of fallbacks) {
         if (tried.has(lang)) continue;
         tried.add(lang);
         waPayload.template.language.code = lang;
         ({ r: waRes, j: waJson } = await callMeta(waPayload));
         if (waRes.ok || waJson?.error?.code !== 132001) break;
+      }
+      if (!waRes.ok && waJson?.error?.code === 132001) {
+        waJson.error.message = `Template "${waPayload.template.name}" was not found in any approved language for this WhatsApp account. Check the exact approved template name/language in WhatsApp Templates page.`;
       }
     }
 

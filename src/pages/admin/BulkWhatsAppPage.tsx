@@ -1,5 +1,6 @@
 import { useMemo, useState, useEffect } from 'react';
 import { useOrders, useSettings } from '@/hooks/useDatabase';
+import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
@@ -14,6 +15,7 @@ import { buildBulkTemplatePayload } from '@/lib/whatsapp-template-payload';
 const sanitizePhone = (phone: string) => phone.replace(/[^\d]/g, '');
 
 type Customer = { name: string; phone: string; lastOrder: string; orderCount: number; status: string; totalSpend: number };
+type ApprovedMetaTemplate = { id?: string; name: string; language: string; status: string; components?: Array<{ type?: string; text?: string }> };
 
 const templates: Record<string, string> = {
   elite: `Hello {name}! 👑✨\n\nYou are one of our Elite Customers at {site} — thank you for trusting us! ❤️\n\n🎁 NEW ARRIVALS just dropped — Nike, Adidas, Puma & more\n🔥 LIMITED-TIME DEALS only for our loyal customers\n🚚 FREE Delivery across Kuwait\n💵 Cash on Delivery available\n\n👉 Visit now: https://srkcollection.shop/shop\n\nReply with your favourite product and we'll reserve it instantly. 🙌\n\n— {site} Team 🇰🇼`,
@@ -41,6 +43,28 @@ const templateLabels: Record<string, string> = {
   custom: '✍️ Custom Message',
 };
 
+const countBodyVariables = (template?: ApprovedMetaTemplate | null) => {
+  const body = template?.components?.find(c => String(c.type || '').toUpperCase() === 'BODY')?.text || '';
+  const matches = body.match(/\{\{\s*\d+\s*\}\}/g) || [];
+  return matches.length;
+};
+
+const buildApprovedTemplateComponents = (template: ApprovedMetaTemplate | null, customerName: string, siteName: string) => {
+  const count = countBodyVariables(template);
+  if (!count) return undefined;
+  const values = [
+    customerName || 'Customer',
+    siteName,
+    'https://srkcollection.shop/shop',
+    '96590993896',
+    new Date().toLocaleDateString('en-GB'),
+  ];
+  return [{
+    type: 'body',
+    parameters: Array.from({ length: count }, (_, i) => ({ type: 'text', text: values[i] || customerName || 'Customer' })),
+  }];
+};
+
 const BulkWhatsAppPage = () => {
   const { data: orders = [], isLoading } = useOrders();
   const { data: settings } = useSettings();
@@ -53,6 +77,8 @@ const BulkWhatsAppPage = () => {
 
   const [templateKey, setTemplateKey] = useState<string>('elite');
   const [message, setMessage] = useState<string>(templates.elite);
+  const [approvedTemplates, setApprovedTemplates] = useState<ApprovedMetaTemplate[]>([]);
+  const [approvedTemplateKey, setApprovedTemplateKey] = useState('');
   const [filter, setFilter] = useState<'all' | 'delivered' | 'pending' | 'confirmed' | 'high_value'>('delivered');
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -102,6 +128,25 @@ const BulkWhatsAppPage = () => {
     setSelected(new Set(filtered.map(c => c.phone)));
   }, [filtered]);
 
+  useEffect(() => {
+    if (!cloudEnabled) return;
+    const loadApprovedTemplates = async () => {
+      const { data, error } = await supabase.functions.invoke('whatsapp-templates', { body: { action: 'list' } });
+      if (error || (data as any)?.error) {
+        toast.error((data as any)?.error || error?.message || 'Failed to load approved WhatsApp templates');
+        return;
+      }
+      const approved = (((data as any)?.data || []) as ApprovedMetaTemplate[])
+        .filter(t => String(t.status || '').toUpperCase() === 'APPROVED')
+        .sort((a, b) => `${a.name}_${a.language}`.localeCompare(`${b.name}_${b.language}`));
+      setApprovedTemplates(approved);
+      const mappedName = buildBulkTemplatePayload(templateKey, 'Customer')?.templateName;
+      const matched = approved.find(t => t.name === mappedName) || approved[0];
+      if (matched) setApprovedTemplateKey(`${matched.name}__${matched.language}`);
+    };
+    loadApprovedTemplates();
+  }, [cloudEnabled, templateKey]);
+
   const handleTemplateChange = (key: string) => {
     setTemplateKey(key);
     setMessage(templates[key] || '');
@@ -118,16 +163,20 @@ const BulkWhatsAppPage = () => {
 
   const sendTo = async (c: Customer) => {
     if (useCloud) {
-      const templatePayload = buildBulkTemplatePayload(templateKey, c.name);
-      if (!templatePayload) {
-        toast.error(`${templateLabels[templateKey]} is not an approved Cloud API template. Select an approved template or use WhatsApp Web.`);
+      const approvedTemplate = approvedTemplates.find(t => `${t.name}__${t.language}` === approvedTemplateKey) || null;
+      const fallbackPayload = buildBulkTemplatePayload(templateKey, c.name);
+      if (!approvedTemplate && !fallbackPayload) {
+        toast.error('Select an approved Meta template or use WhatsApp Web.');
         return;
       }
       const res = await sendViaCloudAPI({
         phone: c.phone,
         text: renderMessage(c.name),
         customerName: c.name,
-        ...(templatePayload || {}),
+        type: 'template',
+        templateName: approvedTemplate?.name || fallbackPayload?.templateName,
+        language: approvedTemplate?.language || fallbackPayload?.language,
+        components: approvedTemplate ? buildApprovedTemplateComponents(approvedTemplate, c.name, siteName) : fallbackPayload?.components,
       });
       if (res.ok) {
         setSent(prev => new Set(prev).add(c.phone));
@@ -219,6 +268,27 @@ const BulkWhatsAppPage = () => {
             <p className="font-body text-xs text-muted-foreground mt-1">
               Placeholders: <code>{'{name}'}</code> and <code>{'{site}'}</code>
             </p>
+            {useCloud && (
+              <div className="mt-4 space-y-2">
+                <Label className="font-body text-xs uppercase tracking-wider">Approved Meta Template</Label>
+                <select
+                  value={approvedTemplateKey}
+                  onChange={e => setApprovedTemplateKey(e.target.value)}
+                  className="w-full rounded-md border border-border bg-background px-3 py-2 font-body text-sm text-foreground"
+                >
+                  {approvedTemplates.length === 0 ? (
+                    <option value="">No approved templates loaded</option>
+                  ) : approvedTemplates.map(t => (
+                    <option key={`${t.name}__${t.language}`} value={`${t.name}__${t.language}`}>
+                      {t.name} — {t.language}
+                    </option>
+                  ))}
+                </select>
+                <p className="font-body text-xs text-muted-foreground">
+                  Cloud API will send this exact approved template/language from Meta.
+                </p>
+              </div>
+            )}
           </div>
 
           <div className="bg-card border border-border rounded-lg p-5 space-y-2">
