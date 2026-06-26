@@ -53,11 +53,23 @@ const WhatsAppLeadsPage = () => {
 
   const load = async () => {
     setLoading(true);
+    const { data: leadIds, error: rpcErr } = await supabase.rpc('get_lead_conversations');
+    if (rpcErr) {
+      toast.error('Failed to load leads');
+      setLoading(false);
+      return;
+    }
+    const ids = (leadIds || []).map((r: any) => r.conversation_id);
+    if (ids.length === 0) {
+      setLeads([]);
+      setLoading(false);
+      return;
+    }
     const { data, error } = await supabase
       .from('whatsapp_conversations')
       .select('phone, customer_name, last_message_at, last_message_preview, last_direction, unread_count, label, source, last_inbound_at')
-      .not('last_inbound_at', 'is', null)
-      .order('last_inbound_at', { ascending: false })
+      .in('id', ids)
+      .order('last_message_at', { ascending: false })
       .limit(2000);
     if (error) {
       toast.error('Failed to load leads');
@@ -73,6 +85,7 @@ const WhatsAppLeadsPage = () => {
     setLeads(Array.from(map.values()));
     setLoading(false);
   };
+
 
 
   useEffect(() => {

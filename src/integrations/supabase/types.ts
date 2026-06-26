@@ -1530,6 +1530,12 @@ export type Database = {
           user_id: string
         }[]
       }
+      get_lead_conversations: {
+        Args: never
+        Returns: {
+          conversation_id: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
