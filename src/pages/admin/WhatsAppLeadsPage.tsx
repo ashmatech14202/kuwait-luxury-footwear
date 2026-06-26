@@ -76,12 +76,17 @@ const WhatsAppLeadsPage = () => {
 
   useEffect(() => {
     load();
+    let timer: any = null;
     const ch = supabase
       .channel('wa_leads_realtime')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'whatsapp_conversations' }, () => load())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'whatsapp_conversations' }, () => {
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(() => load(), 3000);
+      })
       .subscribe();
-    return () => { supabase.removeChannel(ch); };
+    return () => { if (timer) clearTimeout(timer); supabase.removeChannel(ch); };
   }, []);
+
 
   const filtered = useMemo(() => {
     return leads.filter(l => {
