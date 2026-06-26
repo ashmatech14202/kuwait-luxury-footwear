@@ -11,7 +11,7 @@ const GRAPH = 'https://graph.facebook.com/v20.0';
 
 async function getSettings(admin: any) {
   const { data, error } = await admin.from('site_settings').select(
-    'whatsapp_cloud_enabled, whatsapp_phone_number_id, whatsapp_access_token, whatsapp_default_template'
+    'whatsapp_cloud_enabled, whatsapp_phone_number_id, whatsapp_access_token, whatsapp_default_template, whatsapp_business_account_id'
   ).limit(1).maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) throw new Error('site_settings row missing');
@@ -20,6 +20,53 @@ async function getSettings(admin: any) {
     throw new Error('WhatsApp Cloud API credentials missing');
   }
   return data;
+}
+
+function normalizeLanguage(code: string | null | undefined) {
+  return String(code || '').trim().replace('-', '_');
+}
+
+function uniqueLanguages(values: Array<string | null | undefined>) {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const value of values) {
+    const lang = normalizeLanguage(value);
+    if (!lang || seen.has(lang)) continue;
+    seen.add(lang);
+    out.push(lang);
+  }
+  return out;
+}
+
+async function listApprovedTemplateLanguages(wabaId: string, token: string, templateName: string) {
+  const r = await fetch(`${GRAPH}/${wabaId}/message_templates?limit=250&fields=name,language,status`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    return { ok: false, error: j?.error?.message || `Template list HTTP ${r.status}`, details: j, languages: [] as string[], names: [] as string[] };
+  }
+  const rows = Array.isArray(j?.data) ? j.data : [];
+  const approved = rows.filter((t: any) => String(t?.status || '').toUpperCase() === 'APPROVED');
+  const requested = String(templateName || '').trim().toLowerCase();
+  const matches = approved.filter((t: any) => String(t?.name || '').trim().toLowerCase() === requested);
+  return {
+    ok: true,
+    languages: uniqueLanguages(matches.map((t: any) => t.language)),
+    names: approved.map((t: any) => `${t.name} (${t.language})`).filter(Boolean).slice(0, 25),
+    details: null,
+    error: null,
+  };
+}
+
+function chooseTemplateLanguage(available: string[], requested: string) {
+  const wanted = normalizeLanguage(requested);
+  const wantedBase = wanted.split('_')[0];
+  return available.find((l) => l === wanted)
+    || available.find((l) => l.split('_')[0] === wantedBase)
+    || available.find((l) => ['en_US', 'en', 'en_GB'].includes(l))
+    || available[0]
+    || null;
 }
 
 function sanitize(phone: string) {
