@@ -8,8 +8,18 @@ import { toast } from 'sonner';
 import {
   Send, Image as ImageIcon, Mic, Square, Search, Check, CheckCheck,
   AlertCircle, MessageSquare, RefreshCw, Paperclip, ArrowLeft, Sparkles, X,
-  MoreVertical, Pencil, Trash2, Sun, Moon,
+  MoreVertical, Pencil, Trash2, Sun, Moon, Tag,
 } from 'lucide-react';
+
+const CONVO_LABELS: { key: string; name: string; color: string; bg: string; ring: string }[] = [
+  { key: 'will_buy', name: 'Will Buy', color: 'text-emerald-800', bg: 'bg-emerald-100', ring: 'ring-emerald-300' },
+  { key: 'hot_lead', name: 'Hot Lead', color: 'text-red-800', bg: 'bg-red-100', ring: 'ring-red-300' },
+  { key: 'follow_up', name: 'Follow Up', color: 'text-amber-800', bg: 'bg-amber-100', ring: 'ring-amber-300' },
+  { key: 'interested', name: 'Interested', color: 'text-blue-800', bg: 'bg-blue-100', ring: 'ring-blue-300' },
+  { key: 'ordered', name: 'Ordered', color: 'text-violet-800', bg: 'bg-violet-100', ring: 'ring-violet-300' },
+  { key: 'not_interested', name: 'Not Interested', color: 'text-gray-700', bg: 'bg-gray-200', ring: 'ring-gray-300' },
+];
+const labelByKey = (k?: string | null) => CONVO_LABELS.find(l => l.key === k) || null;
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem,
 } from '@/components/ui/dropdown-menu';
@@ -33,6 +43,7 @@ type Conversation = {
   utm_campaign: string | null;
   fbclid: string | null;
   auto_reply_disabled?: boolean | null;
+  label?: string | null;
 };
 
 type Message = {
@@ -152,6 +163,7 @@ const WhatsAppChatPage = () => {
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<string>('all'); // 'all' | 'unseen' | label key
   const [newPhone, setNewPhone] = useState('');
   const [cloudEnabled, setCloudEnabled] = useState<boolean | null>(null);
   const [conversationStatuses, setConversationStatuses] = useState<Record<string, string>>({});
@@ -199,7 +211,7 @@ const WhatsAppChatPage = () => {
   const fetchConversations = async () => {
     const { data, error } = await supabase
       .from('whatsapp_conversations')
-      .select('id, phone, customer_name, last_message_at, last_message_preview, last_direction, unread_count, source, utm_source, utm_medium, utm_campaign, fbclid, auto_reply_disabled')
+      .select('id, phone, customer_name, last_message_at, last_message_preview, last_direction, unread_count, source, utm_source, utm_medium, utm_campaign, fbclid, auto_reply_disabled, label')
       .eq('archived', false)
       .order('last_message_at', { ascending: false });
     if (error) { toast.error(error.message); return; }
@@ -335,10 +347,31 @@ const WhatsAppChatPage = () => {
 
   const filteredConvos = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return conversations;
-    return conversations.filter(c =>
-      (c.phone || '').includes(q) || (c.customer_name || '').toLowerCase().includes(q));
-  }, [conversations, search]);
+    return conversations.filter(c => {
+      if (filter === 'unseen' && (c.unread_count || 0) <= 0) return false;
+      if (filter !== 'all' && filter !== 'unseen' && c.label !== filter) return false;
+      if (q && !((c.phone || '').includes(q) || (c.customer_name || '').toLowerCase().includes(q))) return false;
+      return true;
+    });
+  }, [conversations, search, filter]);
+
+  const counts = useMemo(() => {
+    const out: Record<string, number> = { all: conversations.length, unseen: 0 };
+    for (const l of CONVO_LABELS) out[l.key] = 0;
+    for (const c of conversations) {
+      if ((c.unread_count || 0) > 0) out.unseen += 1;
+      if (c.label && out[c.label] !== undefined) out[c.label] += 1;
+    }
+    return out;
+  }, [conversations]);
+
+  const setConvoLabel = async (id: string, key: string | null) => {
+    const prev = conversations;
+    setConversations(p => p.map(c => c.id === id ? { ...c, label: key } : c));
+    const { error } = await supabase.from('whatsapp_conversations').update({ label: key }).eq('id', id);
+    if (error) { setConversations(prev); toast.error(error.message); return; }
+    toast.success(key ? `Labeled "${labelByKey(key)?.name}"` : 'Label removed');
+  };
 
   const send = async () => {
     if (!active || !text.trim()) return;
@@ -662,6 +695,23 @@ const WhatsAppChatPage = () => {
             <Button size="sm" variant="outline" onClick={startConversation} className="h-8 px-2 text-xs">New</Button>
           </div>
         </div>
+        <div className="px-2 pt-2 pb-1 border-b border-border flex flex-wrap gap-1 bg-background">
+          {([
+            { key: 'all', name: `All (${counts.all})`, cls: 'bg-foreground/10 text-foreground' },
+            { key: 'unseen', name: `Unseen (${counts.unseen})`, cls: 'bg-green-600 text-white' },
+            ...CONVO_LABELS.map(l => ({ key: l.key, name: `${l.name} (${counts[l.key] || 0})`, cls: `${l.bg} ${l.color}` })),
+          ]).map(t => (
+            <button
+              key={t.key}
+              onClick={() => setFilter(t.key)}
+              className={`text-[11px] font-bold px-2 py-1 rounded-full transition ring-1 ring-transparent ${
+                filter === t.key ? `${t.cls} ring-current` : 'bg-muted text-muted-foreground hover:bg-muted/70'
+              }`}
+            >
+              {t.name}
+            </button>
+          ))}
+        </div>
         <ScrollArea className="flex-1">
           {filteredConvos.length === 0 ? (
             <p className="p-6 text-center text-xs text-muted-foreground">No conversations yet</p>
@@ -682,6 +732,11 @@ const WhatsAppChatPage = () => {
                       {c.source}
                     </span>
                   )}
+                  {(() => { const l = labelByKey(c.label); return l ? (
+                    <span className={`inline-flex items-center gap-1 rounded ${l.bg} ${l.color} text-[10px] font-bold px-1.5 py-0.5 shrink-0`}>
+                      <Tag className="w-2.5 h-2.5" />{l.name}
+                    </span>
+                  ) : null; })()}
                 </div>
                 <span className={`font-body text-xs shrink-0 ${hasUnread ? 'text-green-700 font-bold' : 'text-muted-foreground font-semibold'}`}>
                   {new Date(c.last_message_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -769,6 +824,35 @@ const WhatsAppChatPage = () => {
                 <span className={`inline-block w-2 h-2 rounded-full ${active.auto_reply_disabled ? 'bg-muted-foreground' : 'bg-emerald-500'}`} />
                 🤖 {active.auto_reply_disabled ? 'AI OFF' : 'AI ON'}
               </button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  {(() => { const l = labelByKey(active.label); return (
+                    <button
+                      type="button"
+                      title="Label this conversation"
+                      className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                        l ? `${l.bg} ${l.color} border-transparent` : 'border-border bg-background text-muted-foreground hover:bg-muted'
+                      }`}
+                    >
+                      <Tag className="w-3 h-3" />
+                      {l ? l.name : 'Label'}
+                    </button>
+                  ); })()}
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-44">
+                  {CONVO_LABELS.map(l => (
+                    <DropdownMenuItem key={l.key} onClick={() => setConvoLabel(active.id, l.key)}>
+                      <span className={`inline-block w-2.5 h-2.5 rounded-full mr-2 ${l.bg} ring-1 ${l.ring}`} />
+                      {l.name}
+                    </DropdownMenuItem>
+                  ))}
+                  {active.label && (
+                    <DropdownMenuItem onClick={() => setConvoLabel(active.id, null)} className="text-red-600">
+                      <X className="w-3.5 h-3.5 mr-2" /> Remove label
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
 
             <div ref={scrollRef} className="flex-1 overflow-y-auto px-3 md:px-4 py-3 md:py-4 space-y-2">
