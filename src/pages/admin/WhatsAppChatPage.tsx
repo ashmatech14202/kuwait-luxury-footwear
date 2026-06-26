@@ -732,6 +732,11 @@ const WhatsAppChatPage = () => {
                       {c.source}
                     </span>
                   )}
+                  {(() => { const l = labelByKey(c.label); return l ? (
+                    <span className={`inline-flex items-center gap-1 rounded ${l.bg} ${l.color} text-[10px] font-bold px-1.5 py-0.5 shrink-0`}>
+                      <Tag className="w-2.5 h-2.5" />{l.name}
+                    </span>
+                  ) : null; })()}
                 </div>
                 <span className={`font-body text-xs shrink-0 ${hasUnread ? 'text-green-700 font-bold' : 'text-muted-foreground font-semibold'}`}>
                   {new Date(c.last_message_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
