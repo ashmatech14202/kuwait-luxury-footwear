@@ -55,15 +55,15 @@ const WhatsAppLeadsPage = () => {
     setLoading(true);
     const { data, error } = await supabase
       .from('whatsapp_conversations')
-      .select('phone, customer_name, last_message_at, last_message_preview, last_direction, unread_count, label, source')
-      .order('last_message_at', { ascending: false })
+      .select('phone, customer_name, last_message_at, last_message_preview, last_direction, unread_count, label, source, last_inbound_at')
+      .not('last_inbound_at', 'is', null)
+      .order('last_inbound_at', { ascending: false })
       .limit(2000);
     if (error) {
       toast.error('Failed to load leads');
       setLoading(false);
       return;
     }
-    // dedupe by sanitized phone (extra safety, DB also unique)
     const map = new Map<string, Lead>();
     for (const row of (data || []) as Lead[]) {
       const key = sanitizePhone(row.phone);
@@ -73,6 +73,7 @@ const WhatsAppLeadsPage = () => {
     setLeads(Array.from(map.values()));
     setLoading(false);
   };
+
 
   useEffect(() => {
     load();
