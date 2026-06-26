@@ -347,10 +347,31 @@ const WhatsAppChatPage = () => {
 
   const filteredConvos = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return conversations;
-    return conversations.filter(c =>
-      (c.phone || '').includes(q) || (c.customer_name || '').toLowerCase().includes(q));
-  }, [conversations, search]);
+    return conversations.filter(c => {
+      if (filter === 'unseen' && (c.unread_count || 0) <= 0) return false;
+      if (filter !== 'all' && filter !== 'unseen' && c.label !== filter) return false;
+      if (q && !((c.phone || '').includes(q) || (c.customer_name || '').toLowerCase().includes(q))) return false;
+      return true;
+    });
+  }, [conversations, search, filter]);
+
+  const counts = useMemo(() => {
+    const out: Record<string, number> = { all: conversations.length, unseen: 0 };
+    for (const l of CONVO_LABELS) out[l.key] = 0;
+    for (const c of conversations) {
+      if ((c.unread_count || 0) > 0) out.unseen += 1;
+      if (c.label && out[c.label] !== undefined) out[c.label] += 1;
+    }
+    return out;
+  }, [conversations]);
+
+  const setConvoLabel = async (id: string, key: string | null) => {
+    const prev = conversations;
+    setConversations(p => p.map(c => c.id === id ? { ...c, label: key } : c));
+    const { error } = await supabase.from('whatsapp_conversations').update({ label: key }).eq('id', id);
+    if (error) { setConversations(prev); toast.error(error.message); return; }
+    toast.success(key ? `Labeled "${labelByKey(key)?.name}"` : 'Label removed');
+  };
 
   const send = async () => {
     if (!active || !text.trim()) return;
