@@ -210,16 +210,28 @@ Deno.serve(async (req) => {
       throw new Error('Unsupported type: ' + type);
     }
 
-    // Call Meta
-    const waRes = await fetch(`${GRAPH}/${phoneNumberId}/messages`, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(waPayload),
-    });
-    const waJson = await waRes.json();
+    // Call Meta — with language fallback for templates (132001)
+    const callMeta = async (payload: any) => {
+      const r = await fetch(`${GRAPH}/${phoneNumberId}/messages`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      return { r, j: await r.json() };
+    };
+    let { r: waRes, j: waJson } = await callMeta(waPayload);
+    if (!waRes.ok && type === 'template' && waJson?.error?.code === 132001) {
+      const tried = new Set<string>([waPayload.template.language.code]);
+      const fallbacks = ['en_US', 'en', 'en_GB', 'ar', 'ar_AR'];
+      for (const lang of fallbacks) {
+        if (tried.has(lang)) continue;
+        tried.add(lang);
+        waPayload.template.language.code = lang;
+        ({ r: waRes, j: waJson } = await callMeta(waPayload));
+        if (waRes.ok || waJson?.error?.code !== 132001) break;
+      }
+    }
+
 
     const convoId = await upsertConversation(admin, phone, customerName);
 
