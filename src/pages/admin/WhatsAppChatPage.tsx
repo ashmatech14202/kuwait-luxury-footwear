@@ -163,6 +163,7 @@ const WhatsAppChatPage = () => {
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<string>('all'); // 'all' | 'unseen' | label key
   const [newPhone, setNewPhone] = useState('');
   const [cloudEnabled, setCloudEnabled] = useState<boolean | null>(null);
   const [conversationStatuses, setConversationStatuses] = useState<Record<string, string>>({});
