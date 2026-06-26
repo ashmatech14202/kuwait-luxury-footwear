@@ -824,6 +824,35 @@ const WhatsAppChatPage = () => {
                 <span className={`inline-block w-2 h-2 rounded-full ${active.auto_reply_disabled ? 'bg-muted-foreground' : 'bg-emerald-500'}`} />
                 🤖 {active.auto_reply_disabled ? 'AI OFF' : 'AI ON'}
               </button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  {(() => { const l = labelByKey(active.label); return (
+                    <button
+                      type="button"
+                      title="Label this conversation"
+                      className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                        l ? `${l.bg} ${l.color} border-transparent` : 'border-border bg-background text-muted-foreground hover:bg-muted'
+                      }`}
+                    >
+                      <Tag className="w-3 h-3" />
+                      {l ? l.name : 'Label'}
+                    </button>
+                  ); })()}
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-44">
+                  {CONVO_LABELS.map(l => (
+                    <DropdownMenuItem key={l.key} onClick={() => setConvoLabel(active.id, l.key)}>
+                      <span className={`inline-block w-2.5 h-2.5 rounded-full mr-2 ${l.bg} ring-1 ${l.ring}`} />
+                      {l.name}
+                    </DropdownMenuItem>
+                  ))}
+                  {active.label && (
+                    <DropdownMenuItem onClick={() => setConvoLabel(active.id, null)} className="text-red-600">
+                      <X className="w-3.5 h-3.5 mr-2" /> Remove label
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
 
             <div ref={scrollRef} className="flex-1 overflow-y-auto px-3 md:px-4 py-3 md:py-4 space-y-2">
