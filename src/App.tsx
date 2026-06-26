@@ -54,6 +54,8 @@ import AboutPage from "./pages/AboutPage.tsx";
 import ContactPage from "./pages/ContactPage.tsx";
 import NotFound from "./pages/NotFound.tsx";
 import PushNotificationsPage from "./pages/admin/PushNotificationsPage.tsx";
+import MarketingCostPage from "./pages/admin/MarketingCostPage.tsx";
+import SuppliersPage from "./pages/admin/SuppliersPage.tsx";
 import PushPrompt from "./components/PushPrompt.tsx";
 
 const queryClient = new QueryClient();
