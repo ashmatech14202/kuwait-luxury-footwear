@@ -1,5 +1,5 @@
 import { Link, Outlet, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Package, ShoppingCart, Tag, Image, Settings, Users, BarChart3, ChevronLeft, Menu, Megaphone, LogOut, FolderTree, UserSearch, Activity, Truck, MessageSquare, FileText, X, TrendingUp, Sparkles, UserCog, History, Send, Upload, Database, Rss, Eye, Wallet, MessagesSquare, Bell } from 'lucide-react';
+import { LayoutDashboard, Package, ShoppingCart, Tag, Image, Settings, Users, BarChart3, ChevronLeft, Menu, Megaphone, LogOut, FolderTree, UserSearch, Activity, Truck, MessageSquare, FileText, X, TrendingUp, Sparkles, UserCog, History, Send, Upload, Database, Rss, Eye, Wallet, MessagesSquare, Bell, DollarSign, Briefcase } from 'lucide-react';
 import { useState } from 'react';
 import { useAdminAuth } from '@/hooks/useAdminAuth';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -33,6 +33,8 @@ const navItems: { path: string; label: string; icon: any; exact?: boolean; permi
   { path: '/admin/pages', label: 'Pages', icon: FileText, permission: 'pages' },
   { path: '/admin/team', label: 'Team & Drivers', icon: UserCog, permission: 'team' },
   { path: '/admin/employees', label: 'Employees & Salary', icon: Wallet, permission: 'employees' },
+  { path: '/admin/suppliers', label: 'Suppliers', icon: Briefcase, permission: 'settings' },
+  { path: '/admin/marketing-cost', label: 'Marketing Cost/Pair', icon: DollarSign, permission: 'analytics' },
   { path: '/admin/activity-logs', label: 'Activity Logs', icon: History, permission: 'activity_logs' },
   { path: '/admin/database-export', label: 'Database Export', icon: Database, permission: 'settings' },
   { path: '/admin/settings', label: 'Settings', icon: Settings, permission: 'settings' },
