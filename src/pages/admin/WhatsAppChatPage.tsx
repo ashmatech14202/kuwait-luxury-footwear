@@ -43,6 +43,7 @@ type Conversation = {
   utm_campaign: string | null;
   fbclid: string | null;
   auto_reply_disabled?: boolean | null;
+  label?: string | null;
 };
 
 type Message = {
