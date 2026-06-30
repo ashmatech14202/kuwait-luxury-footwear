@@ -43,11 +43,12 @@ const ProductPage = () => {
 
   const product = allProducts.find(p => p.id === id);
 
-  // Auto-select when only one size or color option
+  // Auto-select when only one size or color option; reset image index per product
   useEffect(() => {
     if (product) {
       if (product.sizes.length === 1) setSelectedSize(product.sizes[0]);
       if (product.colors.length === 1) setSelectedColor(product.colors[0]);
+      setSelectedImage(0);
     }
   }, [product?.id]);
 
@@ -118,7 +119,14 @@ const ProductPage = () => {
     );
   }
 
-  const galleryImages = product.images.length > 0 ? product.images : [product.image];
+  const galleryImages = Array.from(
+    new Set(
+      [product.image, ...(product.images || [])].filter(
+        (src): src is string => !!src && src.trim() !== ''
+      )
+    )
+  );
+  if (galleryImages.length === 0) galleryImages.push('/assets/shoe-runner-1.jpg');
   const related = allProducts.filter(p => p.category === product.category && p.id !== product.id).slice(0, 4);
   const wishlisted = isInWishlist(product.id);
   const productNames = allProducts.map(p => p.name);
