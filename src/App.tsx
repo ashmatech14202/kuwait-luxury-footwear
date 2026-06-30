@@ -57,6 +57,7 @@ import NotFound from "./pages/NotFound.tsx";
 import PushNotificationsPage from "./pages/admin/PushNotificationsPage.tsx";
 import MarketingCostPage from "./pages/admin/MarketingCostPage.tsx";
 import SuppliersPage from "./pages/admin/SuppliersPage.tsx";
+import WhatsAppMarketingReportPage from "./pages/admin/WhatsAppMarketingReportPage.tsx";
 import PushPrompt from "./components/PushPrompt.tsx";
 
 const queryClient = new QueryClient();
@@ -120,6 +121,7 @@ const App = () => (
                 <Route path="push-notifications" element={<ProtectedAdminRoute permission="bulk_whatsapp"><PushNotificationsPage /></ProtectedAdminRoute>} />
                 <Route path="marketing-cost" element={<ProtectedAdminRoute permission="analytics"><MarketingCostPage /></ProtectedAdminRoute>} />
                 <Route path="suppliers" element={<ProtectedAdminRoute permission="settings"><SuppliersPage /></ProtectedAdminRoute>} />
+                <Route path="whatsapp-marketing-report" element={<ProtectedAdminRoute permission="bulk_whatsapp"><WhatsAppMarketingReportPage /></ProtectedAdminRoute>} />
               </Route>
               <Route path="*" element={<NotFound />} />
             </Routes>
