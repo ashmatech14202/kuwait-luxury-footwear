@@ -57,6 +57,7 @@ import NotFound from "./pages/NotFound.tsx";
 import PushNotificationsPage from "./pages/admin/PushNotificationsPage.tsx";
 import MarketingCostPage from "./pages/admin/MarketingCostPage.tsx";
 import SuppliersPage from "./pages/admin/SuppliersPage.tsx";
+import WhatsAppMarketingReportPage from "./pages/admin/WhatsAppMarketingReportPage.tsx";
 import PushPrompt from "./components/PushPrompt.tsx";
 
 const queryClient = new QueryClient();
