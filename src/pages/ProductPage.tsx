@@ -43,11 +43,12 @@ const ProductPage = () => {
 
   const product = allProducts.find(p => p.id === id);
 
-  // Auto-select when only one size or color option
+  // Auto-select when only one size or color option; reset image index per product
   useEffect(() => {
     if (product) {
       if (product.sizes.length === 1) setSelectedSize(product.sizes[0]);
       if (product.colors.length === 1) setSelectedColor(product.colors[0]);
+      setSelectedImage(0);
     }
   }, [product?.id]);
 
