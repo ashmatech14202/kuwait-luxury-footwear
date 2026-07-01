@@ -168,8 +168,15 @@ const CheckoutPage = () => {
         customer_email: '', customer_phone: form.phone,
         items: orderItems, total, status: 'pending', payment_method: 'cod',
         shipping_address: shippingAddress,
-        notes: `${form.notes}${selectedShipping ? `\nShipping: ${selectedShipping.name} (${shippingCharge === 0 ? 'Free' : shippingCharge + ' KWD'})` : ''}`,
+        notes: `${form.notes}${selectedShipping ? `\nShipping: ${selectedShipping.name} (${shippingCharge === 0 ? 'Free' : shippingCharge + ' KWD'})` : ''}${appliedCoupon ? `\nCoupon: ${appliedCoupon.code} (-${discount.toFixed(3)} KWD)` : ''}`,
       });
+
+      if (appliedCoupon) {
+        supabase.rpc as any;
+        supabase.from('coupons').select('used_count').eq('id', appliedCoupon.id).single().then(({ data }) => {
+          if (data) supabase.from('coupons').update({ used_count: (data.used_count || 0) + 1 }).eq('id', appliedCoupon.id).then(() => {});
+        });
+      }
 
       queryClient.invalidateQueries({ queryKey: ['products'] });
       queryClient.invalidateQueries({ queryKey: ['product-variations'] });
