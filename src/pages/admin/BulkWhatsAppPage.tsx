@@ -51,16 +51,32 @@ const countBodyVariables = (template?: ApprovedMetaTemplate | null) => {
   return matches.length;
 };
 
-const buildApprovedTemplateComponents = (template: ApprovedMetaTemplate | null, customerName: string, siteName: string) => {
+const buildApprovedTemplateComponents = (
+  template: ApprovedMetaTemplate | null,
+  customerName: string,
+  siteName: string,
+  extras?: { couponCode?: string; discount?: string },
+) => {
   const count = countBodyVariables(template);
   if (!count) return undefined;
   const values = [
     customerName || 'Customer',
-    siteName,
-    'https://srkcollection.shop/shop',
+    extras?.couponCode || siteName,
+    extras?.discount || 'https://srkcollection.shop/shop',
     '96590993896',
     new Date().toLocaleDateString('en-GB'),
   ];
+  // For loyalty_coupon template Meta approved with vars: name, code, discount
+  if (template?.name === 'loyalty_coupon') {
+    return [{
+      type: 'body',
+      parameters: [
+        { type: 'text', text: customerName || 'Customer' },
+        { type: 'text', text: extras?.couponCode || 'LOYAL15' },
+        { type: 'text', text: extras?.discount || '15%' },
+      ].slice(0, count),
+    }];
+  }
   return [{
     type: 'body',
     parameters: Array.from({ length: count }, (_, i) => ({ type: 'text', text: values[i] || customerName || 'Customer' })),
