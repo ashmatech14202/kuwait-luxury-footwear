@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
+import { sendOrderStatusWhatsApp } from '@/lib/auto-whatsapp';
 
 export type DbProduct = Database['public']['Tables']['products']['Row'];
 export type DbProductInsert = Database['public']['Tables']['products']['Insert'];
