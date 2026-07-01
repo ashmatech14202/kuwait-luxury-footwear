@@ -291,8 +291,23 @@ const BulkWhatsAppPage = () => {
               placeholder="Use {name} and {site} as placeholders"
             />
             <p className="font-body text-xs text-muted-foreground mt-1">
-              Placeholders: <code>{'{name}'}</code> and <code>{'{site}'}</code>
+              Placeholders: <code>{'{name}'}</code>, <code>{'{site}'}</code>, <code>{'{coupon}'}</code>, <code>{'{discount}'}</code>
             </p>
+            {templateKey === 'loyalty_coupon' && (
+              <div className="mt-4 grid grid-cols-2 gap-3">
+                <div>
+                  <Label className="font-body text-xs uppercase tracking-wider">Coupon Code</Label>
+                  <Input value={couponCode} onChange={e => setCouponCode(e.target.value.toUpperCase())} placeholder="LOYAL15" className="mt-1" />
+                </div>
+                <div>
+                  <Label className="font-body text-xs uppercase tracking-wider">Discount</Label>
+                  <Input value={couponDiscount} onChange={e => setCouponDiscount(e.target.value)} placeholder="15%" className="mt-1" />
+                </div>
+                <p className="col-span-2 font-body text-xs text-muted-foreground">
+                  Make sure this coupon exists & is active in <b>Admin → Coupons</b>. Only your previous customers (filter: Delivered / High-Value) will get it.
+                </p>
+              </div>
+            )}
             {useCloud && (
               <div className="mt-4 space-y-2">
                 <Label className="font-body text-xs uppercase tracking-wider">Approved Meta Template</Label>
