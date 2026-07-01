@@ -36,6 +36,9 @@ const CheckoutPage = () => {
   const [selectedShippingId, setSelectedShippingId] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [form, setForm] = useState({ fullName: '', phone: '', address: '', notes: '' });
+  const [couponInput, setCouponInput] = useState('');
+  const [couponApplying, setCouponApplying] = useState(false);
+  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; type: string; value: number; id: string } | null>(null);
 
   useEffect(() => {
     if (shippingMethods.length > 0 && !selectedShippingId) {
@@ -45,7 +48,44 @@ const CheckoutPage = () => {
 
   const selectedShipping = shippingMethods.find(s => s.id === selectedShippingId);
   const shippingCharge = selectedShipping ? Number(selectedShipping.charge) : 0;
-  const total = cartTotal + shippingCharge;
+  const discount = appliedCoupon
+    ? appliedCoupon.type === 'percentage'
+      ? +(cartTotal * (appliedCoupon.value / 100)).toFixed(3)
+      : Math.min(appliedCoupon.value, cartTotal)
+    : 0;
+  const total = Math.max(0, cartTotal - discount) + shippingCharge;
+
+  const applyCoupon = async () => {
+    const code = couponInput.trim().toUpperCase();
+    if (!code) return;
+    setCouponApplying(true);
+    try {
+      const { data, error } = await supabase
+        .from('coupons')
+        .select('*')
+        .ilike('code', code)
+        .eq('is_active', true)
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) { toast.error('Invalid coupon code'); return; }
+      if (data.expires_at && new Date(data.expires_at) < new Date()) {
+        toast.error('Coupon has expired'); return;
+      }
+      if (data.max_uses && data.used_count >= data.max_uses) {
+        toast.error('Coupon usage limit reached'); return;
+      }
+      if (data.min_order && cartTotal < Number(data.min_order)) {
+        toast.error(`Minimum order ${Number(data.min_order).toFixed(3)} KWD required`); return;
+      }
+      setAppliedCoupon({ id: data.id, code: data.code, type: data.type, value: Number(data.value) });
+      toast.success(`Coupon "${data.code}" applied!`);
+    } catch {
+      toast.error('Could not apply coupon');
+    } finally {
+      setCouponApplying(false);
+    }
+  };
+
 
   // Track initiate checkout
   useEffect(() => {
