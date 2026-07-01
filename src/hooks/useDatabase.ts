@@ -93,6 +93,8 @@ export const useAddOrder = () => {
     mutationFn: async (order: DbOrderInsert) => {
       const { data, error } = await supabase.from('orders').insert(order).select().single();
       if (error) throw error;
+      // Fire auto WhatsApp for initial status (pending/confirmed)
+      sendOrderStatusWhatsApp(data as any, (data as any).status || 'pending');
       return data;
     },
     onSuccess: () => {
@@ -107,8 +109,13 @@ export const useUpdateOrder = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, ...updates }: Partial<DbOrder> & { id: string }) => {
+      // Fetch previous status to detect change
+      const { data: prev } = await supabase.from('orders').select('status').eq('id', id).maybeSingle();
       const { data, error } = await supabase.from('orders').update(updates).eq('id', id).select().single();
       if (error) throw error;
+      if (updates.status && prev?.status !== updates.status) {
+        sendOrderStatusWhatsApp(data as any, updates.status);
+      }
       return data;
     },
     onSuccess: () => {
@@ -130,8 +137,9 @@ export const useUpdateOrderStatus = () => {
         patch.delivered_by_email = email;
         patch.delivered_at = new Date().toISOString();
       }
-      const { error } = await supabase.from('orders').update(patch as any).eq('id', id);
+      const { data, error } = await supabase.from('orders').update(patch as any).eq('id', id).select().single();
       if (error) throw error;
+      sendOrderStatusWhatsApp(data as any, status);
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['orders'] });
