@@ -254,6 +254,17 @@ export const TEMPLATE_PRESETS: TemplatePreset[] = [
     footer: SITE,
     variables: ['Customer name'],
   },
+  {
+    key: 'bulk_loyalty_coupon_en',
+    source: 'Bulk / Customers',
+    label: 'Loyalty Coupon (Previous Customers)',
+    name: 'loyalty_coupon',
+    language: 'en',
+    category: 'MARKETING',
+    body: `Hi {{1}}! 💎\n\nAs a valued customer of SRK Collection, this coupon is *only for you*:\n\n🎁 Use code *{{2}}* for {{3}} OFF your next order\n🚚 FREE Delivery across Kuwait\n💵 Cash on Delivery available\n\nShop now: https://srkcollection.shop/shop\n\nThank you for shopping with us again! ❤️`,
+    footer: SITE,
+    variables: ['Customer name', 'Coupon code', 'Discount (e.g. 20%)'],
+  },
 
   // ---------- ARABIC (key ones) ----------
   {

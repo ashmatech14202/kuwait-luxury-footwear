@@ -27,6 +27,7 @@ const templates: Record<string, string> = {
   referral: `Hi {name}! 💙\n\nLove shopping at {site}? Share the love and *earn rewards*!\n\nRefer a friend and both of you get:\n🎁 *15% OFF* your next order\n🚚 FREE delivery on referral orders\n\nHow it works:\n1️⃣ Share this message with friends & family\n2️⃣ They place their first order\n3️⃣ You both receive a discount code automatically!\n\n👉 https://srkcollection.shop/shop\n\nThank you for being an amazing customer. ❤️\n\n— {site} Team 🇰🇼`,
   weekend_special: `Hi {name}! 🌟\n\nWEEKEND SPECIAL at {site}! 🎉\n\nThis weekend only — grab your favourite Nike, Adidas & Puma shoes at *unbeatable prices*!\n\n🔥 *BUY 2 GET 1 FREE* on selected items\n🚚 FREE delivery across Kuwait\n💵 Cash on Delivery\n⏰ Offer ends Sunday midnight!\n\nDon't wait — shop now:\n👉 https://srkcollection.shop/shop\n\n— {site} Team 🇰🇼`,
   restock: `Hi {name}! 📦✨\n\nGREAT NEWS from {site}! 🎉\n\nThe sizes you were looking for are *BACK IN STOCK*! 🔥\n\nMany of our best-selling Nike, Adidas & Puma shoes — including the sizes that were sold out — have just been *restocked*. Don't miss your chance this time!\n\n👟 Fresh stock, all sizes available\n🚚 FREE Delivery across Kuwait\n💵 Cash on Delivery\n⏰ Stocks move fast — order before they're gone again!\n\n👉 Shop now: https://srkcollection.shop/shop\n\nReply with the product/size you want and we'll reserve it for you instantly. 🙌\n\n— {site} Team 🇰🇼`,
+  loyalty_coupon: `Hi {name}! 💎\n\nAs a valued customer of {site}, this coupon is *only for you*:\n\n🎁 Use code *{coupon}* for {discount} OFF your next order\n🚚 FREE Delivery across Kuwait\n💵 Cash on Delivery available\n\n👉 Shop now: https://srkcollection.shop/shop\n\nThank you for shopping with us again! ❤️\n\n— {site} Team 🇰🇼`,
   custom: ``,
 };
 
@@ -40,6 +41,7 @@ const templateLabels: Record<string, string> = {
   referral: '💙 Refer & Earn',
   weekend_special: '🌟 Weekend Special',
   restock: '📦 Back In Stock',
+  loyalty_coupon: '💎 Loyalty Coupon (Repeat Customers)',
   custom: '✍️ Custom Message',
 };
 
@@ -49,16 +51,32 @@ const countBodyVariables = (template?: ApprovedMetaTemplate | null) => {
   return matches.length;
 };
 
-const buildApprovedTemplateComponents = (template: ApprovedMetaTemplate | null, customerName: string, siteName: string) => {
+const buildApprovedTemplateComponents = (
+  template: ApprovedMetaTemplate | null,
+  customerName: string,
+  siteName: string,
+  extras?: { couponCode?: string; discount?: string },
+) => {
   const count = countBodyVariables(template);
   if (!count) return undefined;
   const values = [
     customerName || 'Customer',
-    siteName,
-    'https://srkcollection.shop/shop',
+    extras?.couponCode || siteName,
+    extras?.discount || 'https://srkcollection.shop/shop',
     '96590993896',
     new Date().toLocaleDateString('en-GB'),
   ];
+  // For loyalty_coupon template Meta approved with vars: name, code, discount
+  if (template?.name === 'loyalty_coupon') {
+    return [{
+      type: 'body',
+      parameters: [
+        { type: 'text', text: customerName || 'Customer' },
+        { type: 'text', text: extras?.couponCode || 'LOYAL15' },
+        { type: 'text', text: extras?.discount || '15%' },
+      ].slice(0, count),
+    }];
+  }
   return [{
     type: 'body',
     parameters: Array.from({ length: count }, (_, i) => ({ type: 'text', text: values[i] || customerName || 'Customer' })),
@@ -83,6 +101,8 @@ const BulkWhatsAppPage = () => {
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [sent, setSent] = useState<Set<string>>(new Set());
+  const [couponCode, setCouponCode] = useState('LOYAL15');
+  const [couponDiscount, setCouponDiscount] = useState('15%');
 
   const customers = useMemo<Customer[]>(() => {
     const map = new Map<string, Customer>();
@@ -153,7 +173,11 @@ const BulkWhatsAppPage = () => {
   };
 
   const renderMessage = (name: string) =>
-    message.replace(/\{name\}/g, name).replace(/\{site\}/g, siteName);
+    message
+      .replace(/\{name\}/g, name)
+      .replace(/\{site\}/g, siteName)
+      .replace(/\{coupon\}/g, couponCode || 'LOYAL15')
+      .replace(/\{discount\}/g, couponDiscount || '15%');
 
   const toggle = (phone: string) => {
     const next = new Set(selected);
@@ -164,7 +188,8 @@ const BulkWhatsAppPage = () => {
   const sendTo = async (c: Customer) => {
     if (useCloud) {
       const approvedTemplate = approvedTemplates.find(t => `${t.name}__${t.language}` === approvedTemplateKey) || null;
-      const fallbackPayload = buildBulkTemplatePayload(templateKey, c.name);
+      const extras = { couponCode, discount: couponDiscount };
+      const fallbackPayload = buildBulkTemplatePayload(templateKey, c.name, extras);
       if (!approvedTemplate && !fallbackPayload) {
         toast.error('Select an approved Meta template or use WhatsApp Web.');
         return;
@@ -176,7 +201,7 @@ const BulkWhatsAppPage = () => {
         type: 'template',
         templateName: approvedTemplate?.name || fallbackPayload?.templateName,
         language: approvedTemplate?.language || fallbackPayload?.language,
-        components: approvedTemplate ? buildApprovedTemplateComponents(approvedTemplate, c.name, siteName) : fallbackPayload?.components,
+        components: approvedTemplate ? buildApprovedTemplateComponents(approvedTemplate, c.name, siteName, extras) : fallbackPayload?.components,
       });
       if (res.ok) {
         setSent(prev => new Set(prev).add(c.phone));
@@ -266,8 +291,23 @@ const BulkWhatsAppPage = () => {
               placeholder="Use {name} and {site} as placeholders"
             />
             <p className="font-body text-xs text-muted-foreground mt-1">
-              Placeholders: <code>{'{name}'}</code> and <code>{'{site}'}</code>
+              Placeholders: <code>{'{name}'}</code>, <code>{'{site}'}</code>, <code>{'{coupon}'}</code>, <code>{'{discount}'}</code>
             </p>
+            {templateKey === 'loyalty_coupon' && (
+              <div className="mt-4 grid grid-cols-2 gap-3">
+                <div>
+                  <Label className="font-body text-xs uppercase tracking-wider">Coupon Code</Label>
+                  <Input value={couponCode} onChange={e => setCouponCode(e.target.value.toUpperCase())} placeholder="LOYAL15" className="mt-1" />
+                </div>
+                <div>
+                  <Label className="font-body text-xs uppercase tracking-wider">Discount</Label>
+                  <Input value={couponDiscount} onChange={e => setCouponDiscount(e.target.value)} placeholder="15%" className="mt-1" />
+                </div>
+                <p className="col-span-2 font-body text-xs text-muted-foreground">
+                  Make sure this coupon exists & is active in <b>Admin → Coupons</b>. Only your previous customers (filter: Delivered / High-Value) will get it.
+                </p>
+              </div>
+            )}
             {useCloud && (
               <div className="mt-4 space-y-2">
                 <Label className="font-body text-xs uppercase tracking-wider">Approved Meta Template</Label>
