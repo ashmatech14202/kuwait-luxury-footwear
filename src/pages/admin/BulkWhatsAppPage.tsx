@@ -101,6 +101,8 @@ const BulkWhatsAppPage = () => {
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [sent, setSent] = useState<Set<string>>(new Set());
+  const [couponCode, setCouponCode] = useState('LOYAL15');
+  const [couponDiscount, setCouponDiscount] = useState('15%');
 
   const customers = useMemo<Customer[]>(() => {
     const map = new Map<string, Customer>();
