@@ -327,11 +327,61 @@ const CheckoutPage = () => {
                   ))}
                 </div>
 
+                {/* Coupon */}
+                <div className="border-t border-border pt-3">
+                  {appliedCoupon ? (
+                    <div className="flex items-center justify-between bg-green-50 border border-green-200 rounded-md p-2.5">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Tag className="w-4 h-4 text-green-600 shrink-0" />
+                        <div className="min-w-0">
+                          <p className="font-body text-xs font-bold text-green-800 truncate">{appliedCoupon.code}</p>
+                          <p className="font-body text-[11px] text-green-700">-{discount.toFixed(3)} KWD</p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => { setAppliedCoupon(null); setCouponInput(''); }}
+                        className="text-green-700 hover:text-green-900 p-1"
+                        aria-label="Remove coupon"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex gap-2">
+                      <div className="relative flex-1">
+                        <Tag className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="text"
+                          value={couponInput}
+                          onChange={(e) => setCouponInput(e.target.value)}
+                          placeholder="Coupon code"
+                          className="w-full pl-9 pr-3 py-2.5 text-sm font-body border border-border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-primary/30 uppercase"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={applyCoupon}
+                        disabled={couponApplying || !couponInput.trim()}
+                        className="px-4 py-2.5 bg-foreground text-background font-body text-xs font-bold uppercase tracking-wider rounded-md hover:bg-foreground/90 transition-all disabled:opacity-50"
+                      >
+                        {couponApplying ? '...' : 'Apply'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+
                 <div className="border-t border-border pt-3 space-y-2">
                   <div className="flex items-center justify-between font-body text-sm">
                     <span className="text-muted-foreground">{t('checkout.subtotal') || 'Subtotal'}</span>
                     <span className="text-foreground">{cartTotal.toFixed(3)} KWD</span>
                   </div>
+                  {appliedCoupon && (
+                    <div className="flex items-center justify-between font-body text-sm">
+                      <span className="text-green-700">Discount ({appliedCoupon.code})</span>
+                      <span className="text-green-700 font-semibold">-{discount.toFixed(3)} KWD</span>
+                    </div>
+                  )}
                   <div className="flex items-center justify-between font-body text-sm">
                     <span className="text-muted-foreground">{t('checkout.shipping') || 'Shipping'}</span>
                     <span className="text-foreground">
@@ -343,6 +393,7 @@ const CheckoutPage = () => {
                     <span className="font-heading text-lg font-bold text-primary">{total.toFixed(3)} KWD</span>
                   </div>
                 </div>
+
 
                 {/* COD note */}
                 <div className="bg-primary/5 border border-primary/20 rounded-md p-3 text-center">
