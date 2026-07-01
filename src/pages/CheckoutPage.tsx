@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, CheckCircle, ShieldCheck, Truck, Package, MessageCircle } from 'lucide-react';
+import { ArrowLeft, CheckCircle, ShieldCheck, Truck, Package, MessageCircle, Tag, X } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { useAddOrder, useSettings } from '@/hooks/useDatabase';
 import { getStockAvailabilityIssues } from '@/lib/stock';
@@ -9,6 +9,7 @@ import { useCheckoutLeadAutoSave } from '@/hooks/useCheckoutLeads';
 import { useFacebookTracking } from '@/hooks/useFacebookTracking';
 import { useShippingMethods } from '@/hooks/useShippingMethods';
 import { useLanguage } from '@/context/LanguageContext';
+import { supabase } from '@/integrations/supabase/client';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import StepContactInfo from '@/components/checkout/StepContactInfo';
