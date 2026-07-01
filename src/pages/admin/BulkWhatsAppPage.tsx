@@ -173,7 +173,11 @@ const BulkWhatsAppPage = () => {
   };
 
   const renderMessage = (name: string) =>
-    message.replace(/\{name\}/g, name).replace(/\{site\}/g, siteName);
+    message
+      .replace(/\{name\}/g, name)
+      .replace(/\{site\}/g, siteName)
+      .replace(/\{coupon\}/g, couponCode || 'LOYAL15')
+      .replace(/\{discount\}/g, couponDiscount || '15%');
 
   const toggle = (phone: string) => {
     const next = new Set(selected);
@@ -184,7 +188,8 @@ const BulkWhatsAppPage = () => {
   const sendTo = async (c: Customer) => {
     if (useCloud) {
       const approvedTemplate = approvedTemplates.find(t => `${t.name}__${t.language}` === approvedTemplateKey) || null;
-      const fallbackPayload = buildBulkTemplatePayload(templateKey, c.name);
+      const extras = { couponCode, discount: couponDiscount };
+      const fallbackPayload = buildBulkTemplatePayload(templateKey, c.name, extras);
       if (!approvedTemplate && !fallbackPayload) {
         toast.error('Select an approved Meta template or use WhatsApp Web.');
         return;
@@ -196,7 +201,7 @@ const BulkWhatsAppPage = () => {
         type: 'template',
         templateName: approvedTemplate?.name || fallbackPayload?.templateName,
         language: approvedTemplate?.language || fallbackPayload?.language,
-        components: approvedTemplate ? buildApprovedTemplateComponents(approvedTemplate, c.name, siteName) : fallbackPayload?.components,
+        components: approvedTemplate ? buildApprovedTemplateComponents(approvedTemplate, c.name, siteName, extras) : fallbackPayload?.components,
       });
       if (res.ok) {
         setSent(prev => new Set(prev).add(c.phone));
