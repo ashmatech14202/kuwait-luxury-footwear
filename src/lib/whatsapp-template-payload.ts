@@ -92,13 +92,30 @@ const bulkTemplateNames: Record<string, string> = {
   referral: 'refer_and_earn',
   weekend_special: 'weekend_special',
   restock: 'back_in_stock',
+  loyalty_coupon: 'loyalty_coupon',
 };
 
-export const buildBulkTemplatePayload = (key: string, customerName: string): WhatsAppTemplatePayload | null => {
+export const buildBulkTemplatePayload = (
+  key: string,
+  customerName: string,
+  extras?: { couponCode?: string; discount?: string },
+): WhatsAppTemplatePayload | null => {
   const templateName = bulkTemplateNames[key];
   if (!templateName) return null;
   if (key === 'video_review') {
     return { type: 'template', templateName, language: 'en', components: bodyParams(customerName || 'Customer', 'your recent order') };
+  }
+  if (key === 'loyalty_coupon') {
+    return {
+      type: 'template',
+      templateName,
+      language: 'en',
+      components: bodyParams(
+        customerName || 'Customer',
+        extras?.couponCode || 'LOYAL15',
+        extras?.discount || '15%',
+      ),
+    };
   }
   return { type: 'template', templateName, language: 'en', components: bodyParams(customerName || 'Customer') };
 };
