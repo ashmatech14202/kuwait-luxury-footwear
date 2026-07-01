@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, CheckCircle, ShieldCheck, Truck, Package, MessageCircle } from 'lucide-react';
+import { ArrowLeft, CheckCircle, ShieldCheck, Truck, Package, MessageCircle, Tag, X } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { useAddOrder, useSettings } from '@/hooks/useDatabase';
 import { getStockAvailabilityIssues } from '@/lib/stock';
@@ -9,6 +9,7 @@ import { useCheckoutLeadAutoSave } from '@/hooks/useCheckoutLeads';
 import { useFacebookTracking } from '@/hooks/useFacebookTracking';
 import { useShippingMethods } from '@/hooks/useShippingMethods';
 import { useLanguage } from '@/context/LanguageContext';
+import { supabase } from '@/integrations/supabase/client';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import StepContactInfo from '@/components/checkout/StepContactInfo';
@@ -35,6 +36,9 @@ const CheckoutPage = () => {
   const [selectedShippingId, setSelectedShippingId] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [form, setForm] = useState({ fullName: '', phone: '', address: '', notes: '' });
+  const [couponInput, setCouponInput] = useState('');
+  const [couponApplying, setCouponApplying] = useState(false);
+  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; type: string; value: number; id: string } | null>(null);
 
   useEffect(() => {
     if (shippingMethods.length > 0 && !selectedShippingId) {
@@ -44,7 +48,44 @@ const CheckoutPage = () => {
 
   const selectedShipping = shippingMethods.find(s => s.id === selectedShippingId);
   const shippingCharge = selectedShipping ? Number(selectedShipping.charge) : 0;
-  const total = cartTotal + shippingCharge;
+  const discount = appliedCoupon
+    ? appliedCoupon.type === 'percentage'
+      ? +(cartTotal * (appliedCoupon.value / 100)).toFixed(3)
+      : Math.min(appliedCoupon.value, cartTotal)
+    : 0;
+  const total = Math.max(0, cartTotal - discount) + shippingCharge;
+
+  const applyCoupon = async () => {
+    const code = couponInput.trim().toUpperCase();
+    if (!code) return;
+    setCouponApplying(true);
+    try {
+      const { data, error } = await supabase
+        .from('coupons')
+        .select('*')
+        .ilike('code', code)
+        .eq('is_active', true)
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) { toast.error('Invalid coupon code'); return; }
+      if (data.expires_at && new Date(data.expires_at) < new Date()) {
+        toast.error('Coupon has expired'); return;
+      }
+      if (data.max_uses && data.used_count >= data.max_uses) {
+        toast.error('Coupon usage limit reached'); return;
+      }
+      if (data.min_order && cartTotal < Number(data.min_order)) {
+        toast.error(`Minimum order ${Number(data.min_order).toFixed(3)} KWD required`); return;
+      }
+      setAppliedCoupon({ id: data.id, code: data.code, type: data.type, value: Number(data.value) });
+      toast.success(`Coupon "${data.code}" applied!`);
+    } catch {
+      toast.error('Could not apply coupon');
+    } finally {
+      setCouponApplying(false);
+    }
+  };
+
 
   // Track initiate checkout
   useEffect(() => {
@@ -127,8 +168,15 @@ const CheckoutPage = () => {
         customer_email: '', customer_phone: form.phone,
         items: orderItems, total, status: 'pending', payment_method: 'cod',
         shipping_address: shippingAddress,
-        notes: `${form.notes}${selectedShipping ? `\nShipping: ${selectedShipping.name} (${shippingCharge === 0 ? 'Free' : shippingCharge + ' KWD'})` : ''}`,
+        notes: `${form.notes}${selectedShipping ? `\nShipping: ${selectedShipping.name} (${shippingCharge === 0 ? 'Free' : shippingCharge + ' KWD'})` : ''}${appliedCoupon ? `\nCoupon: ${appliedCoupon.code} (-${discount.toFixed(3)} KWD)` : ''}`,
       });
+
+      if (appliedCoupon) {
+        supabase.rpc as any;
+        supabase.from('coupons').select('used_count').eq('id', appliedCoupon.id).single().then(({ data }) => {
+          if (data) supabase.from('coupons').update({ used_count: (data.used_count || 0) + 1 }).eq('id', appliedCoupon.id).then(() => {});
+        });
+      }
 
       queryClient.invalidateQueries({ queryKey: ['products'] });
       queryClient.invalidateQueries({ queryKey: ['product-variations'] });
@@ -279,11 +327,61 @@ const CheckoutPage = () => {
                   ))}
                 </div>
 
+                {/* Coupon */}
+                <div className="border-t border-border pt-3">
+                  {appliedCoupon ? (
+                    <div className="flex items-center justify-between bg-green-50 border border-green-200 rounded-md p-2.5">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Tag className="w-4 h-4 text-green-600 shrink-0" />
+                        <div className="min-w-0">
+                          <p className="font-body text-xs font-bold text-green-800 truncate">{appliedCoupon.code}</p>
+                          <p className="font-body text-[11px] text-green-700">-{discount.toFixed(3)} KWD</p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => { setAppliedCoupon(null); setCouponInput(''); }}
+                        className="text-green-700 hover:text-green-900 p-1"
+                        aria-label="Remove coupon"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex gap-2">
+                      <div className="relative flex-1">
+                        <Tag className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="text"
+                          value={couponInput}
+                          onChange={(e) => setCouponInput(e.target.value)}
+                          placeholder="Coupon code"
+                          className="w-full pl-9 pr-3 py-2.5 text-sm font-body border border-border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-primary/30 uppercase"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={applyCoupon}
+                        disabled={couponApplying || !couponInput.trim()}
+                        className="px-4 py-2.5 bg-foreground text-background font-body text-xs font-bold uppercase tracking-wider rounded-md hover:bg-foreground/90 transition-all disabled:opacity-50"
+                      >
+                        {couponApplying ? '...' : 'Apply'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+
                 <div className="border-t border-border pt-3 space-y-2">
                   <div className="flex items-center justify-between font-body text-sm">
                     <span className="text-muted-foreground">{t('checkout.subtotal') || 'Subtotal'}</span>
                     <span className="text-foreground">{cartTotal.toFixed(3)} KWD</span>
                   </div>
+                  {appliedCoupon && (
+                    <div className="flex items-center justify-between font-body text-sm">
+                      <span className="text-green-700">Discount ({appliedCoupon.code})</span>
+                      <span className="text-green-700 font-semibold">-{discount.toFixed(3)} KWD</span>
+                    </div>
+                  )}
                   <div className="flex items-center justify-between font-body text-sm">
                     <span className="text-muted-foreground">{t('checkout.shipping') || 'Shipping'}</span>
                     <span className="text-foreground">
@@ -295,6 +393,7 @@ const CheckoutPage = () => {
                     <span className="font-heading text-lg font-bold text-primary">{total.toFixed(3)} KWD</span>
                   </div>
                 </div>
+
 
                 {/* COD note */}
                 <div className="bg-primary/5 border border-primary/20 rounded-md p-3 text-center">
