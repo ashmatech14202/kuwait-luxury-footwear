@@ -58,25 +58,19 @@ export function clearAttribution() {
  */
 export function getSourceLabel(data: AttributionData | null): string | null {
   if (!data) return null;
-  if (data.utm_source?.toLowerCase().includes('facebook') || data.utm_source?.toLowerCase().includes('fb') || data.fbclid) {
-    return 'Facebook Ads';
-  }
-  if (data.utm_source?.toLowerCase().includes('instagram')) {
-    return 'Instagram Ads';
-  }
-  if (data.utm_source?.toLowerCase().includes('google')) {
-    return 'Google Ads';
-  }
-  if (data.utm_source) {
-    return `Ads: ${data.utm_source}`;
-  }
-  if (data.referrer && !data.referrer.includes(window.location.host)) {
+  const src = (data.utm_source || '').toLowerCase();
+  const ref = (data.referrer || '').toLowerCase();
+  if (src.includes('facebook') || src.includes('fb') || data.fbclid || ref.includes('facebook.com') || ref.includes('fb.com')) return 'Facebook';
+  if (src.includes('instagram') || ref.includes('instagram.com')) return 'Instagram';
+  if (src.includes('tiktok') || ref.includes('tiktok.com')) return 'TikTok';
+  if (src.includes('google') || ref.includes('google.')) return 'Google';
+  if (src.includes('snapchat') || ref.includes('snapchat.com')) return 'Snapchat';
+  if (data.utm_source) return data.utm_source;
+  if (data.referrer) {
     try {
       const url = new URL(data.referrer);
-      return url.hostname.replace(/^www\./, '');
-    } catch {
-      return 'External';
-    }
+      if (url.hostname && !url.hostname.includes(window.location.host)) return url.hostname.replace(/^www\./, '');
+    } catch { /* ignore */ }
   }
-  return null;
+  return 'Direct';
 }

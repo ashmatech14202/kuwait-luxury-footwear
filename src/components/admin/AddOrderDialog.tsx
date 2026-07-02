@@ -10,6 +10,7 @@ import { useShippingMethods } from '@/hooks/useShippingMethods';
 import { useQueryClient } from '@tanstack/react-query';
 import { getStockAvailabilityIssues, orderItemsToStockItems } from '@/lib/stock';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
 
 interface OrderItem {
   productId: string;
@@ -288,6 +289,8 @@ const AddOrderDialog = ({ order, trigger, open: controlledOpen, onOpenChange }: 
         toast.success(`Order ${order.order_number} updated`);
       } else {
         const orderNumber = `ORD-${Date.now().toString(36).toUpperCase()}`;
+        const { data: authData } = await supabase.auth.getUser();
+        const adminEmail = authData?.user?.email || 'admin';
         await addOrder.mutateAsync({
           order_number: orderNumber,
           customer_name: customerName,
@@ -299,7 +302,9 @@ const AddOrderDialog = ({ order, trigger, open: controlledOpen, onOpenChange }: 
           total,
           status,
           payment_method: paymentMethod,
-        });
+          source: 'Admin',
+          source_details: { created_by: adminEmail } as any,
+        } as any);
         queryClient.invalidateQueries({ queryKey: ['products'] });
         queryClient.invalidateQueries({ queryKey: ['product-variations'] });
         toast.success(`Order ${orderNumber} created successfully`);

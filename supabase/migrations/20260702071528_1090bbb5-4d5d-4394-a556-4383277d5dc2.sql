@@ -1,0 +1,1 @@
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS source text, ADD COLUMN IF NOT EXISTS source_details jsonb;

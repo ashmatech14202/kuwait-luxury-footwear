@@ -16,6 +16,7 @@ import StepContactInfo from '@/components/checkout/StepContactInfo';
 import StepShipping from '@/components/checkout/StepShipping';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
+import { getAttribution, getSourceLabel } from '@/lib/attribution';
 
 const CheckoutPage = () => {
   const { items, cartTotal, clearCart } = useCart();
@@ -163,13 +164,17 @@ const CheckoutPage = () => {
     const orderNumber = `ORD${String(Date.now()).slice(-6)}`;
 
     try {
+      const attribution = getAttribution();
+      const sourceLabel = getSourceLabel(attribution) || 'Direct';
       await addOrder.mutateAsync({
         order_number: orderNumber, customer_name: form.fullName,
         customer_email: '', customer_phone: form.phone,
         items: orderItems, total, status: 'pending', payment_method: 'cod',
         shipping_address: shippingAddress,
         notes: `${form.notes}${selectedShipping ? `\nShipping: ${selectedShipping.name} (${shippingCharge === 0 ? 'Free' : shippingCharge + ' KWD'})` : ''}${appliedCoupon ? `\nCoupon: ${appliedCoupon.code} (-${discount.toFixed(3)} KWD)` : ''}`,
-      });
+        source: sourceLabel,
+        source_details: attribution ? (attribution as any) : null,
+      } as any);
 
       if (appliedCoupon) {
         supabase.rpc as any;
