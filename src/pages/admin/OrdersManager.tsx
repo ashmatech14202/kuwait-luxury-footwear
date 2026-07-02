@@ -395,9 +395,25 @@ const OrdersManager = () => {
                     />
                   )}
                   <div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 flex-wrap">
                     <h3 className="font-heading text-lg font-bold uppercase text-foreground">{order.order_number}</h3>
                     <span className={`px-2 py-1 text-xs font-body font-bold rounded-full uppercase ${statusColors[order.status] || ''}`}>{order.status}</span>
+                    {(() => {
+                      const src = ((order as any).source || 'Direct') as string;
+                      const s = src.toLowerCase();
+                      const cls = s.includes('facebook') ? 'bg-blue-100 text-blue-700 border-blue-300'
+                        : s.includes('instagram') ? 'bg-pink-100 text-pink-700 border-pink-300'
+                        : s.includes('tiktok') ? 'bg-slate-900 text-white border-slate-900'
+                        : s.includes('google') ? 'bg-emerald-100 text-emerald-700 border-emerald-300'
+                        : s.includes('snapchat') ? 'bg-yellow-100 text-yellow-700 border-yellow-300'
+                        : s === 'admin' ? 'bg-purple-100 text-purple-700 border-purple-300'
+                        : 'bg-gray-100 text-gray-700 border-gray-300';
+                      return (
+                        <span className={`px-2 py-1 text-[10px] font-body font-bold rounded-full uppercase border ${cls}`} title={JSON.stringify((order as any).source_details || {})}>
+                          {src}
+                        </span>
+                      );
+                    })()}
                   </div>
                   <p className="font-body text-sm text-muted-foreground mt-1">{new Date(order.created_at).toLocaleDateString()}</p>
                   {!driverOnly && (order as any).status_updated_by_email && (
