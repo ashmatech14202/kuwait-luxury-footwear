@@ -32,6 +32,9 @@ const OrdersManager = () => {
   const driverOnly = isDriver && !isAdmin;
   const [statusFilter, setStatusFilter] = useState(driverOnly ? 'shipped' : 'all');
   const [phoneQuery, setPhoneQuery] = useState('');
+  const [dateFilter, setDateFilter] = useState<'all' | 'today' | 'yesterday' | '7d' | '30d' | 'custom'>('all');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
   const [drivers, setDrivers] = useState<{ email: string; name?: string; phone?: string }[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const toggleSelect = (id: string) => setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
@@ -79,8 +82,28 @@ const OrdersManager = () => {
     if (q.length >= 3) {
       list = list.filter(o => (o.customer_phone || '').replace(/\D/g, '').includes(q));
     }
+    if (dateFilter !== 'all') {
+      const now = new Date();
+      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      let from: Date | null = null;
+      let to: Date | null = null;
+      if (dateFilter === 'today') { from = startOfToday; }
+      else if (dateFilter === 'yesterday') { from = new Date(startOfToday.getTime() - 86400000); to = startOfToday; }
+      else if (dateFilter === '7d') { from = new Date(startOfToday.getTime() - 7 * 86400000); }
+      else if (dateFilter === '30d') { from = new Date(startOfToday.getTime() - 30 * 86400000); }
+      else if (dateFilter === 'custom') {
+        if (dateFrom) from = new Date(dateFrom);
+        if (dateTo) to = new Date(dateTo + 'T23:59:59');
+      }
+      list = list.filter(o => {
+        const d = new Date(o.created_at);
+        if (from && d < from) return false;
+        if (to && d > to) return false;
+        return true;
+      });
+    }
     return list;
-  }, [orders, statusFilter, driverOnly, user?.email, phoneQuery]);
+  }, [orders, statusFilter, driverOnly, user?.email, phoneQuery, dateFilter, dateFrom, dateTo]);
 
   // Per-driver settlement: only assigned orders that are not yet settled (cash collected / products returned)
   const driverSettlements = useMemo(() => {
@@ -327,6 +350,37 @@ const OrdersManager = () => {
           )}
           {phoneQuery.replace(/\D/g, '').length >= 3 && (
             <span className="font-body text-xs text-muted-foreground whitespace-nowrap">{filtered.length} match{filtered.length === 1 ? '' : 'es'}</span>
+          )}
+        </div>
+      )}
+      {!driverOnly && (
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <svg className="w-4 h-4 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          {[
+            { key: 'all', label: 'All Dates' },
+            { key: 'today', label: 'Today' },
+            { key: 'yesterday', label: 'Yesterday' },
+            { key: '7d', label: 'Last 7 Days' },
+            { key: '30d', label: 'Last 30 Days' },
+            { key: 'custom', label: 'Custom' },
+          ].map(f => (
+            <button
+              key={f.key}
+              onClick={() => setDateFilter(f.key as any)}
+              className={`px-3 py-1.5 text-xs font-body rounded-md transition-colors ${dateFilter === f.key ? 'bg-primary text-primary-foreground' : 'bg-card border border-border text-muted-foreground hover:text-foreground'}`}
+            >{f.label}</button>
+          ))}
+          {dateFilter === 'custom' && (
+            <div className="flex items-center gap-2">
+              <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)}
+                className="px-3 py-1.5 text-xs font-body border border-border bg-background rounded-md text-foreground focus:outline-none focus:border-primary" />
+              <span className="text-xs text-muted-foreground">to</span>
+              <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)}
+                className="px-3 py-1.5 text-xs font-body border border-border bg-background rounded-md text-foreground focus:outline-none focus:border-primary" />
+            </div>
+          )}
+          {dateFilter !== 'all' && (
+            <span className="font-body text-xs text-muted-foreground whitespace-nowrap ml-auto">{filtered.length} order{filtered.length === 1 ? '' : 's'}</span>
           )}
         </div>
       )}
