@@ -32,6 +32,9 @@ const OrdersManager = () => {
   const driverOnly = isDriver && !isAdmin;
   const [statusFilter, setStatusFilter] = useState(driverOnly ? 'shipped' : 'all');
   const [phoneQuery, setPhoneQuery] = useState('');
+  const [dateFilter, setDateFilter] = useState<'all' | 'today' | 'yesterday' | '7d' | '30d' | 'custom'>('all');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
   const [drivers, setDrivers] = useState<{ email: string; name?: string; phone?: string }[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const toggleSelect = (id: string) => setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
