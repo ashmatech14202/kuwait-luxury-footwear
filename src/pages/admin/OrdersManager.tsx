@@ -82,8 +82,28 @@ const OrdersManager = () => {
     if (q.length >= 3) {
       list = list.filter(o => (o.customer_phone || '').replace(/\D/g, '').includes(q));
     }
+    if (dateFilter !== 'all') {
+      const now = new Date();
+      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      let from: Date | null = null;
+      let to: Date | null = null;
+      if (dateFilter === 'today') { from = startOfToday; }
+      else if (dateFilter === 'yesterday') { from = new Date(startOfToday.getTime() - 86400000); to = startOfToday; }
+      else if (dateFilter === '7d') { from = new Date(startOfToday.getTime() - 7 * 86400000); }
+      else if (dateFilter === '30d') { from = new Date(startOfToday.getTime() - 30 * 86400000); }
+      else if (dateFilter === 'custom') {
+        if (dateFrom) from = new Date(dateFrom);
+        if (dateTo) to = new Date(dateTo + 'T23:59:59');
+      }
+      list = list.filter(o => {
+        const d = new Date(o.created_at);
+        if (from && d < from) return false;
+        if (to && d > to) return false;
+        return true;
+      });
+    }
     return list;
-  }, [orders, statusFilter, driverOnly, user?.email, phoneQuery]);
+  }, [orders, statusFilter, driverOnly, user?.email, phoneQuery, dateFilter, dateFrom, dateTo]);
 
   // Per-driver settlement: only assigned orders that are not yet settled (cash collected / products returned)
   const driverSettlements = useMemo(() => {
