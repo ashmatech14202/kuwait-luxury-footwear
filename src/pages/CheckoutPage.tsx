@@ -16,6 +16,7 @@ import StepContactInfo from '@/components/checkout/StepContactInfo';
 import StepShipping from '@/components/checkout/StepShipping';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
+import { getAttribution, getSourceLabel } from '@/lib/attribution';
 
 const CheckoutPage = () => {
   const { items, cartTotal, clearCart } = useCart();
