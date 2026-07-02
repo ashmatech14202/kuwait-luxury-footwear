@@ -438,6 +438,8 @@ export type Database = {
           products_returned_at: string | null
           products_returned_by_email: string | null
           shipping_address: string
+          source: string | null
+          source_details: Json | null
           status: string
           status_updated_by_email: string | null
           total: number
@@ -471,6 +473,8 @@ export type Database = {
           products_returned_at?: string | null
           products_returned_by_email?: string | null
           shipping_address: string
+          source?: string | null
+          source_details?: Json | null
           status?: string
           status_updated_by_email?: string | null
           total?: number
@@ -504,6 +508,8 @@ export type Database = {
           products_returned_at?: string | null
           products_returned_by_email?: string | null
           shipping_address?: string
+          source?: string | null
+          source_details?: Json | null
           status?: string
           status_updated_by_email?: string | null
           total?: number
