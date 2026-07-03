@@ -74,6 +74,8 @@ const SettingsPage = () => {
     auto_wa_status_cancelled: true,
     auto_wa_status_no_answer: true,
     auto_wa_include_product_links: true,
+  });
+
 
   useEffect(() => {
     if (settings) {
