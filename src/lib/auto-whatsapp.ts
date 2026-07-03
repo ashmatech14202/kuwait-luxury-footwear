@@ -51,7 +51,10 @@ export async function sendOrderStatusWhatsApp(order: {
       .select('*')
       .limit(1)
       .maybeSingle();
-    if (settings && (settings as any).auto_order_whatsapp_enabled === false) return;
+    const s: any = settings || {};
+    if (s.auto_order_whatsapp_enabled === false) return;
+    const perStatusKey = `auto_wa_status_${key}`;
+    if (s[perStatusKey] === false) return;
 
     const enabled = await isWhatsAppCloudEnabled();
     if (!enabled) return;
@@ -75,14 +78,16 @@ export async function sendOrderStatusWhatsApp(order: {
     });
 
     // Follow-up free-form text with product links (only delivers if 24h window is open).
-    const linksText = buildProductLinksText(order.items);
-    if (linksText) {
-      await sendViaCloudAPI({
-        phone,
-        customerName: order.customer_name || undefined,
-        type: 'text',
-        text: linksText,
-      });
+    if (s.auto_wa_include_product_links !== false) {
+      const linksText = buildProductLinksText(order.items);
+      if (linksText) {
+        await sendViaCloudAPI({
+          phone,
+          customerName: order.customer_name || undefined,
+          type: 'text',
+          text: linksText,
+        });
+      }
     }
   } catch (e) {
     console.warn('[auto-whatsapp] failed', e);

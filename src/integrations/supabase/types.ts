@@ -973,6 +973,14 @@ export type Database = {
       site_settings: {
         Row: {
           about_short: string | null
+          auto_order_whatsapp_enabled: boolean
+          auto_wa_include_product_links: boolean
+          auto_wa_status_cancelled: boolean
+          auto_wa_status_confirmed: boolean
+          auto_wa_status_delivered: boolean
+          auto_wa_status_no_answer: boolean
+          auto_wa_status_pending: boolean
+          auto_wa_status_shipped: boolean
           badge_authentic: string | null
           badge_cod: string | null
           badge_free_delivery: string | null
@@ -1035,6 +1043,14 @@ export type Database = {
         }
         Insert: {
           about_short?: string | null
+          auto_order_whatsapp_enabled?: boolean
+          auto_wa_include_product_links?: boolean
+          auto_wa_status_cancelled?: boolean
+          auto_wa_status_confirmed?: boolean
+          auto_wa_status_delivered?: boolean
+          auto_wa_status_no_answer?: boolean
+          auto_wa_status_pending?: boolean
+          auto_wa_status_shipped?: boolean
           badge_authentic?: string | null
           badge_cod?: string | null
           badge_free_delivery?: string | null
@@ -1097,6 +1113,14 @@ export type Database = {
         }
         Update: {
           about_short?: string | null
+          auto_order_whatsapp_enabled?: boolean
+          auto_wa_include_product_links?: boolean
+          auto_wa_status_cancelled?: boolean
+          auto_wa_status_confirmed?: boolean
+          auto_wa_status_delivered?: boolean
+          auto_wa_status_no_answer?: boolean
+          auto_wa_status_pending?: boolean
+          auto_wa_status_shipped?: boolean
           badge_authentic?: string | null
           badge_cod?: string | null
           badge_free_delivery?: string | null
