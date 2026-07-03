@@ -324,6 +324,50 @@ const SettingsPage = () => {
           </p>
         </Section>
 
+        <Section title="Automatic Order WhatsApp Messages">
+          <p className="font-body text-xs text-muted-foreground -mt-2">
+            Automatically send a WhatsApp message to the customer when an order is placed or its status changes. Requires WhatsApp Cloud API to be enabled above.
+          </p>
+
+          {(() => {
+            const Toggle = ({ field, title, desc }: { field: string; title: string; desc?: string }) => (
+              <label className={`flex items-center justify-between gap-3 p-3 rounded-md border ${form[field] ? 'border-primary bg-primary/5' : 'border-border bg-secondary/40'} cursor-pointer`}>
+                <div className="flex-1">
+                  <span className="font-body text-sm text-foreground font-semibold block">{title}</span>
+                  {desc && <span className="font-body text-xs text-muted-foreground">{desc}</span>}
+                </div>
+                <button type="button" role="switch" aria-checked={!!form[field]}
+                  onClick={() => setForm(prev => ({ ...prev, [field]: !prev[field] }))}
+                  className={`relative inline-flex h-6 w-11 shrink-0 rounded-full transition-colors ${form[field] ? 'bg-primary' : 'bg-muted-foreground/30'}`}>
+                  <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform mt-0.5 ${form[field] ? 'translate-x-5' : 'translate-x-0.5'}`} />
+                </button>
+              </label>
+            );
+            return (
+              <div className="space-y-3">
+                <Toggle field="auto_order_whatsapp_enabled"
+                  title="Master switch — Auto WhatsApp for orders"
+                  desc="Turn OFF to disable ALL automatic order WhatsApp messages." />
+                <div className={`space-y-2 pl-3 border-l-2 ${form.auto_order_whatsapp_enabled ? 'border-primary/40' : 'border-border opacity-50 pointer-events-none'}`}>
+                  <p className="font-body text-xs uppercase tracking-wider text-muted-foreground pt-2">Per status</p>
+                  <Toggle field="auto_wa_status_pending" title="🆕 Order Received (Pending)" desc="Sent right after the customer places an order." />
+                  <Toggle field="auto_wa_status_confirmed" title="✅ Order Confirmed" />
+                  <Toggle field="auto_wa_status_shipped" title="🚚 Order Shipped" />
+                  <Toggle field="auto_wa_status_delivered" title="📦 Order Delivered" />
+                  <Toggle field="auto_wa_status_cancelled" title="❌ Order Cancelled" />
+                  <Toggle field="auto_wa_status_no_answer" title="📞 No Answer" />
+                  <p className="font-body text-xs uppercase tracking-wider text-muted-foreground pt-2">Extras</p>
+                  <Toggle field="auto_wa_include_product_links"
+                    title="🛍️ Include product links"
+                    desc="Send a follow-up message with links to the ordered products." />
+                </div>
+              </div>
+            );
+          })()}
+        </Section>
+
+
+
 
         <Section title="Social Media Links">
           <div className="grid grid-cols-2 gap-4">
