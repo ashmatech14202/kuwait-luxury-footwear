@@ -106,6 +106,14 @@ const SettingsPage = () => {
         whatsapp_default_template: s.whatsapp_default_template || '',
         whatsapp_auto_reply_enabled: !!(s as any).whatsapp_auto_reply_enabled,
         whatsapp_auto_reply_extra_prompt: (s as any).whatsapp_auto_reply_extra_prompt || '',
+        auto_order_whatsapp_enabled: (s as any).auto_order_whatsapp_enabled !== false,
+        auto_wa_status_pending: (s as any).auto_wa_status_pending !== false,
+        auto_wa_status_confirmed: (s as any).auto_wa_status_confirmed !== false,
+        auto_wa_status_shipped: (s as any).auto_wa_status_shipped !== false,
+        auto_wa_status_delivered: (s as any).auto_wa_status_delivered !== false,
+        auto_wa_status_cancelled: (s as any).auto_wa_status_cancelled !== false,
+        auto_wa_status_no_answer: (s as any).auto_wa_status_no_answer !== false,
+        auto_wa_include_product_links: (s as any).auto_wa_include_product_links !== false,
       });
     }
   }, [settings, defaultWhatsAppCallbackUrl]);
