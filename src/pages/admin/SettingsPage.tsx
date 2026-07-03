@@ -66,7 +66,14 @@ const SettingsPage = () => {
     whatsapp_phone_number_id: '', whatsapp_access_token: '', whatsapp_business_account_id: '',
     whatsapp_verify_token: '', whatsapp_callback_url: '', whatsapp_app_secret: '', whatsapp_default_template: '',
     whatsapp_auto_reply_enabled: false, whatsapp_auto_reply_extra_prompt: '',
-  });
+    auto_order_whatsapp_enabled: true,
+    auto_wa_status_pending: true,
+    auto_wa_status_confirmed: true,
+    auto_wa_status_shipped: true,
+    auto_wa_status_delivered: true,
+    auto_wa_status_cancelled: true,
+    auto_wa_status_no_answer: true,
+    auto_wa_include_product_links: true,
 
   useEffect(() => {
     if (settings) {
