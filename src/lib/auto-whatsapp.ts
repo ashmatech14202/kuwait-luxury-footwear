@@ -51,7 +51,10 @@ export async function sendOrderStatusWhatsApp(order: {
       .select('*')
       .limit(1)
       .maybeSingle();
-    if (settings && (settings as any).auto_order_whatsapp_enabled === false) return;
+    const s: any = settings || {};
+    if (s.auto_order_whatsapp_enabled === false) return;
+    const perStatusKey = `auto_wa_status_${key}`;
+    if (s[perStatusKey] === false) return;
 
     const enabled = await isWhatsAppCloudEnabled();
     if (!enabled) return;
