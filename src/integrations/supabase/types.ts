@@ -350,6 +350,8 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          last_messaged_at: string | null
+          message_count: number
           name: string
           notes: string | null
           phone: string
@@ -360,6 +362,8 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          last_messaged_at?: string | null
+          message_count?: number
           name?: string
           notes?: string | null
           phone: string
@@ -370,6 +374,8 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          last_messaged_at?: string | null
+          message_count?: number
           name?: string
           notes?: string | null
           phone?: string
