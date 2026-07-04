@@ -73,13 +73,16 @@ const ImportedCustomersPage = () => {
   const [useCloud, setUseCloud] = useState(cloudEnabled);
   useEffect(() => { setUseCloud(cloudEnabled); }, [cloudEnabled]);
 
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [sent, setSent] = useState<Set<string>>(new Set());
+  const [filterMode, setFilterMode] = useState<FilterMode>('unmessaged');
+  const [selected, setSelected] = useState<Map<string, SelectedRec>>(new Map());
+  const [batchSize, setBatchSize] = useState<number>(1000);
+  const [batching, setBatching] = useState(false);
 
   const [waOpen, setWaOpen] = useState(false);
-  const [waTarget, setWaTarget] = useState<{ name: string; phone: string } | null>(null);
+  const [waTarget, setWaTarget] = useState<{ id?: string; name: string; phone: string } | null>(null);
   const [templateKey, setTemplateKey] = useState('elite');
   const [message, setMessage] = useState(templates.elite);
+
 
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkTemplateKey, setBulkTemplateKey] = useState('elite');
