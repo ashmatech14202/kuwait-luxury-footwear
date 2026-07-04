@@ -1,11 +1,14 @@
 import { useMemo, useState } from 'react';
-import { Sparkles, Search, Loader2, Package, TrendingUp, AlertCircle, Check } from 'lucide-react';
+import { Sparkles, Search, Loader2, Package, TrendingUp, AlertCircle, Check, FolderTree } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useProducts } from '@/hooks/useDatabase';
+import { useCategories } from '@/hooks/useCategories';
+import { useAllProductCategories } from '@/hooks/useProductCategories';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 
@@ -38,16 +41,51 @@ const priorityStyle: Record<string, string> = {
 
 const SupplierOrderAIPage = () => {
   const { data: products = [], isLoading } = useProducts();
+  const { data: categories = [] } = useCategories();
+  const { data: productCategories = [] } = useAllProductCategories();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState('');
+  const [categoryId, setCategoryId] = useState<string>('all');
   const [days, setDays] = useState(60);
   const [leadDays, setLeadDays] = useState(30);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<AIResult | null>(null);
 
+  // Map: categoryId -> Set(productId)
+  const categoryProductMap = useMemo(() => {
+    const m = new Map<string, Set<string>>();
+    for (const link of productCategories) {
+      if (!m.has(link.category_id)) m.set(link.category_id, new Set());
+      m.get(link.category_id)!.add(link.product_id);
+    }
+    return m;
+  }, [productCategories]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return products;
+    let list = products;
+    if (categoryId !== 'all') {
+      const ids = categoryProductMap.get(categoryId) || new Set();
+      list = list.filter(p => ids.has(p.id));
+    }
+    if (!q) return list;
+    return list.filter(p => (p.name || '').toLowerCase().includes(q) || (p.brand || '').toLowerCase().includes(q));
+  }, [products, search, categoryId, categoryProductMap]);
+
+  const planFullCategory = () => {
+    if (categoryId === 'all') {
+      toast({ title: 'Select a category first', variant: 'destructive' });
+      return;
+    }
+    const ids = categoryProductMap.get(categoryId) || new Set();
+    if (ids.size === 0) {
+      toast({ title: 'No products in this category', variant: 'destructive' });
+      return;
+    }
+    setSelected(new Set(ids));
+    toast({ title: `Selected ${ids.size} products from category` });
+  };
+
     return products.filter(p => (p.name || '').toLowerCase().includes(q) || (p.brand || '').toLowerCase().includes(q));
   }, [products, search]);
 
