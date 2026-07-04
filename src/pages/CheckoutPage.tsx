@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, CheckCircle, ShieldCheck, Truck, Package, MessageCircle, Tag, X } from 'lucide-react';
+import { ArrowLeft, CheckCircle, ShieldCheck, Truck, Package, MessageCircle, Tag, X, CreditCard, Banknote } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { useAddOrder, useSettings } from '@/hooks/useDatabase';
 import { getStockAvailabilityIssues } from '@/lib/stock';
@@ -8,6 +8,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCheckoutLeadAutoSave } from '@/hooks/useCheckoutLeads';
 import { useFacebookTracking } from '@/hooks/useFacebookTracking';
 import { useShippingMethods } from '@/hooks/useShippingMethods';
+import { usePaymentMethods } from '@/hooks/usePaymentMethods';
 import { useLanguage } from '@/context/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
 import Navbar from '@/components/Navbar';
@@ -25,8 +26,9 @@ const CheckoutPage = () => {
   const { fbTrackInitiateCheckout, fbTrackPurchase } = useFacebookTracking();
   const { save: saveCheckoutLead, markCompleted: markLeadCompleted } = useCheckoutLeadAutoSave();
   const { data: shippingMethods = [] } = useShippingMethods(true);
+  const { data: paymentMethods = [] } = usePaymentMethods(true);
   const { data: settings } = useSettings();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const queryClient = useQueryClient();
 
   const whatsappNumber = ((settings as any)?.whatsapp_number || '').replace(/\D/g, '');
@@ -35,6 +37,7 @@ const CheckoutPage = () => {
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [orderId, setOrderId] = useState('');
   const [selectedShippingId, setSelectedShippingId] = useState('');
+  const [selectedPaymentId, setSelectedPaymentId] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [form, setForm] = useState({ fullName: '', phone: '', address: '', notes: '' });
   const [couponInput, setCouponInput] = useState('');
@@ -47,7 +50,14 @@ const CheckoutPage = () => {
     }
   }, [shippingMethods]);
 
+  useEffect(() => {
+    if (paymentMethods.length > 0 && !selectedPaymentId) {
+      setSelectedPaymentId(paymentMethods[0].id);
+    }
+  }, [paymentMethods]);
+
   const selectedShipping = shippingMethods.find(s => s.id === selectedShippingId);
+  const selectedPayment = paymentMethods.find(p => p.id === selectedPaymentId);
   const shippingCharge = selectedShipping ? Number(selectedShipping.charge) : 0;
   const discount = appliedCoupon
     ? appliedCoupon.type === 'percentage'
@@ -169,9 +179,10 @@ const CheckoutPage = () => {
       await addOrder.mutateAsync({
         order_number: orderNumber, customer_name: form.fullName,
         customer_email: '', customer_phone: form.phone,
-        items: orderItems, total, status: 'pending', payment_method: 'cod',
+        items: orderItems, total, status: 'pending',
+        payment_method: selectedPayment ? (selectedPayment.is_cod ? 'cod' : selectedPayment.name) : 'cod',
         shipping_address: shippingAddress,
-        notes: `${form.notes}${selectedShipping ? `\nShipping: ${selectedShipping.name} (${shippingCharge === 0 ? 'Free' : shippingCharge + ' KWD'})` : ''}${appliedCoupon ? `\nCoupon: ${appliedCoupon.code} (-${discount.toFixed(3)} KWD)` : ''}`,
+        notes: `${form.notes}${selectedShipping ? `\nShipping: ${selectedShipping.name} (${shippingCharge === 0 ? 'Free' : shippingCharge + ' KWD'})` : ''}${selectedPayment ? `\nPayment: ${selectedPayment.name}` : ''}${appliedCoupon ? `\nCoupon: ${appliedCoupon.code} (-${discount.toFixed(3)} KWD)` : ''}`,
         source: sourceLabel,
         source_details: attribution ? (attribution as any) : null,
       } as any);
@@ -217,7 +228,27 @@ const CheckoutPage = () => {
           <p className="font-body text-muted-foreground mb-2">
             {t('checkout.title')} <span className="font-bold text-primary">{orderId}</span> {t('checkout.order_placed')}
           </p>
-          <p className="font-body text-muted-foreground mb-8">{t('checkout.payment_cod')}</p>
+          {selectedPayment ? (
+            <div className="max-w-md mx-auto mb-8 bg-card border border-border rounded-lg p-4 text-left">
+              <p className="font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">Payment Method</p>
+              <p className="font-body text-sm font-bold text-foreground">
+                {language === 'ar' && selectedPayment.name_ar ? selectedPayment.name_ar : selectedPayment.name}
+              </p>
+              {(language === 'ar' && selectedPayment.instructions_ar ? selectedPayment.instructions_ar : selectedPayment.instructions) && (
+                <p className="font-body text-xs text-muted-foreground mt-1 whitespace-pre-wrap">
+                  {language === 'ar' && selectedPayment.instructions_ar ? selectedPayment.instructions_ar : selectedPayment.instructions}
+                </p>
+              )}
+              {!selectedPayment.is_cod && selectedPayment.account_details && (
+                <div className="mt-3 p-3 bg-muted/50 border border-border rounded-md">
+                  <p className="font-body text-[11px] uppercase tracking-wider text-muted-foreground mb-1">Send Payment To</p>
+                  <p className="font-body text-sm text-foreground whitespace-pre-wrap">{selectedPayment.account_details}</p>
+                </div>
+              )}
+            </div>
+          ) : (
+            <p className="font-body text-muted-foreground mb-8">{t('checkout.payment_cod')}</p>
+          )}
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link to="/shop" className="inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground px-8 py-3 font-body text-sm font-bold tracking-wider uppercase hover:bg-primary/90 transition-all rounded-md">
               {t('checkout.continue_shopping')}
@@ -300,7 +331,56 @@ const CheckoutPage = () => {
                   />
                 </section>
               )}
+
+              {/* Payment Method */}
+              {paymentMethods.length > 0 && (
+                <section className="bg-card border border-border rounded-xl p-5 md:p-6 shadow-sm">
+                  <h2 className="font-heading text-base font-bold uppercase tracking-wider text-foreground mb-4 flex items-center gap-2">
+                    <CreditCard className="w-4 h-4 text-primary" />
+                    {t('checkout.payment_method') || 'Payment Method'}
+                  </h2>
+                  <div className="space-y-3">
+                    {paymentMethods.map(pm => {
+                      const isSel = selectedPaymentId === pm.id;
+                      const displayName = language === 'ar' && pm.name_ar ? pm.name_ar : pm.name;
+                      const displayInstr = language === 'ar' && pm.instructions_ar ? pm.instructions_ar : pm.instructions;
+                      return (
+                        <label
+                          key={pm.id}
+                          className={`flex items-start gap-3 p-4 border-2 rounded-lg cursor-pointer transition-all ${
+                            isSel ? 'border-primary bg-primary/5 shadow-sm' : 'border-border hover:border-primary/30'
+                          }`}
+                        >
+                          <input type="radio" name="payment" value={pm.id} checked={isSel}
+                            onChange={() => setSelectedPaymentId(pm.id)} className="sr-only" />
+                          <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 transition-colors ${
+                            isSel ? 'border-primary' : 'border-muted-foreground'
+                          }`}>
+                            {isSel && <div className="w-2.5 h-2.5 rounded-full bg-primary" />}
+                          </div>
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2">
+                              {pm.is_cod ? <Banknote className="w-4 h-4 text-primary" /> : <CreditCard className="w-4 h-4 text-primary" />}
+                              <p className="font-body text-sm font-bold text-foreground">{displayName}</p>
+                            </div>
+                            {displayInstr && (
+                              <p className="font-body text-xs text-muted-foreground mt-1">{displayInstr}</p>
+                            )}
+                            {isSel && pm.account_details && !pm.is_cod && (
+                              <div className="mt-2 p-2 bg-muted/50 border border-border rounded-md">
+                                <p className="font-body text-[11px] uppercase tracking-wider text-muted-foreground mb-1">Payment Details</p>
+                                <p className="font-body text-xs text-foreground whitespace-pre-wrap">{pm.account_details}</p>
+                              </div>
+                            )}
+                          </div>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
             </div>
+
 
             {/* Right: Summary + Place Order */}
             <aside className="lg:sticky lg:top-24 lg:self-start">
@@ -400,11 +480,19 @@ const CheckoutPage = () => {
                 </div>
 
 
-                {/* COD note */}
-                <div className="bg-primary/5 border border-primary/20 rounded-md p-3 text-center">
-                  <p className="font-body text-xs font-semibold text-foreground">💵 {t('checkout.cod') || 'Cash on Delivery'}</p>
-                  <p className="font-body text-[11px] text-muted-foreground mt-0.5">{t('checkout.cod_desc') || 'Pay when you receive your order'}</p>
-                </div>
+                {/* Selected payment note */}
+                {selectedPayment && (
+                  <div className="bg-primary/5 border border-primary/20 rounded-md p-3 text-center">
+                    <p className="font-body text-xs font-semibold text-foreground">
+                      {selectedPayment.is_cod ? '💵' : '💳'} {language === 'ar' && selectedPayment.name_ar ? selectedPayment.name_ar : selectedPayment.name}
+                    </p>
+                    {(language === 'ar' && selectedPayment.instructions_ar ? selectedPayment.instructions_ar : selectedPayment.instructions) && (
+                      <p className="font-body text-[11px] text-muted-foreground mt-0.5">
+                        {language === 'ar' && selectedPayment.instructions_ar ? selectedPayment.instructions_ar : selectedPayment.instructions}
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 <button
                   type="button"

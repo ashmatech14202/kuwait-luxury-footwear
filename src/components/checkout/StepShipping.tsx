@@ -80,19 +80,6 @@ const StepShipping = ({ methods, selectedId, onSelect }: StepShippingProps) => {
         );
       })}
 
-      {/* Payment info */}
-      <div className="mt-6 pt-4 border-t border-border">
-        <h3 className="font-body text-xs uppercase tracking-wider text-muted-foreground mb-3">{t('checkout.payment_method')}</h3>
-        <div className="flex items-center gap-3 p-4 border-2 border-primary rounded-lg bg-primary/5">
-          <div className="w-4 h-4 rounded-full border-2 border-primary flex items-center justify-center">
-            <div className="w-2 h-2 rounded-full bg-primary" />
-          </div>
-          <div>
-            <p className="font-body text-sm font-bold text-foreground">{t('checkout.cod')}</p>
-            <p className="font-body text-xs text-muted-foreground">{t('checkout.cod_desc')}</p>
-          </div>
-        </div>
-      </div>
     </div>
   );
 };

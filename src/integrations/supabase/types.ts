@@ -580,6 +580,48 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_methods: {
+        Row: {
+          account_details: string
+          created_at: string
+          id: string
+          instructions: string
+          instructions_ar: string
+          is_active: boolean
+          is_cod: boolean
+          name: string
+          name_ar: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          account_details?: string
+          created_at?: string
+          id?: string
+          instructions?: string
+          instructions_ar?: string
+          is_active?: boolean
+          is_cod?: boolean
+          name: string
+          name_ar?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          account_details?: string
+          created_at?: string
+          id?: string
+          instructions?: string
+          instructions_ar?: string
+          is_active?: boolean
+          is_cod?: boolean
+          name?: string
+          name_ar?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       product_categories: {
         Row: {
           category_id: string

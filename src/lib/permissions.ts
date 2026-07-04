@@ -18,6 +18,7 @@ export const PERMISSION_SECTIONS: { key: string; label: string }[] = [
   { key: 'marketing', label: 'Marketing' },
   { key: 'bulk_whatsapp', label: 'Bulk WhatsApp' },
   { key: 'shipping', label: 'Shipping Methods' },
+  { key: 'payments', label: 'Payment Methods' },
   { key: 'pages', label: 'Pages' },
   { key: 'team', label: 'Team & Drivers' },
   { key: 'employees', label: 'Employees & Salary' },
