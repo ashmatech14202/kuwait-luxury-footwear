@@ -11,6 +11,8 @@ import SendWhatsAppDialog from '@/components/admin/SendWhatsAppDialog';
 import { useAdminAuth } from '@/hooks/useAdminAuth';
 import { callAssignRole } from '@/lib/assign-role';
 import { logActivity } from '@/lib/activity-log';
+import CheckoutLeadsManager from './CheckoutLeadsManager';
+import { useCheckoutLeads } from '@/hooks/useCheckoutLeads';
 const statusColors: Record<string, string> = {
   pending: 'bg-yellow-100 text-yellow-700',
   confirmed: 'bg-blue-100 text-blue-700',
