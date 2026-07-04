@@ -117,12 +117,13 @@ const ImportedCustomersPage = () => {
   };
 
 
-  useEffect(() => { load(); /* eslint-disable-next-line */ }, [page]);
+  useEffect(() => { load(); /* eslint-disable-next-line */ }, [page, filterMode]);
   useEffect(() => {
     const t = setTimeout(() => { setPage(0); load(); }, 300);
     return () => clearTimeout(t);
     // eslint-disable-next-line
   }, [search]);
+
 
   const deleteCustomer = async (c: ImportedCustomer) => {
     if (!window.confirm(`Delete ${c.name || c.phone}?`)) return;
