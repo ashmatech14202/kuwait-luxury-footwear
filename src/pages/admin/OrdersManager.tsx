@@ -262,7 +262,32 @@ const OrdersManager = () => {
         {!driverOnly && <AddOrderDialog />}
       </div>
 
-      {driverOnly && mySettlement && (
+      {!driverOnly && (
+        <div className="mb-6 flex gap-2 border-b border-border">
+          <button
+            onClick={() => setView('orders')}
+            className={`px-4 py-2 font-body text-sm font-semibold uppercase tracking-wider transition-colors border-b-2 -mb-px ${
+              view === 'orders' ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            Orders <span className="ml-1 text-xs opacity-70">({orders.length})</span>
+          </button>
+          <button
+            onClick={() => setView('leads')}
+            className={`px-4 py-2 font-body text-sm font-semibold uppercase tracking-wider transition-colors border-b-2 -mb-px ${
+              view === 'leads' ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            Checkout Leads <span className="ml-1 text-xs opacity-70">({leads.length})</span>
+          </button>
+        </div>
+      )}
+
+      {view === 'leads' && !driverOnly ? (
+        <CheckoutLeadsManager />
+      ) : (
+        <>
+
         <div className="mb-6 bg-card border border-border rounded-lg p-4">
           <h2 className="font-heading text-sm font-bold uppercase tracking-wider text-foreground mb-3">My Settlement</h2>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3 text-center">
