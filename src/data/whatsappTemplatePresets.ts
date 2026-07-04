@@ -26,7 +26,7 @@ export const TEMPLATE_PRESETS: TemplatePreset[] = [
     name: 'order_received',
     language: 'en',
     category: 'UTILITY',
-    body: `Hi {{1}},\n\nThank you for your order {{2}} at ${SITE}!\nTotal: {{3}}\n\nWe have received your order and will confirm it shortly.`,
+    body: `Hi {{1}},\n\nThank you for your order {{2}} at ${SITE}!\nTotal: {{3}}\n\nWe have received your order and will confirm it shortly.\n\nPlease reply to this message to confirm your order or if you have any questions. We're here to help! 💬`,
     footer: SITE,
     variables: ['Customer name', 'Order number', 'Total amount'],
   },
