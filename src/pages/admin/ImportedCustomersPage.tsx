@@ -197,23 +197,78 @@ const ImportedCustomersPage = () => {
     setWaOpen(false);
   };
 
-  const toggle = (phone: string) => {
-    const next = new Set(selected);
-    next.has(phone) ? next.delete(phone) : next.add(phone);
-    setSelected(next);
+  const toggle = (c: ImportedCustomer) => {
+    setSelected(prev => {
+      const next = new Map(prev);
+      next.has(c.phone) ? next.delete(c.phone) : next.set(c.phone, { id: c.id, name: c.name, phone: c.phone });
+      return next;
+    });
   };
 
   const toggleAllOnPage = () => {
-    const allSelected = imported.every(c => selected.has(c.phone));
-    const next = new Set(selected);
-    if (allSelected) imported.forEach(c => next.delete(c.phone));
-    else imported.forEach(c => next.add(c.phone));
-    setSelected(next);
+    setSelected(prev => {
+      const next = new Map(prev);
+      const allSelected = imported.every(c => next.has(c.phone));
+      if (allSelected) imported.forEach(c => next.delete(c.phone));
+      else imported.forEach(c => next.set(c.phone, { id: c.id, name: c.name, phone: c.phone }));
+      return next;
+    });
+  };
+
+  const clearSelection = () => setSelected(new Map());
+
+  // Select the next N unmessaged contacts (across all pages)
+  const selectNextBatch = async () => {
+    const n = Math.max(1, Math.min(5000, Number(batchSize) || 1000));
+    setBatching(true);
+    try {
+      const { data, error } = await (supabase as any)
+        .from('imported_customers')
+        .select('id,name,phone')
+        .is('last_messaged_at', null)
+        .order('created_at', { ascending: false })
+        .limit(n);
+      if (error) throw error;
+      const rows = (data || []) as SelectedRec[];
+      if (rows.length === 0) {
+        toast.info('No unmessaged contacts left');
+      } else {
+        setSelected(prev => {
+          const next = new Map(prev);
+          for (const r of rows) if (sanitizePhone(r.phone)) next.set(r.phone, r);
+          return next;
+        });
+        toast.success(`Selected ${rows.length} unmessaged contacts`);
+      }
+    } catch (e: any) {
+      toast.error(e.message);
+    } finally {
+      setBatching(false);
+    }
+  };
+
+  const markMessaged = async (phones: string[]) => {
+    if (phones.length === 0) return;
+    const chunkSize = 200;
+    for (let i = 0; i < phones.length; i += chunkSize) {
+      const chunk = phones.slice(i, i + chunkSize);
+      await (supabase as any).rpc('bump_imported_messaged', { _phones: chunk }).then(async (r: any) => {
+        if (r.error) {
+          // fallback: per-row update if RPC missing
+          for (const p of chunk) {
+            await (supabase as any)
+              .from('imported_customers')
+              .update({ last_messaged_at: new Date().toISOString(), message_count: 1 })
+              .eq('phone', p);
+          }
+        }
+      });
+    }
   };
 
   const sendBulk = async () => {
-    const pending = imported.filter(c => selected.has(c.phone) && !sent.has(c.phone) && sanitizePhone(c.phone));
-    if (pending.length === 0) return toast.info('No selected pending recipients on this page');
+    const pending = Array.from(selected.values()).filter(c => sanitizePhone(c.phone));
+    if (pending.length === 0) return toast.info('No selected recipients');
 
     if (useCloud) {
       const payload = buildBulkTemplatePayload(bulkTemplateKey, 'Customer');
@@ -225,6 +280,7 @@ const ImportedCustomersPage = () => {
       setSending(true);
       toast.info(`Sending ${pending.length}…`);
       let ok = 0, fail = 0;
+      const succeededPhones: string[] = [];
       for (const c of pending) {
         const namePayload = buildBulkTemplatePayload(bulkTemplateKey, c.name || 'Customer')!;
         const res = await sendViaCloudAPI({
@@ -233,14 +289,10 @@ const ImportedCustomersPage = () => {
           customerName: c.name,
           ...namePayload,
         });
-        if (res.ok) {
-          ok++;
-          setSent(prev => new Set(prev).add(c.phone));
-        } else {
-          fail++;
-        }
+        if (res.ok) { ok++; succeededPhones.push(c.phone); } else { fail++; }
         await new Promise(r => setTimeout(r, 220));
       }
+      await markMessaged(succeededPhones);
       setSending(false);
       toast.success(`Done — ${ok} sent, ${fail} failed`);
       logActivity({
@@ -250,6 +302,8 @@ const ImportedCustomersPage = () => {
         description: `Cloud API bulk to ${pending.length} imported — ${templateLabels[bulkTemplateKey]} (ok ${ok}, fail ${fail})`,
       });
       setBulkOpen(false);
+      clearSelection();
+      load();
       return;
     }
 
@@ -258,12 +312,16 @@ const ImportedCustomersPage = () => {
       setTimeout(() => {
         const url = `https://wa.me/${sanitizePhone(c.phone)}?text=${encodeURIComponent(renderMessage(bulkMessage, c.name))}`;
         window.open(url, '_blank', 'noopener,noreferrer');
-        setSent(prev => new Set(prev).add(c.phone));
       }, i * 600);
     });
+    // Optimistically mark all as messaged (web mode doesn't confirm delivery)
+    await markMessaged(pending.map(c => c.phone));
     toast.success(`Opening ${pending.length} WhatsApp chats…`);
     setBulkOpen(false);
+    clearSelection();
+    load();
   };
+
 
   const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
   const selectedCount = imported.filter(c => selected.has(c.phone)).length;
