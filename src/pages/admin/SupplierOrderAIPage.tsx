@@ -86,8 +86,8 @@ const SupplierOrderAIPage = () => {
     toast({ title: `Selected ${ids.size} products from category` });
   };
 
-    return products.filter(p => (p.name || '').toLowerCase().includes(q) || (p.brand || '').toLowerCase().includes(q));
-  }, [products, search]);
+
+
 
   const toggle = (id: string) => {
     setSelected(prev => {
