@@ -50,7 +50,14 @@ const CheckoutPage = () => {
     }
   }, [shippingMethods]);
 
+  useEffect(() => {
+    if (paymentMethods.length > 0 && !selectedPaymentId) {
+      setSelectedPaymentId(paymentMethods[0].id);
+    }
+  }, [paymentMethods]);
+
   const selectedShipping = shippingMethods.find(s => s.id === selectedShippingId);
+  const selectedPayment = paymentMethods.find(p => p.id === selectedPaymentId);
   const shippingCharge = selectedShipping ? Number(selectedShipping.charge) : 0;
   const discount = appliedCoupon
     ? appliedCoupon.type === 'percentage'
