@@ -726,6 +726,8 @@ const OrdersManager = () => {
           );
         })}
       </div>
+      </>
+      )}
     </div>
   );
 };
