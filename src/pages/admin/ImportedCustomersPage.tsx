@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Phone, MessageCircle, Trash2, Send, Search, X, Upload, Cloud, Users } from 'lucide-react';
+import { Phone, MessageCircle, Trash2, Send, Search, X, Upload, Cloud, Users, CheckCircle2, RotateCcw, ListPlus, Filter } from 'lucide-react';
 import { toast } from 'sonner';
 import { logActivity } from '@/lib/activity-log';
 import { sendViaCloudAPI } from '@/lib/whatsapp-send';
@@ -23,7 +23,13 @@ type ImportedCustomer = {
   notes: string;
   source: string;
   created_at: string;
+  last_messaged_at: string | null;
+  message_count: number;
 };
+
+type FilterMode = 'all' | 'unmessaged' | 'messaged';
+type SelectedRec = { id: string; name: string; phone: string };
+
 
 // Templates use SAME keys as Bulk page so Cloud API can map to approved templates.
 const templates: Record<string, string> = {
@@ -67,13 +73,16 @@ const ImportedCustomersPage = () => {
   const [useCloud, setUseCloud] = useState(cloudEnabled);
   useEffect(() => { setUseCloud(cloudEnabled); }, [cloudEnabled]);
 
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [sent, setSent] = useState<Set<string>>(new Set());
+  const [filterMode, setFilterMode] = useState<FilterMode>('unmessaged');
+  const [selected, setSelected] = useState<Map<string, SelectedRec>>(new Map());
+  const [batchSize, setBatchSize] = useState<number>(1000);
+  const [batching, setBatching] = useState(false);
 
   const [waOpen, setWaOpen] = useState(false);
-  const [waTarget, setWaTarget] = useState<{ name: string; phone: string } | null>(null);
+  const [waTarget, setWaTarget] = useState<{ id?: string; name: string; phone: string } | null>(null);
   const [templateKey, setTemplateKey] = useState('elite');
   const [message, setMessage] = useState(templates.elite);
+
 
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkTemplateKey, setBulkTemplateKey] = useState('elite');
@@ -91,10 +100,13 @@ const ImportedCustomersPage = () => {
     let query = (supabase as any)
       .from('imported_customers')
       .select('*', { count: 'exact' })
+      .order('last_messaged_at', { ascending: true, nullsFirst: true })
       .order('created_at', { ascending: false })
       .range(from, to);
     const s = search.trim();
     if (s) query = query.or(`name.ilike.%${s}%,phone.ilike.%${s}%`);
+    if (filterMode === 'unmessaged') query = query.is('last_messaged_at', null);
+    if (filterMode === 'messaged') query = query.not('last_messaged_at', 'is', null);
     const { data, error, count: c } = await query;
     if (error) toast.error(error.message);
     else {
@@ -104,12 +116,14 @@ const ImportedCustomersPage = () => {
     setLoading(false);
   };
 
-  useEffect(() => { load(); /* eslint-disable-next-line */ }, [page]);
+
+  useEffect(() => { load(); /* eslint-disable-next-line */ }, [page, filterMode]);
   useEffect(() => {
     const t = setTimeout(() => { setPage(0); load(); }, 300);
     return () => clearTimeout(t);
     // eslint-disable-next-line
   }, [search]);
+
 
   const deleteCustomer = async (c: ImportedCustomer) => {
     if (!window.confirm(`Delete ${c.name || c.phone}?`)) return;
@@ -181,26 +195,90 @@ const ImportedCustomersPage = () => {
         description: `WhatsApp Web → imported ${waTarget.name} (${waTarget.phone}) — ${templateLabels[templateKey]}`,
       });
     }
+    await markMessaged([waTarget.phone]);
     setWaOpen(false);
+    load();
   };
 
-  const toggle = (phone: string) => {
-    const next = new Set(selected);
-    next.has(phone) ? next.delete(phone) : next.add(phone);
-    setSelected(next);
+
+  const toggle = (c: ImportedCustomer) => {
+    setSelected(prev => {
+      const next = new Map(prev);
+      next.has(c.phone) ? next.delete(c.phone) : next.set(c.phone, { id: c.id, name: c.name, phone: c.phone });
+      return next;
+    });
   };
 
   const toggleAllOnPage = () => {
-    const allSelected = imported.every(c => selected.has(c.phone));
-    const next = new Set(selected);
-    if (allSelected) imported.forEach(c => next.delete(c.phone));
-    else imported.forEach(c => next.add(c.phone));
-    setSelected(next);
+    setSelected(prev => {
+      const next = new Map(prev);
+      const allSelected = imported.every(c => next.has(c.phone));
+      if (allSelected) imported.forEach(c => next.delete(c.phone));
+      else imported.forEach(c => next.set(c.phone, { id: c.id, name: c.name, phone: c.phone }));
+      return next;
+    });
   };
 
+  const clearSelection = () => setSelected(new Map());
+
+  // Select the next N unmessaged contacts (across all pages)
+  const selectNextBatch = async () => {
+    const n = Math.max(1, Math.min(5000, Number(batchSize) || 1000));
+    setBatching(true);
+    try {
+      const { data, error } = await (supabase as any)
+        .from('imported_customers')
+        .select('id,name,phone')
+        .is('last_messaged_at', null)
+        .order('created_at', { ascending: false })
+        .limit(n);
+      if (error) throw error;
+      const rows = (data || []) as SelectedRec[];
+      if (rows.length === 0) {
+        toast.info('No unmessaged contacts left');
+      } else {
+        setSelected(prev => {
+          const next = new Map(prev);
+          for (const r of rows) if (sanitizePhone(r.phone)) next.set(r.phone, r);
+          return next;
+        });
+        toast.success(`Selected ${rows.length} unmessaged contacts`);
+      }
+    } catch (e: any) {
+      toast.error(e.message);
+    } finally {
+      setBatching(false);
+    }
+  };
+
+  const markMessaged = async (phones: string[]) => {
+    if (phones.length === 0) return;
+    const now = new Date().toISOString();
+    const chunkSize = 200;
+    for (let i = 0; i < phones.length; i += chunkSize) {
+      const chunk = phones.slice(i, i + chunkSize);
+      // Fetch current counts, then update in bulk
+      const { data: rows } = await (supabase as any)
+        .from('imported_customers')
+        .select('id,message_count')
+        .in('phone', chunk);
+      if (rows && rows.length > 0) {
+        await Promise.all(
+          (rows as { id: string; message_count: number }[]).map(r =>
+            (supabase as any)
+              .from('imported_customers')
+              .update({ last_messaged_at: now, message_count: (r.message_count || 0) + 1 })
+              .eq('id', r.id)
+          )
+        );
+      }
+    }
+  };
+
+
   const sendBulk = async () => {
-    const pending = imported.filter(c => selected.has(c.phone) && !sent.has(c.phone) && sanitizePhone(c.phone));
-    if (pending.length === 0) return toast.info('No selected pending recipients on this page');
+    const pending = Array.from(selected.values()).filter(c => sanitizePhone(c.phone));
+    if (pending.length === 0) return toast.info('No selected recipients');
 
     if (useCloud) {
       const payload = buildBulkTemplatePayload(bulkTemplateKey, 'Customer');
@@ -212,6 +290,7 @@ const ImportedCustomersPage = () => {
       setSending(true);
       toast.info(`Sending ${pending.length}…`);
       let ok = 0, fail = 0;
+      const succeededPhones: string[] = [];
       for (const c of pending) {
         const namePayload = buildBulkTemplatePayload(bulkTemplateKey, c.name || 'Customer')!;
         const res = await sendViaCloudAPI({
@@ -220,14 +299,10 @@ const ImportedCustomersPage = () => {
           customerName: c.name,
           ...namePayload,
         });
-        if (res.ok) {
-          ok++;
-          setSent(prev => new Set(prev).add(c.phone));
-        } else {
-          fail++;
-        }
+        if (res.ok) { ok++; succeededPhones.push(c.phone); } else { fail++; }
         await new Promise(r => setTimeout(r, 220));
       }
+      await markMessaged(succeededPhones);
       setSending(false);
       toast.success(`Done — ${ok} sent, ${fail} failed`);
       logActivity({
@@ -237,6 +312,8 @@ const ImportedCustomersPage = () => {
         description: `Cloud API bulk to ${pending.length} imported — ${templateLabels[bulkTemplateKey]} (ok ${ok}, fail ${fail})`,
       });
       setBulkOpen(false);
+      clearSelection();
+      load();
       return;
     }
 
@@ -245,15 +322,21 @@ const ImportedCustomersPage = () => {
       setTimeout(() => {
         const url = `https://wa.me/${sanitizePhone(c.phone)}?text=${encodeURIComponent(renderMessage(bulkMessage, c.name))}`;
         window.open(url, '_blank', 'noopener,noreferrer');
-        setSent(prev => new Set(prev).add(c.phone));
       }, i * 600);
     });
+    // Optimistically mark all as messaged (web mode doesn't confirm delivery)
+    await markMessaged(pending.map(c => c.phone));
     toast.success(`Opening ${pending.length} WhatsApp chats…`);
     setBulkOpen(false);
+    clearSelection();
+    load();
   };
 
+
   const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
-  const selectedCount = imported.filter(c => selected.has(c.phone)).length;
+  const selectedCount = selected.size;
+  const pageSelectedAll = imported.length > 0 && imported.every(c => selected.has(c.phone));
+
 
   return (
     <div>
@@ -287,12 +370,41 @@ const ImportedCustomersPage = () => {
       </div>
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 border border-border rounded-md bg-card p-0.5">
+            <Filter className="w-3.5 h-3.5 text-muted-foreground ml-2" />
+            {(['unmessaged','all','messaged'] as FilterMode[]).map(m => (
+              <button
+                key={m}
+                onClick={() => { setFilterMode(m); setPage(0); }}
+                className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+                  filterMode === m ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {m === 'unmessaged' ? 'Not messaged' : m === 'messaged' ? 'Messaged' : 'All'}
+              </button>
+            ))}
+          </div>
           <Button size="sm" variant="outline" onClick={toggleAllOnPage}>
-            {imported.length > 0 && imported.every(c => selected.has(c.phone)) ? 'Deselect page' : 'Select page'}
+            {pageSelectedAll ? 'Deselect page' : 'Select page'}
           </Button>
-          {sent.size > 0 && (
-            <Button size="sm" variant="ghost" onClick={() => setSent(new Set())}>Reset sent ({sent.size})</Button>
+          <div className="flex items-center gap-1">
+            <Input
+              type="number"
+              min={1}
+              max={5000}
+              value={batchSize}
+              onChange={e => setBatchSize(Number(e.target.value) || 1000)}
+              className="h-8 w-20"
+            />
+            <Button size="sm" variant="default" disabled={batching} onClick={selectNextBatch} className="gap-1">
+              <ListPlus className="w-3.5 h-3.5" /> {batching ? 'Loading…' : `Pick next ${batchSize}`}
+            </Button>
+          </div>
+          {selectedCount > 0 && (
+            <Button size="sm" variant="ghost" onClick={clearSelection} className="gap-1">
+              <RotateCcw className="w-3.5 h-3.5" /> Clear ({selectedCount})
+            </Button>
           )}
         </div>
         <div className="relative">
@@ -310,6 +422,7 @@ const ImportedCustomersPage = () => {
           )}
         </div>
       </div>
+
 
       {loading ? (
         <p className="text-center py-6 text-muted-foreground text-sm">Loading…</p>
@@ -330,15 +443,24 @@ const ImportedCustomersPage = () => {
                 </tr>
               </thead>
               <tbody>
-                {imported.map(c => (
-                  <tr key={c.id} className={`border-b border-border last:border-0 transition-colors ${sent.has(c.phone) ? 'bg-green-50/50' : 'hover:bg-secondary/50'}`}>
+                {imported.map(c => {
+                  const isMessaged = !!c.last_messaged_at;
+                  return (
+                  <tr key={c.id} className={`border-b border-border last:border-0 transition-colors ${isMessaged ? 'bg-green-50/40' : 'hover:bg-secondary/50'}`}>
                     <td className="p-3">
-                      <Checkbox checked={selected.has(c.phone)} onCheckedChange={() => toggle(c.phone)} />
+                      <Checkbox checked={selected.has(c.phone)} onCheckedChange={() => toggle(c)} />
                     </td>
                     <td className="p-3">
                       <div className="flex items-center gap-3">
                         <div className="w-9 h-9 bg-primary/10 rounded-full flex items-center justify-center font-heading font-bold text-primary">{(c.name || '?').charAt(0).toUpperCase()}</div>
-                        <p className="font-body text-sm font-semibold text-foreground">{c.name || '—'}</p>
+                        <div>
+                          <p className="font-body text-sm font-semibold text-foreground">{c.name || '—'}</p>
+                          {isMessaged && (
+                            <p className="text-[10px] text-green-700 flex items-center gap-1 mt-0.5">
+                              <CheckCircle2 className="w-3 h-3" /> Sent {new Date(c.last_messaged_at!).toLocaleDateString()} · {c.message_count}×
+                            </p>
+                          )}
+                        </div>
                       </div>
                     </td>
                     <td className="p-3">
@@ -353,7 +475,9 @@ const ImportedCustomersPage = () => {
                       </div>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
+
               </tbody>
             </table>
           </div>
