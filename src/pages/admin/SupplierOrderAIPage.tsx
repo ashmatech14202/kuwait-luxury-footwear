@@ -1,11 +1,14 @@
 import { useMemo, useState } from 'react';
-import { Sparkles, Search, Loader2, Package, TrendingUp, AlertCircle, Check } from 'lucide-react';
+import { Sparkles, Search, Loader2, Package, TrendingUp, AlertCircle, Check, FolderTree } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useProducts } from '@/hooks/useDatabase';
+import { useCategories } from '@/hooks/useCategories';
+import { useAllProductCategories } from '@/hooks/useProductCategories';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 
@@ -38,18 +41,53 @@ const priorityStyle: Record<string, string> = {
 
 const SupplierOrderAIPage = () => {
   const { data: products = [], isLoading } = useProducts();
+  const { data: categories = [] } = useCategories();
+  const { data: productCategories = [] } = useAllProductCategories();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState('');
+  const [categoryId, setCategoryId] = useState<string>('all');
   const [days, setDays] = useState(60);
   const [leadDays, setLeadDays] = useState(30);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<AIResult | null>(null);
 
+  // Map: categoryId -> Set(productId)
+  const categoryProductMap = useMemo(() => {
+    const m = new Map<string, Set<string>>();
+    for (const link of productCategories) {
+      if (!m.has(link.category_id)) m.set(link.category_id, new Set());
+      m.get(link.category_id)!.add(link.product_id);
+    }
+    return m;
+  }, [productCategories]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return products;
-    return products.filter(p => (p.name || '').toLowerCase().includes(q) || (p.brand || '').toLowerCase().includes(q));
-  }, [products, search]);
+    let list = products;
+    if (categoryId !== 'all') {
+      const ids = categoryProductMap.get(categoryId) || new Set();
+      list = list.filter(p => ids.has(p.id));
+    }
+    if (!q) return list;
+    return list.filter(p => (p.name || '').toLowerCase().includes(q) || (p.brand || '').toLowerCase().includes(q));
+  }, [products, search, categoryId, categoryProductMap]);
+
+  const planFullCategory = () => {
+    if (categoryId === 'all') {
+      toast({ title: 'Select a category first', variant: 'destructive' });
+      return;
+    }
+    const ids = categoryProductMap.get(categoryId) || new Set();
+    if (ids.size === 0) {
+      toast({ title: 'No products in this category', variant: 'destructive' });
+      return;
+    }
+    setSelected(new Set(ids));
+    toast({ title: `Selected ${ids.size} products from category` });
+  };
+
+
+
 
   const toggle = (id: string) => {
     setSelected(prev => {
@@ -113,14 +151,33 @@ const SupplierOrderAIPage = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative flex-1 min-w-[200px]">
+          <div className="flex items-center gap-2 min-w-[220px]">
+            <FolderTree className="w-4 h-4 text-muted-foreground" />
+            <Select value={categoryId} onValueChange={setCategoryId}>
+              <SelectTrigger className="w-[220px]"><SelectValue placeholder="All categories" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All categories</SelectItem>
+                {categories.map(c => {
+                  const count = categoryProductMap.get(c.id)?.size || 0;
+                  return <SelectItem key={c.id} value={c.id}>{c.name} ({count})</SelectItem>;
+                })}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="relative flex-1 min-w-[180px]">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input className="pl-8" placeholder="Search products…" value={search} onChange={e => setSearch(e.target.value)} />
           </div>
+          {categoryId !== 'all' && (
+            <Button variant="default" size="sm" onClick={planFullCategory}>
+              <Sparkles className="w-4 h-4 mr-1" /> Plan full category
+            </Button>
+          )}
           <Button variant="outline" size="sm" onClick={selectAll}>Select all ({filtered.length})</Button>
           <Button variant="outline" size="sm" onClick={clearAll}>Clear</Button>
           <Badge variant="secondary">{selected.size} selected</Badge>
         </div>
+
 
         <div className="max-h-[340px] overflow-y-auto border rounded-md divide-y">
           {isLoading && <div className="p-4 text-sm text-muted-foreground">Loading products…</div>}
