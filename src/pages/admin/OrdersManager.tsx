@@ -287,7 +287,7 @@ const OrdersManager = () => {
         <CheckoutLeadsManager />
       ) : (
         <>
-
+      {driverOnly && mySettlement && (
         <div className="mb-6 bg-card border border-border rounded-lg p-4">
           <h2 className="font-heading text-sm font-bold uppercase tracking-wider text-foreground mb-3">My Settlement</h2>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3 text-center">
