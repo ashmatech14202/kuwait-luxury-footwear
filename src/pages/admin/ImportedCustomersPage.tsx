@@ -100,10 +100,13 @@ const ImportedCustomersPage = () => {
     let query = (supabase as any)
       .from('imported_customers')
       .select('*', { count: 'exact' })
+      .order('last_messaged_at', { ascending: true, nullsFirst: true })
       .order('created_at', { ascending: false })
       .range(from, to);
     const s = search.trim();
     if (s) query = query.or(`name.ilike.%${s}%,phone.ilike.%${s}%`);
+    if (filterMode === 'unmessaged') query = query.is('last_messaged_at', null);
+    if (filterMode === 'messaged') query = query.not('last_messaged_at', 'is', null);
     const { data, error, count: c } = await query;
     if (error) toast.error(error.message);
     else {
@@ -112,6 +115,7 @@ const ImportedCustomersPage = () => {
     }
     setLoading(false);
   };
+
 
   useEffect(() => { load(); /* eslint-disable-next-line */ }, [page]);
   useEffect(() => {
