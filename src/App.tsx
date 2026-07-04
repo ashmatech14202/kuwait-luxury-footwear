@@ -105,6 +105,7 @@ const App = () => (
                 <Route path="settings" element={<ProtectedAdminRoute permission="settings"><SettingsPage /></ProtectedAdminRoute>} />
                 <Route path="marketing" element={<ProtectedAdminRoute permission="marketing"><MarketingTrackingPage /></ProtectedAdminRoute>} />
                 <Route path="shipping" element={<ProtectedAdminRoute permission="shipping"><ShippingMethodsManager /></ProtectedAdminRoute>} />
+                <Route path="payments" element={<ProtectedAdminRoute permission="payments"><PaymentMethodsManager /></ProtectedAdminRoute>} />
                 <Route path="reviews" element={<ProtectedAdminRoute permission="reviews"><ReviewsManager /></ProtectedAdminRoute>} />
                 <Route path="pages" element={<ProtectedAdminRoute permission="pages"><PagesManager /></ProtectedAdminRoute>} />
                 <Route path="reply-maker" element={<ProtectedAdminRoute permission="reply_maker"><ReplyMakerPage /></ProtectedAdminRoute>} />
