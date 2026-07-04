@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Phone, MessageCircle, Trash2, Send, Search, X, Upload, Cloud, Users } from 'lucide-react';
+import { Phone, MessageCircle, Trash2, Send, Search, X, Upload, Cloud, Users, CheckCircle2, RotateCcw, ListPlus, Filter } from 'lucide-react';
 import { toast } from 'sonner';
 import { logActivity } from '@/lib/activity-log';
 import { sendViaCloudAPI } from '@/lib/whatsapp-send';
@@ -23,7 +23,13 @@ type ImportedCustomer = {
   notes: string;
   source: string;
   created_at: string;
+  last_messaged_at: string | null;
+  message_count: number;
 };
+
+type FilterMode = 'all' | 'unmessaged' | 'messaged';
+type SelectedRec = { id: string; name: string; phone: string };
+
 
 // Templates use SAME keys as Bulk page so Cloud API can map to approved templates.
 const templates: Record<string, string> = {
