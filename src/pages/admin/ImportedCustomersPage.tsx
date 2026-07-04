@@ -253,22 +253,28 @@ const ImportedCustomersPage = () => {
 
   const markMessaged = async (phones: string[]) => {
     if (phones.length === 0) return;
+    const now = new Date().toISOString();
     const chunkSize = 200;
     for (let i = 0; i < phones.length; i += chunkSize) {
       const chunk = phones.slice(i, i + chunkSize);
-      await (supabase as any).rpc('bump_imported_messaged', { _phones: chunk }).then(async (r: any) => {
-        if (r.error) {
-          // fallback: per-row update if RPC missing
-          for (const p of chunk) {
-            await (supabase as any)
+      // Fetch current counts, then update in bulk
+      const { data: rows } = await (supabase as any)
+        .from('imported_customers')
+        .select('id,message_count')
+        .in('phone', chunk);
+      if (rows && rows.length > 0) {
+        await Promise.all(
+          (rows as { id: string; message_count: number }[]).map(r =>
+            (supabase as any)
               .from('imported_customers')
-              .update({ last_messaged_at: new Date().toISOString(), message_count: 1 })
-              .eq('phone', p);
-          }
-        }
-      });
+              .update({ last_messaged_at: now, message_count: (r.message_count || 0) + 1 })
+              .eq('id', r.id)
+          )
+        );
+      }
     }
   };
+
 
   const sendBulk = async () => {
     const pending = Array.from(selected.values()).filter(c => sanitizePhone(c.phone));
