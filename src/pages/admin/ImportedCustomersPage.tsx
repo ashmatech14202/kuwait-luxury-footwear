@@ -195,8 +195,11 @@ const ImportedCustomersPage = () => {
         description: `WhatsApp Web → imported ${waTarget.name} (${waTarget.phone}) — ${templateLabels[templateKey]}`,
       });
     }
+    await markMessaged([waTarget.phone]);
     setWaOpen(false);
+    load();
   };
+
 
   const toggle = (c: ImportedCustomer) => {
     setSelected(prev => {
