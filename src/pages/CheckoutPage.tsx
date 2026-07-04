@@ -228,7 +228,27 @@ const CheckoutPage = () => {
           <p className="font-body text-muted-foreground mb-2">
             {t('checkout.title')} <span className="font-bold text-primary">{orderId}</span> {t('checkout.order_placed')}
           </p>
-          <p className="font-body text-muted-foreground mb-8">{t('checkout.payment_cod')}</p>
+          {selectedPayment ? (
+            <div className="max-w-md mx-auto mb-8 bg-card border border-border rounded-lg p-4 text-left">
+              <p className="font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">Payment Method</p>
+              <p className="font-body text-sm font-bold text-foreground">
+                {language === 'ar' && selectedPayment.name_ar ? selectedPayment.name_ar : selectedPayment.name}
+              </p>
+              {(language === 'ar' && selectedPayment.instructions_ar ? selectedPayment.instructions_ar : selectedPayment.instructions) && (
+                <p className="font-body text-xs text-muted-foreground mt-1 whitespace-pre-wrap">
+                  {language === 'ar' && selectedPayment.instructions_ar ? selectedPayment.instructions_ar : selectedPayment.instructions}
+                </p>
+              )}
+              {!selectedPayment.is_cod && selectedPayment.account_details && (
+                <div className="mt-3 p-3 bg-muted/50 border border-border rounded-md">
+                  <p className="font-body text-[11px] uppercase tracking-wider text-muted-foreground mb-1">Send Payment To</p>
+                  <p className="font-body text-sm text-foreground whitespace-pre-wrap">{selectedPayment.account_details}</p>
+                </div>
+              )}
+            </div>
+          ) : (
+            <p className="font-body text-muted-foreground mb-8">{t('checkout.payment_cod')}</p>
+          )}
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link to="/shop" className="inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground px-8 py-3 font-body text-sm font-bold tracking-wider uppercase hover:bg-primary/90 transition-all rounded-md">
               {t('checkout.continue_shopping')}
