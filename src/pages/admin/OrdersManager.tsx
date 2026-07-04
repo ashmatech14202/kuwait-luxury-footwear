@@ -11,6 +11,8 @@ import SendWhatsAppDialog from '@/components/admin/SendWhatsAppDialog';
 import { useAdminAuth } from '@/hooks/useAdminAuth';
 import { callAssignRole } from '@/lib/assign-role';
 import { logActivity } from '@/lib/activity-log';
+import CheckoutLeadsManager from './CheckoutLeadsManager';
+import { useCheckoutLeads } from '@/hooks/useCheckoutLeads';
 const statusColors: Record<string, string> = {
   pending: 'bg-yellow-100 text-yellow-700',
   confirmed: 'bg-blue-100 text-blue-700',
@@ -25,11 +27,13 @@ const statuses = ['pending', 'confirmed', 'shipped', 'delivered', 'undelivered',
 
 const OrdersManager = () => {
   const { data: orders = [], isLoading } = useOrders();
+  const { data: leads = [] } = useCheckoutLeads();
   const updateStatus = useUpdateOrderStatus();
   const updateOrder = useUpdateOrder();
   const deleteOrder = useDeleteOrder();
   const { isDriver, isAdmin, user } = useAdminAuth();
   const driverOnly = isDriver && !isAdmin;
+  const [view, setView] = useState<'orders' | 'leads'>('orders');
   const [statusFilter, setStatusFilter] = useState(driverOnly ? 'shipped' : 'all');
   const [phoneQuery, setPhoneQuery] = useState('');
   const [dateFilter, setDateFilter] = useState<'all' | 'today' | 'yesterday' | '7d' | '30d' | 'custom'>('all');
@@ -258,6 +262,31 @@ const OrdersManager = () => {
         {!driverOnly && <AddOrderDialog />}
       </div>
 
+      {!driverOnly && (
+        <div className="mb-6 flex gap-2 border-b border-border">
+          <button
+            onClick={() => setView('orders')}
+            className={`px-4 py-2 font-body text-sm font-semibold uppercase tracking-wider transition-colors border-b-2 -mb-px ${
+              view === 'orders' ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            Orders <span className="ml-1 text-xs opacity-70">({orders.length})</span>
+          </button>
+          <button
+            onClick={() => setView('leads')}
+            className={`px-4 py-2 font-body text-sm font-semibold uppercase tracking-wider transition-colors border-b-2 -mb-px ${
+              view === 'leads' ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            Checkout Leads <span className="ml-1 text-xs opacity-70">({leads.length})</span>
+          </button>
+        </div>
+      )}
+
+      {view === 'leads' && !driverOnly ? (
+        <CheckoutLeadsManager />
+      ) : (
+        <>
       {driverOnly && mySettlement && (
         <div className="mb-6 bg-card border border-border rounded-lg p-4">
           <h2 className="font-heading text-sm font-bold uppercase tracking-wider text-foreground mb-3">My Settlement</h2>
@@ -697,6 +726,8 @@ const OrdersManager = () => {
           );
         })}
       </div>
+      </>
+      )}
     </div>
   );
 };
