@@ -34,6 +34,7 @@ import AnalyticsPage from "./pages/admin/AnalyticsPage.tsx";
 import VisitorAnalyticsPage from "./pages/admin/VisitorAnalyticsPage.tsx";
 import BestSellersPage from "./pages/admin/BestSellersPage.tsx";
 import ShippingMethodsManager from "./pages/admin/ShippingMethodsManager.tsx";
+import PaymentMethodsManager from "./pages/admin/PaymentMethodsManager.tsx";
 import ReviewsManager from "./pages/admin/ReviewsManager.tsx";
 import CustomersPage from "./pages/admin/CustomersPage.tsx";
 import SettingsPage from "./pages/admin/SettingsPage.tsx";
