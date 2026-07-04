@@ -433,15 +433,24 @@ const ImportedCustomersPage = () => {
                 </tr>
               </thead>
               <tbody>
-                {imported.map(c => (
-                  <tr key={c.id} className={`border-b border-border last:border-0 transition-colors ${sent.has(c.phone) ? 'bg-green-50/50' : 'hover:bg-secondary/50'}`}>
+                {imported.map(c => {
+                  const isMessaged = !!c.last_messaged_at;
+                  return (
+                  <tr key={c.id} className={`border-b border-border last:border-0 transition-colors ${isMessaged ? 'bg-green-50/40' : 'hover:bg-secondary/50'}`}>
                     <td className="p-3">
-                      <Checkbox checked={selected.has(c.phone)} onCheckedChange={() => toggle(c.phone)} />
+                      <Checkbox checked={selected.has(c.phone)} onCheckedChange={() => toggle(c)} />
                     </td>
                     <td className="p-3">
                       <div className="flex items-center gap-3">
                         <div className="w-9 h-9 bg-primary/10 rounded-full flex items-center justify-center font-heading font-bold text-primary">{(c.name || '?').charAt(0).toUpperCase()}</div>
-                        <p className="font-body text-sm font-semibold text-foreground">{c.name || '—'}</p>
+                        <div>
+                          <p className="font-body text-sm font-semibold text-foreground">{c.name || '—'}</p>
+                          {isMessaged && (
+                            <p className="text-[10px] text-green-700 flex items-center gap-1 mt-0.5">
+                              <CheckCircle2 className="w-3 h-3" /> Sent {new Date(c.last_messaged_at!).toLocaleDateString()} · {c.message_count}×
+                            </p>
+                          )}
+                        </div>
                       </div>
                     </td>
                     <td className="p-3">
@@ -456,7 +465,9 @@ const ImportedCustomersPage = () => {
                       </div>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
+
               </tbody>
             </table>
           </div>
