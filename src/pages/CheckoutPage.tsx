@@ -37,6 +37,7 @@ const CheckoutPage = () => {
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [orderId, setOrderId] = useState('');
   const [selectedShippingId, setSelectedShippingId] = useState('');
+  const [selectedPaymentId, setSelectedPaymentId] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [form, setForm] = useState({ fullName: '', phone: '', address: '', notes: '' });
   const [couponInput, setCouponInput] = useState('');
