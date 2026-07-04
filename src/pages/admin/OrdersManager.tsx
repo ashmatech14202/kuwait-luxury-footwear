@@ -27,11 +27,13 @@ const statuses = ['pending', 'confirmed', 'shipped', 'delivered', 'undelivered',
 
 const OrdersManager = () => {
   const { data: orders = [], isLoading } = useOrders();
+  const { data: leads = [] } = useCheckoutLeads();
   const updateStatus = useUpdateOrderStatus();
   const updateOrder = useUpdateOrder();
   const deleteOrder = useDeleteOrder();
   const { isDriver, isAdmin, user } = useAdminAuth();
   const driverOnly = isDriver && !isAdmin;
+  const [view, setView] = useState<'orders' | 'leads'>('orders');
   const [statusFilter, setStatusFilter] = useState(driverOnly ? 'shipped' : 'all');
   const [phoneQuery, setPhoneQuery] = useState('');
   const [dateFilter, setDateFilter] = useState<'all' | 'today' | 'yesterday' | '7d' | '30d' | 'custom'>('all');
