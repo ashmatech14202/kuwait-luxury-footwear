@@ -151,14 +151,33 @@ const SupplierOrderAIPage = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative flex-1 min-w-[200px]">
+          <div className="flex items-center gap-2 min-w-[220px]">
+            <FolderTree className="w-4 h-4 text-muted-foreground" />
+            <Select value={categoryId} onValueChange={setCategoryId}>
+              <SelectTrigger className="w-[220px]"><SelectValue placeholder="All categories" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All categories</SelectItem>
+                {categories.map(c => {
+                  const count = categoryProductMap.get(c.id)?.size || 0;
+                  return <SelectItem key={c.id} value={c.id}>{c.name} ({count})</SelectItem>;
+                })}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="relative flex-1 min-w-[180px]">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input className="pl-8" placeholder="Search products…" value={search} onChange={e => setSearch(e.target.value)} />
           </div>
+          {categoryId !== 'all' && (
+            <Button variant="default" size="sm" onClick={planFullCategory}>
+              <Sparkles className="w-4 h-4 mr-1" /> Plan full category
+            </Button>
+          )}
           <Button variant="outline" size="sm" onClick={selectAll}>Select all ({filtered.length})</Button>
           <Button variant="outline" size="sm" onClick={clearAll}>Clear</Button>
           <Badge variant="secondary">{selected.size} selected</Badge>
         </div>
+
 
         <div className="max-h-[340px] overflow-y-auto border rounded-md divide-y">
           {isLoading && <div className="p-4 text-sm text-muted-foreground">Loading products…</div>}
