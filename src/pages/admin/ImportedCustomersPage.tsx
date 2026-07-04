@@ -324,7 +324,9 @@ const ImportedCustomersPage = () => {
 
 
   const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
-  const selectedCount = imported.filter(c => selected.has(c.phone)).length;
+  const selectedCount = selected.size;
+  const pageSelectedAll = imported.length > 0 && imported.every(c => selected.has(c.phone));
+
 
   return (
     <div>
