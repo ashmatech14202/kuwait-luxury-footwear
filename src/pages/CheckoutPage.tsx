@@ -460,11 +460,19 @@ const CheckoutPage = () => {
                 </div>
 
 
-                {/* COD note */}
-                <div className="bg-primary/5 border border-primary/20 rounded-md p-3 text-center">
-                  <p className="font-body text-xs font-semibold text-foreground">💵 {t('checkout.cod') || 'Cash on Delivery'}</p>
-                  <p className="font-body text-[11px] text-muted-foreground mt-0.5">{t('checkout.cod_desc') || 'Pay when you receive your order'}</p>
-                </div>
+                {/* Selected payment note */}
+                {selectedPayment && (
+                  <div className="bg-primary/5 border border-primary/20 rounded-md p-3 text-center">
+                    <p className="font-body text-xs font-semibold text-foreground">
+                      {selectedPayment.is_cod ? '💵' : '💳'} {language === 'ar' && selectedPayment.name_ar ? selectedPayment.name_ar : selectedPayment.name}
+                    </p>
+                    {(language === 'ar' && selectedPayment.instructions_ar ? selectedPayment.instructions_ar : selectedPayment.instructions) && (
+                      <p className="font-body text-[11px] text-muted-foreground mt-0.5">
+                        {language === 'ar' && selectedPayment.instructions_ar ? selectedPayment.instructions_ar : selectedPayment.instructions}
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 <button
                   type="button"
