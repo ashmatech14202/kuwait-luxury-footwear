@@ -311,7 +311,56 @@ const CheckoutPage = () => {
                   />
                 </section>
               )}
+
+              {/* Payment Method */}
+              {paymentMethods.length > 0 && (
+                <section className="bg-card border border-border rounded-xl p-5 md:p-6 shadow-sm">
+                  <h2 className="font-heading text-base font-bold uppercase tracking-wider text-foreground mb-4 flex items-center gap-2">
+                    <CreditCard className="w-4 h-4 text-primary" />
+                    {t('checkout.payment_method') || 'Payment Method'}
+                  </h2>
+                  <div className="space-y-3">
+                    {paymentMethods.map(pm => {
+                      const isSel = selectedPaymentId === pm.id;
+                      const displayName = language === 'ar' && pm.name_ar ? pm.name_ar : pm.name;
+                      const displayInstr = language === 'ar' && pm.instructions_ar ? pm.instructions_ar : pm.instructions;
+                      return (
+                        <label
+                          key={pm.id}
+                          className={`flex items-start gap-3 p-4 border-2 rounded-lg cursor-pointer transition-all ${
+                            isSel ? 'border-primary bg-primary/5 shadow-sm' : 'border-border hover:border-primary/30'
+                          }`}
+                        >
+                          <input type="radio" name="payment" value={pm.id} checked={isSel}
+                            onChange={() => setSelectedPaymentId(pm.id)} className="sr-only" />
+                          <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 transition-colors ${
+                            isSel ? 'border-primary' : 'border-muted-foreground'
+                          }`}>
+                            {isSel && <div className="w-2.5 h-2.5 rounded-full bg-primary" />}
+                          </div>
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2">
+                              {pm.is_cod ? <Banknote className="w-4 h-4 text-primary" /> : <CreditCard className="w-4 h-4 text-primary" />}
+                              <p className="font-body text-sm font-bold text-foreground">{displayName}</p>
+                            </div>
+                            {displayInstr && (
+                              <p className="font-body text-xs text-muted-foreground mt-1">{displayInstr}</p>
+                            )}
+                            {isSel && pm.account_details && !pm.is_cod && (
+                              <div className="mt-2 p-2 bg-muted/50 border border-border rounded-md">
+                                <p className="font-body text-[11px] uppercase tracking-wider text-muted-foreground mb-1">Payment Details</p>
+                                <p className="font-body text-xs text-foreground whitespace-pre-wrap">{pm.account_details}</p>
+                              </div>
+                            )}
+                          </div>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
             </div>
+
 
             {/* Right: Summary + Place Order */}
             <aside className="lg:sticky lg:top-24 lg:self-start">
