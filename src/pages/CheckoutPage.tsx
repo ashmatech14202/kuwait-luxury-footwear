@@ -179,9 +179,10 @@ const CheckoutPage = () => {
       await addOrder.mutateAsync({
         order_number: orderNumber, customer_name: form.fullName,
         customer_email: '', customer_phone: form.phone,
-        items: orderItems, total, status: 'pending', payment_method: 'cod',
+        items: orderItems, total, status: 'pending',
+        payment_method: selectedPayment ? (selectedPayment.is_cod ? 'cod' : selectedPayment.name) : 'cod',
         shipping_address: shippingAddress,
-        notes: `${form.notes}${selectedShipping ? `\nShipping: ${selectedShipping.name} (${shippingCharge === 0 ? 'Free' : shippingCharge + ' KWD'})` : ''}${appliedCoupon ? `\nCoupon: ${appliedCoupon.code} (-${discount.toFixed(3)} KWD)` : ''}`,
+        notes: `${form.notes}${selectedShipping ? `\nShipping: ${selectedShipping.name} (${shippingCharge === 0 ? 'Free' : shippingCharge + ' KWD'})` : ''}${selectedPayment ? `\nPayment: ${selectedPayment.name}` : ''}${appliedCoupon ? `\nCoupon: ${appliedCoupon.code} (-${discount.toFixed(3)} KWD)` : ''}`,
         source: sourceLabel,
         source_details: attribution ? (attribution as any) : null,
       } as any);
