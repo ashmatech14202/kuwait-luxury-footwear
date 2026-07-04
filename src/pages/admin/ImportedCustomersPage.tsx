@@ -360,12 +360,41 @@ const ImportedCustomersPage = () => {
       </div>
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 border border-border rounded-md bg-card p-0.5">
+            <Filter className="w-3.5 h-3.5 text-muted-foreground ml-2" />
+            {(['unmessaged','all','messaged'] as FilterMode[]).map(m => (
+              <button
+                key={m}
+                onClick={() => { setFilterMode(m); setPage(0); }}
+                className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+                  filterMode === m ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {m === 'unmessaged' ? 'Not messaged' : m === 'messaged' ? 'Messaged' : 'All'}
+              </button>
+            ))}
+          </div>
           <Button size="sm" variant="outline" onClick={toggleAllOnPage}>
-            {imported.length > 0 && imported.every(c => selected.has(c.phone)) ? 'Deselect page' : 'Select page'}
+            {pageSelectedAll ? 'Deselect page' : 'Select page'}
           </Button>
-          {sent.size > 0 && (
-            <Button size="sm" variant="ghost" onClick={() => setSent(new Set())}>Reset sent ({sent.size})</Button>
+          <div className="flex items-center gap-1">
+            <Input
+              type="number"
+              min={1}
+              max={5000}
+              value={batchSize}
+              onChange={e => setBatchSize(Number(e.target.value) || 1000)}
+              className="h-8 w-20"
+            />
+            <Button size="sm" variant="default" disabled={batching} onClick={selectNextBatch} className="gap-1">
+              <ListPlus className="w-3.5 h-3.5" /> {batching ? 'Loading…' : `Pick next ${batchSize}`}
+            </Button>
+          </div>
+          {selectedCount > 0 && (
+            <Button size="sm" variant="ghost" onClick={clearSelection} className="gap-1">
+              <RotateCcw className="w-3.5 h-3.5" /> Clear ({selectedCount})
+            </Button>
           )}
         </div>
         <div className="relative">
@@ -383,6 +412,7 @@ const ImportedCustomersPage = () => {
           )}
         </div>
       </div>
+
 
       {loading ? (
         <p className="text-center py-6 text-muted-foreground text-sm">Loading…</p>
