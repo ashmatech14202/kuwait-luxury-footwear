@@ -32,6 +32,7 @@ const navItems: { path: string; label: string; icon: any; exact?: boolean; permi
   { path: '/admin/push-notifications', label: 'Push Notifications', icon: Bell, permission: 'bulk_whatsapp' },
   { path: '/admin/whatsapp-marketing-report', label: 'WA Marketing Report', icon: DollarSign, permission: 'bulk_whatsapp' },
   { path: '/admin/shipping', label: 'Shipping Methods', icon: Truck, permission: 'shipping' },
+  { path: '/admin/payments', label: 'Payment Methods', icon: CreditCard, permission: 'payments' },
   { path: '/admin/pages', label: 'Pages', icon: FileText, permission: 'pages' },
   { path: '/admin/team', label: 'Team & Drivers', icon: UserCog, permission: 'team' },
   { path: '/admin/employees', label: 'Employees & Salary', icon: Wallet, permission: 'employees' },
