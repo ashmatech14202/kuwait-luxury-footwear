@@ -75,6 +75,9 @@ const OrderDetailsPage = () => {
 
   const handleStatusChange = async (status: string) => {
     if (!order) return;
+    if (status === order.status) return;
+    const confirmed = window.confirm(`Are you sure you want to change status from "${order.status}" to "${status}"?`);
+    if (!confirmed) return;
     try {
       if (status === 'cancelled') {
         const note = window.prompt('Why is this order being cancelled? (saved & searchable by customer phone)');

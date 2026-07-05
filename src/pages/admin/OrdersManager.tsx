@@ -205,6 +205,10 @@ const OrdersManager = () => {
   };
 
   const handleStatusChange = async (id: string, status: string) => {
+    const current = orders.find(o => o.id === id)?.status;
+    if (current === status) return;
+    const confirmed = window.confirm(`Are you sure you want to change status from "${current}" to "${status}"?`);
+    if (!confirmed) return;
     try {
       if (status === 'cancelled') {
         const note = window.prompt('Why is this order being cancelled? (saved & searchable by customer phone)');
