@@ -15,6 +15,7 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import StepContactInfo from '@/components/checkout/StepContactInfo';
 import StepShipping from '@/components/checkout/StepShipping';
+import OrderBagAnimation from '@/components/checkout/OrderBagAnimation';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import { getAttribution, getSourceLabel } from '@/lib/attribution';
@@ -225,6 +226,9 @@ const CheckoutPage = () => {
             <CheckCircle className="w-20 h-20 mx-auto mb-6 text-green-500" />
           </motion.div>
           <h1 className="font-heading text-3xl md:text-4xl font-bold mb-4 text-foreground">{t('checkout.order_confirmed')}</h1>
+
+          <OrderBagAnimation />
+
           <p className="font-body text-muted-foreground mb-2">
             {t('checkout.title')} <span className="font-bold text-primary">{orderId}</span> {t('checkout.order_placed')}
           </p>
