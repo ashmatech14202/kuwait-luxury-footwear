@@ -15,6 +15,7 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import StepContactInfo from '@/components/checkout/StepContactInfo';
 import StepShipping from '@/components/checkout/StepShipping';
+import OrderBagAnimation from '@/components/checkout/OrderBagAnimation';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import { getAttribution, getSourceLabel } from '@/lib/attribution';
