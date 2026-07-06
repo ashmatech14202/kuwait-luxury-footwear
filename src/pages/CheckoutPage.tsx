@@ -67,6 +67,12 @@ const CheckoutPage = () => {
     : 0;
   const total = Math.max(0, cartTotal - discount) + shippingCharge;
 
+  useEffect(() => {
+    if (orderPlaced) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    }
+  }, [orderPlaced]);
+
   const applyCoupon = async () => {
     const code = couponInput.trim().toUpperCase();
     if (!code) return;
