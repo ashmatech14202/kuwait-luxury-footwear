@@ -45,12 +45,17 @@ const ShopPage = () => {
 
   // Persist current filters so they survive navigation away and back
   useEffect(() => {
-    sessionStorage.setItem(SHOP_FILTERS_KEY, JSON.stringify({ size: sizeFilter, category: categoryFilter }));
-  }, [sizeFilter, categoryFilter]);
+    sessionStorage.setItem(SHOP_FILTERS_KEY, JSON.stringify({ size: sizeFilter, category: categoryFilter, color: colorFilter }));
+  }, [sizeFilter, categoryFilter, colorFilter]);
 
   const setSizeFilter = (sz: string) => {
     const next = new URLSearchParams(searchParams);
     if (sz) next.set('size', sz); else next.delete('size');
+    setSearchParams(next);
+  };
+  const setColorFilter = (c: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (c) next.set('color', c); else next.delete('color');
     setSearchParams(next);
   };
   const [search, setSearch] = useState('');
