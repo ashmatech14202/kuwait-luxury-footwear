@@ -186,7 +186,7 @@ const ShopPage = () => {
       }
       if (colorFilter) {
         const colors = colorsByProduct.get(p.id);
-        if (!colors || !Array.from(colors).some((c: string) => c.toLowerCase() === colorFilter.toLowerCase())) return false;
+        if (!colors || !colors.has(colorFilter.toLowerCase())) return false;
       }
       return true;
     });
