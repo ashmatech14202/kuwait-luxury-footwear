@@ -97,7 +97,7 @@ const ShopPage = () => {
     });
   }, [inStockSizesByProduct]);
 
-  const inStockColorsByProduct = useMemo(() => {
+  const colorsByProduct = useMemo(() => {
     const map = new Map<string, Set<string>>();
     const add = (pid: string, raw: any) => {
       const key = String(raw ?? '').trim();
@@ -105,23 +105,20 @@ const ShopPage = () => {
       if (!map.has(pid)) map.set(pid, new Set());
       map.get(pid)!.add(key);
     };
-    allVariations.forEach(v => {
-      if (v.stock > 0) add(v.product_id, v.color);
-    });
     dbProducts.forEach(p => {
-      const hasAnyVariation = allVariations.some(v => v.product_id === p.id);
-      if (!hasAnyVariation) {
-        (p.colors || []).forEach(c => add(p.id, c));
-      }
+      (p.colors || []).forEach(c => add(p.id, c));
+    });
+    allVariations.forEach(v => {
+      add(v.product_id, v.color);
     });
     return map;
   }, [allVariations, dbProducts]);
 
   const availableColors = useMemo(() => {
     const set = new Set<string>();
-    inStockColorsByProduct.forEach(colors => colors.forEach(c => set.add(c)));
+    colorsByProduct.forEach(colors => colors.forEach(c => set.add(c)));
     return Array.from(set).sort((a, b) => a.localeCompare(b));
-  }, [inStockColorsByProduct]);
+  }, [colorsByProduct]);
 
   const products = useMemo(() => {
     return dbProducts.map(p => ({
