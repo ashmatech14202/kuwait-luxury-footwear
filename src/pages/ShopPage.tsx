@@ -130,10 +130,10 @@ const ShopPage = () => {
   const colorsByProduct = useMemo(() => {
     const map = new Map<string, Set<string>>();
     const add = (pid: string, raw: any) => {
-      const key = String(raw ?? '').trim();
-      if (!key) return;
+      const tokens = tokenizeColor(raw);
+      if (!tokens.length) return;
       if (!map.has(pid)) map.set(pid, new Set());
-      map.get(pid)!.add(key);
+      tokens.forEach(t => map.get(pid)!.add(t));
     };
     dbProducts.forEach(p => {
       (p.colors || []).forEach(c => add(p.id, c));
