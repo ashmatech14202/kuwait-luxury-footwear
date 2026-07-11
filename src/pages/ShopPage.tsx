@@ -25,13 +25,14 @@ const ShopPage = () => {
 
   // Restore filters from sessionStorage if URL has none (e.g. user clicked the Shop nav link)
   useEffect(() => {
-    if (!searchParams.get('size') && !searchParams.get('category')) {
+    if (!searchParams.get('size') && !searchParams.get('category') && !searchParams.get('color')) {
       try {
         const saved = JSON.parse(sessionStorage.getItem(SHOP_FILTERS_KEY) || 'null');
-        if (saved && (saved.size || saved.category)) {
+        if (saved && (saved.size || saved.category || saved.color)) {
           const next = new URLSearchParams(searchParams);
           if (saved.size) next.set('size', saved.size);
           if (saved.category) next.set('category', saved.category);
+          if (saved.color) next.set('color', saved.color);
           setSearchParams(next, { replace: true });
         }
       } catch {}
