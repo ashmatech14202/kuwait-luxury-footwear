@@ -97,6 +97,15 @@ const ShopPage = () => {
     });
   }, [inStockSizesByProduct]);
 
+  const availableColors = useMemo(() => {
+    const set = new Set<string>();
+    dbProducts.forEach(p => (p.colors || []).forEach((c: string) => {
+      const v = String(c || '').trim();
+      if (v) set.add(v);
+    }));
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [dbProducts]);
+
   const products = useMemo(() => {
     return dbProducts.map(p => ({
       id: p.id, name: p.name, brand: p.brand, price: Number(p.price),
