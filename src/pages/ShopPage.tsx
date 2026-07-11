@@ -41,6 +41,7 @@ const ShopPage = () => {
 
   const categoryFilter = searchParams.get('category') || '';
   const sizeFilter = searchParams.get('size') || '';
+  const colorFilter = searchParams.get('color') || '';
 
   // Persist current filters so they survive navigation away and back
   useEffect(() => {
