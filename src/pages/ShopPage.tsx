@@ -158,8 +158,8 @@ const ShopPage = () => {
         if (!sizes || !sizes.has(sizeFilter.toUpperCase())) return false;
       }
       if (colorFilter) {
-        const cs = (p.colors || []).map(c => String(c).toLowerCase());
-        if (!cs.includes(colorFilter.toLowerCase())) return false;
+        const colors = inStockColorsByProduct.get(p.id);
+        if (!colors || !Array.from(colors).some(c => c.toLowerCase() === colorFilter.toLowerCase())) return false;
       }
       return true;
     });
