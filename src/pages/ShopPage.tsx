@@ -201,7 +201,7 @@ const ShopPage = () => {
       });
     }
     return list;
-    }, [products, categoryFilter, search, priceRange, sizeFilter, colorFilter, inStockSizesByProduct, inStockColorsByProduct, dbCategories, productCategoryLinks]);
+    }, [products, categoryFilter, search, priceRange, sizeFilter, colorFilter, inStockSizesByProduct, colorsByProduct, dbCategories, productCategoryLinks]);
 
   const setCategory = (cat: string) => {
     const next = new URLSearchParams(searchParams);
