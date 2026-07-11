@@ -378,8 +378,9 @@ const ShopPage = () => {
                       All
                     </button>
                     {availableColors.map(c => {
-                      const active = colorFilter.toLowerCase() === c.toLowerCase();
-                      const swatch = c.split('/')[0].trim().toLowerCase().replace(/\s+/g, '');
+                      const active = colorFilter.toLowerCase() === c;
+                      const swatch = COLOR_SWATCH[c] || c;
+                      const label = c.charAt(0).toUpperCase() + c.slice(1);
                       return (
                         <button
                           key={c}
@@ -392,7 +393,7 @@ const ShopPage = () => {
                             className="w-3.5 h-3.5 rounded-full border border-border shrink-0"
                             style={{ background: swatch }}
                           />
-                          {c}
+                          {label}
                         </button>
                       );
                     })}
