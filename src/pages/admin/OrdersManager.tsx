@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { useOrders, useUpdateOrderStatus, useDeleteOrder, useUpdateOrder } from '@/hooks/useDatabase';
 import { toast } from 'sonner';
 import { printInvoice, printCourierSlip, printBulkCourierSlips } from '@/components/admin/InvoicePrint';
-import { Printer, Truck, Trash2, Eye, Pencil, MessageCircle, Wallet, PackageCheck, XCircle } from 'lucide-react';
+import { Printer, Truck, Trash2, Eye, Pencil, MessageCircle, Wallet, PackageCheck, XCircle, Download } from 'lucide-react';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import AddOrderDialog from '@/components/admin/AddOrderDialog';
@@ -263,8 +264,12 @@ const OrdersManager = () => {
             {driverOnly ? `${filtered.length} active deliveries assigned to you` : `${orders.length} total orders`}
           </p>
         </div>
-        {!driverOnly && <AddOrderDialog />}
+        <div className="flex items-center gap-2">
+          {!driverOnly && <ExportDeliveredNumbers orders={orders as any} />}
+          {!driverOnly && <AddOrderDialog />}
+        </div>
       </div>
+
 
       {!driverOnly && (
         <div className="mb-6 flex gap-2 border-b border-border">
@@ -733,6 +738,114 @@ const OrdersManager = () => {
       </>
       )}
     </div>
+  );
+};
+
+// ==================== Export delivered numbers (Kuwait +965) ====================
+function normalizeKuwaitNumber(raw: any): string | null {
+  if (!raw) return null;
+  let digits = String(raw).replace(/\D/g, '');
+  if (!digits) return null;
+  // strip country code variants
+  if (digits.startsWith('00965')) digits = digits.slice(5);
+  else if (digits.startsWith('965') && digits.length > 8) digits = digits.slice(3);
+  // strip local trunk 0
+  digits = digits.replace(/^0+/, '');
+  if (digits.length !== 8) return null;
+  return '965' + digits;
+}
+
+const ExportDeliveredNumbers = ({ orders }: { orders: any[] }) => {
+  const deliveredNumbers = useMemo(() => {
+    const map = new Map<string, { phone: string; name: string; count: number; last: string }>();
+    (orders || []).forEach(o => {
+      if (o.status !== 'delivered') return;
+      const n = normalizeKuwaitNumber(o.customer_phone);
+      if (!n) return;
+      const existing = map.get(n);
+      if (existing) {
+        existing.count += 1;
+        if (o.created_at > existing.last) existing.last = o.created_at;
+      } else {
+        map.set(n, { phone: n, name: o.customer_name || '', count: 1, last: o.created_at });
+      }
+    });
+    return Array.from(map.values()).sort((a, b) => b.last.localeCompare(a.last));
+  }, [orders]);
+
+  const stamp = () => new Date().toISOString().slice(0, 10);
+
+  const trigger = (content: string, filename: string, mime: string) => {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const exportCSV = () => {
+    const header = 'phone,name,orders_count,last_order';
+    const rows = deliveredNumbers.map(r => `+${r.phone},"${(r.name || '').replace(/"/g, '""')}",${r.count},${r.last.slice(0, 10)}`);
+    trigger([header, ...rows].join('\n'), `delivered-numbers-${stamp()}.csv`, 'text/csv');
+    toast.success(`Exported ${deliveredNumbers.length} numbers as CSV`);
+  };
+
+  const exportFacebookCSV = () => {
+    // Facebook Custom Audience: single column "phone" with country code, no +
+    const content = ['phone', ...deliveredNumbers.map(r => r.phone)].join('\n');
+    trigger(content, `facebook-audience-${stamp()}.csv`, 'text/csv');
+    toast.success(`Exported ${deliveredNumbers.length} numbers for Facebook`);
+  };
+
+  const exportTXT = () => {
+    const content = deliveredNumbers.map(r => `+${r.phone}`).join('\n');
+    trigger(content, `delivered-numbers-${stamp()}.txt`, 'text/plain');
+    toast.success(`Exported ${deliveredNumbers.length} numbers as TXT`);
+  };
+
+  const exportPDF = () => {
+    const w = window.open('', '_blank');
+    if (!w) { toast.error('Popup blocked'); return; }
+    const rows = deliveredNumbers.map((r, i) =>
+      `<tr><td>${i + 1}</td><td>+${r.phone}</td><td>${(r.name || '').replace(/</g, '&lt;')}</td><td>${r.count}</td><td>${r.last.slice(0, 10)}</td></tr>`
+    ).join('');
+    w.document.write(`<!doctype html><html><head><title>Delivered Numbers</title>
+      <style>body{font-family:Arial,sans-serif;padding:24px;color:#111}h1{margin:0 0 4px}p{margin:0 0 16px;color:#555}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #ddd;padding:6px 8px;text-align:left}th{background:#f3f4f6}@media print{@page{margin:12mm}}</style>
+      </head><body>
+      <h1>Delivered Customer Numbers</h1>
+      <p>${deliveredNumbers.length} unique numbers · Kuwait (+965) · Generated ${new Date().toLocaleString()}</p>
+      <table><thead><tr><th>#</th><th>Phone</th><th>Name</th><th>Orders</th><th>Last Order</th></tr></thead><tbody>${rows}</tbody></table>
+      <script>window.onload=()=>{setTimeout(()=>window.print(),300)}</script>
+      </body></html>`);
+    w.document.close();
+  };
+
+  const copyAll = async () => {
+    try {
+      await navigator.clipboard.writeText(deliveredNumbers.map(r => `+${r.phone}`).join('\n'));
+      toast.success(`Copied ${deliveredNumbers.length} numbers`);
+    } catch { toast.error('Copy failed'); }
+  };
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" size="sm" className="gap-1.5">
+          <Download className="h-4 w-4" /> Export Numbers ({deliveredNumbers.length})
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-64">
+        <DropdownMenuLabel>Delivered customers · +965</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={exportFacebookCSV}>Facebook Custom Audience (CSV)</DropdownMenuItem>
+        <DropdownMenuItem onClick={exportCSV}>Full CSV (phone, name, orders)</DropdownMenuItem>
+        <DropdownMenuItem onClick={exportTXT}>Plain TXT (numbers only)</DropdownMenuItem>
+        <DropdownMenuItem onClick={exportPDF}>PDF (print / save)</DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={copyAll}>Copy all to clipboard</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 };
 
