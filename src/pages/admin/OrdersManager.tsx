@@ -264,8 +264,12 @@ const OrdersManager = () => {
             {driverOnly ? `${filtered.length} active deliveries assigned to you` : `${orders.length} total orders`}
           </p>
         </div>
-        {!driverOnly && <AddOrderDialog />}
+        <div className="flex items-center gap-2">
+          {!driverOnly && <ExportDeliveredNumbers orders={orders as any} />}
+          {!driverOnly && <AddOrderDialog />}
+        </div>
       </div>
+
 
       {!driverOnly && (
         <div className="mb-6 flex gap-2 border-b border-border">
