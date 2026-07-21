@@ -524,6 +524,67 @@ const CheckoutPage = () => {
                       );
                     })}
                   </div>
+
+                  {/* Pre-order receipt uploader — required for non-COD */}
+                  {selectedPayment && !selectedPayment.is_cod && (
+                    <div className="mt-4 p-4 border-2 border-dashed border-primary/40 rounded-lg bg-primary/5">
+                      <div className="flex items-start gap-2 mb-2">
+                        <Upload className="w-4 h-4 text-primary mt-0.5 shrink-0" />
+                        <div>
+                          <p className="font-body text-sm font-bold text-foreground">
+                            {language === 'ar' ? 'رفع لقطة شاشة إيصال الدفع' : 'Upload Payment Receipt Screenshot'}
+                            <span className="text-red-600 ms-1">*</span>
+                          </p>
+                          <p className="font-body text-[11px] text-muted-foreground mt-0.5">
+                            {language === 'ar'
+                              ? 'أرسل المبلغ إلى الحساب أعلاه ثم ارفق لقطة الشاشة قبل تأكيد الطلب.'
+                              : 'Send the amount to the account above, then attach the receipt screenshot before placing the order.'}
+                          </p>
+                        </div>
+                      </div>
+                      {preReceiptUrl ? (
+                        <div className="flex items-center gap-3 bg-background border border-border rounded-md p-2">
+                          <img src={preReceiptUrl} alt="Receipt" className="w-14 h-14 object-cover rounded border" />
+                          <div className="flex-1 min-w-0">
+                            <p className="font-body text-xs font-semibold text-green-700 flex items-center gap-1">
+                              <Check className="w-3.5 h-3.5" />
+                              {language === 'ar' ? 'تم رفع الإيصال' : 'Receipt uploaded'}
+                            </p>
+                            <a href={preReceiptUrl} target="_blank" rel="noreferrer" className="font-body text-[11px] text-primary underline break-all">
+                              {language === 'ar' ? 'عرض' : 'View'}
+                            </a>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setPreReceiptUrl(null)}
+                            className="text-muted-foreground hover:text-foreground p-1"
+                            aria-label="Remove"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      ) : (
+                        <label className={`flex items-center justify-center gap-2 w-full px-4 py-3 border-2 border-dashed border-primary/60 rounded-md cursor-pointer hover:bg-primary/10 transition-colors ${uploadingPreReceipt ? 'opacity-60 pointer-events-none' : ''}`}>
+                          <ImageIcon className="w-4 h-4 text-primary" />
+                          <span className="font-body text-xs font-bold uppercase tracking-wider text-primary">
+                            {uploadingPreReceipt
+                              ? (language === 'ar' ? 'جاري الرفع...' : 'Uploading...')
+                              : (language === 'ar' ? 'اختر لقطة شاشة' : 'Choose Screenshot')}
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (f) handlePreReceiptUpload(f);
+                              e.target.value = '';
+                            }}
+                          />
+                        </label>
+                      )}
+                    </div>
+                  )}
                 </section>
               )}
             </div>
