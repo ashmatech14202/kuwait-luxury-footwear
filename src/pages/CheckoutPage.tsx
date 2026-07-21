@@ -247,7 +247,7 @@ const CheckoutPage = () => {
         items: orderItems, total, status: 'pending',
         payment_method: selectedPayment ? (selectedPayment.is_cod ? 'cod' : selectedPayment.name) : 'cod',
         shipping_address: shippingAddress,
-        notes: `${form.notes}${selectedShipping ? `\nShipping: ${selectedShipping.name} (${shippingCharge === 0 ? 'Free' : shippingCharge + ' KWD'})` : ''}${selectedPayment ? `\nPayment: ${selectedPayment.name}` : ''}${appliedCoupon ? `\nCoupon: ${appliedCoupon.code} (-${discount.toFixed(3)} KWD)` : ''}`,
+        notes: `${form.notes}${selectedShipping ? `\nShipping: ${selectedShipping.name} (${shippingCharge === 0 ? 'Free' : shippingCharge + ' KWD'})` : ''}${selectedPayment ? `\nPayment: ${selectedPayment.name}` : ''}${appliedCoupon ? `\nCoupon: ${appliedCoupon.code} (-${discount.toFixed(3)} KWD)` : ''}${preReceiptUrl ? `\nReceipt: ${preReceiptUrl}` : ''}`,
         source: sourceLabel,
         source_details: attribution ? (attribution as any) : null,
       } as any);
