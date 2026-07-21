@@ -702,14 +702,29 @@ const CheckoutPage = () => {
                   </div>
                 )}
 
-                <button
-                  type="button"
-                  onClick={handleSubmit}
-                  disabled={isSubmitting}
-                  className="w-full bg-primary text-primary-foreground px-6 py-4 font-body text-sm font-bold tracking-wider uppercase hover:bg-primary/90 transition-all rounded-md disabled:opacity-50 shadow-md"
-                >
-                  {isSubmitting ? (t('checkout.placing') || 'Placing...') : `${t('checkout.place_order') || 'Place Order'} · ${total.toFixed(3)} KWD`}
-                </button>
+                {(() => {
+                  const receiptRequired = !!(selectedPayment && !selectedPayment.is_cod);
+                  const receiptMissing = receiptRequired && !preReceiptUrl;
+                  return (
+                    <>
+                      <button
+                        type="button"
+                        onClick={handleSubmit}
+                        disabled={isSubmitting || receiptMissing}
+                        className="w-full bg-primary text-primary-foreground px-6 py-4 font-body text-sm font-bold tracking-wider uppercase hover:bg-primary/90 transition-all rounded-md disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
+                      >
+                        {isSubmitting ? (t('checkout.placing') || 'Placing...') : `${t('checkout.place_order') || 'Place Order'} · ${total.toFixed(3)} KWD`}
+                      </button>
+                      {receiptMissing && (
+                        <p className="font-body text-[11px] text-red-600 text-center mt-1 font-semibold">
+                          {language === 'ar'
+                            ? 'يرجى رفع لقطة شاشة إيصال الدفع لتفعيل زر الطلب'
+                            : 'Please upload the payment receipt screenshot to enable the order button'}
+                        </p>
+                      )}
+                    </>
+                  );
+                })()}
 
                 <p className="font-body text-[11px] text-muted-foreground text-center">
                   <ShieldCheck className="w-3 h-3 inline -mt-0.5 mr-1" />
