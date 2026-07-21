@@ -41,7 +41,24 @@ const CheckoutPage = () => {
   const [orderRowId, setOrderRowId] = useState<string | null>(null);
   const [receiptUrl, setReceiptUrl] = useState<string | null>(null);
   const [uploadingReceipt, setUploadingReceipt] = useState(false);
+  const [preReceiptUrl, setPreReceiptUrl] = useState<string | null>(null);
+  const [uploadingPreReceipt, setUploadingPreReceipt] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const handlePreReceiptUpload = async (file: File) => {
+    if (!file) return;
+    if (file.size > 8 * 1024 * 1024) { toast.error('Max 8MB'); return; }
+    setUploadingPreReceipt(true);
+    try {
+      const url = await uploadProductImage(file, 'payment-receipts');
+      setPreReceiptUrl(url);
+      toast.success(language === 'ar' ? 'تم رفع الإيصال' : 'Receipt uploaded');
+    } catch {
+      toast.error(language === 'ar' ? 'فشل رفع الإيصال' : 'Upload failed');
+    } finally {
+      setUploadingPreReceipt(false);
+    }
+  };
 
   const copyToClipboard = async (text: string, key: string) => {
     try {
@@ -186,6 +203,12 @@ const CheckoutPage = () => {
       toast.error(t('checkout.fill_required') || 'Please fill required fields');
       return;
     }
+    if (selectedPayment && !selectedPayment.is_cod && !preReceiptUrl) {
+      toast.error(language === 'ar'
+        ? 'يرجى رفع لقطة شاشة إيصال الدفع قبل تأكيد الطلب'
+        : 'Please upload the payment receipt screenshot before placing the order');
+      return;
+    }
     setIsSubmitting(true);
 
     // Stock validation
@@ -224,11 +247,12 @@ const CheckoutPage = () => {
         items: orderItems, total, status: 'pending',
         payment_method: selectedPayment ? (selectedPayment.is_cod ? 'cod' : selectedPayment.name) : 'cod',
         shipping_address: shippingAddress,
-        notes: `${form.notes}${selectedShipping ? `\nShipping: ${selectedShipping.name} (${shippingCharge === 0 ? 'Free' : shippingCharge + ' KWD'})` : ''}${selectedPayment ? `\nPayment: ${selectedPayment.name}` : ''}${appliedCoupon ? `\nCoupon: ${appliedCoupon.code} (-${discount.toFixed(3)} KWD)` : ''}`,
+        notes: `${form.notes}${selectedShipping ? `\nShipping: ${selectedShipping.name} (${shippingCharge === 0 ? 'Free' : shippingCharge + ' KWD'})` : ''}${selectedPayment ? `\nPayment: ${selectedPayment.name}` : ''}${appliedCoupon ? `\nCoupon: ${appliedCoupon.code} (-${discount.toFixed(3)} KWD)` : ''}${preReceiptUrl ? `\nReceipt: ${preReceiptUrl}` : ''}`,
         source: sourceLabel,
         source_details: attribution ? (attribution as any) : null,
       } as any);
       setOrderRowId((created as any)?.id || null);
+      if (preReceiptUrl) setReceiptUrl(preReceiptUrl);
 
       if (appliedCoupon) {
         supabase.rpc as any;
@@ -500,6 +524,67 @@ const CheckoutPage = () => {
                       );
                     })}
                   </div>
+
+                  {/* Pre-order receipt uploader — required for non-COD */}
+                  {selectedPayment && !selectedPayment.is_cod && (
+                    <div className="mt-4 p-4 border-2 border-dashed border-primary/40 rounded-lg bg-primary/5">
+                      <div className="flex items-start gap-2 mb-2">
+                        <Upload className="w-4 h-4 text-primary mt-0.5 shrink-0" />
+                        <div>
+                          <p className="font-body text-sm font-bold text-foreground">
+                            {language === 'ar' ? 'رفع لقطة شاشة إيصال الدفع' : 'Upload Payment Receipt Screenshot'}
+                            <span className="text-red-600 ms-1">*</span>
+                          </p>
+                          <p className="font-body text-[11px] text-muted-foreground mt-0.5">
+                            {language === 'ar'
+                              ? 'أرسل المبلغ إلى الحساب أعلاه ثم ارفق لقطة الشاشة قبل تأكيد الطلب.'
+                              : 'Send the amount to the account above, then attach the receipt screenshot before placing the order.'}
+                          </p>
+                        </div>
+                      </div>
+                      {preReceiptUrl ? (
+                        <div className="flex items-center gap-3 bg-background border border-border rounded-md p-2">
+                          <img src={preReceiptUrl} alt="Receipt" className="w-14 h-14 object-cover rounded border" />
+                          <div className="flex-1 min-w-0">
+                            <p className="font-body text-xs font-semibold text-green-700 flex items-center gap-1">
+                              <Check className="w-3.5 h-3.5" />
+                              {language === 'ar' ? 'تم رفع الإيصال' : 'Receipt uploaded'}
+                            </p>
+                            <a href={preReceiptUrl} target="_blank" rel="noreferrer" className="font-body text-[11px] text-primary underline break-all">
+                              {language === 'ar' ? 'عرض' : 'View'}
+                            </a>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setPreReceiptUrl(null)}
+                            className="text-muted-foreground hover:text-foreground p-1"
+                            aria-label="Remove"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      ) : (
+                        <label className={`flex items-center justify-center gap-2 w-full px-4 py-3 border-2 border-dashed border-primary/60 rounded-md cursor-pointer hover:bg-primary/10 transition-colors ${uploadingPreReceipt ? 'opacity-60 pointer-events-none' : ''}`}>
+                          <ImageIcon className="w-4 h-4 text-primary" />
+                          <span className="font-body text-xs font-bold uppercase tracking-wider text-primary">
+                            {uploadingPreReceipt
+                              ? (language === 'ar' ? 'جاري الرفع...' : 'Uploading...')
+                              : (language === 'ar' ? 'اختر لقطة شاشة' : 'Choose Screenshot')}
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (f) handlePreReceiptUpload(f);
+                              e.target.value = '';
+                            }}
+                          />
+                        </label>
+                      )}
+                    </div>
+                  )}
                 </section>
               )}
             </div>
@@ -617,14 +702,29 @@ const CheckoutPage = () => {
                   </div>
                 )}
 
-                <button
-                  type="button"
-                  onClick={handleSubmit}
-                  disabled={isSubmitting}
-                  className="w-full bg-primary text-primary-foreground px-6 py-4 font-body text-sm font-bold tracking-wider uppercase hover:bg-primary/90 transition-all rounded-md disabled:opacity-50 shadow-md"
-                >
-                  {isSubmitting ? (t('checkout.placing') || 'Placing...') : `${t('checkout.place_order') || 'Place Order'} · ${total.toFixed(3)} KWD`}
-                </button>
+                {(() => {
+                  const receiptRequired = !!(selectedPayment && !selectedPayment.is_cod);
+                  const receiptMissing = receiptRequired && !preReceiptUrl;
+                  return (
+                    <>
+                      <button
+                        type="button"
+                        onClick={handleSubmit}
+                        disabled={isSubmitting || receiptMissing}
+                        className="w-full bg-primary text-primary-foreground px-6 py-4 font-body text-sm font-bold tracking-wider uppercase hover:bg-primary/90 transition-all rounded-md disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
+                      >
+                        {isSubmitting ? (t('checkout.placing') || 'Placing...') : `${t('checkout.place_order') || 'Place Order'} · ${total.toFixed(3)} KWD`}
+                      </button>
+                      {receiptMissing && (
+                        <p className="font-body text-[11px] text-red-600 text-center mt-1 font-semibold">
+                          {language === 'ar'
+                            ? 'يرجى رفع لقطة شاشة إيصال الدفع لتفعيل زر الطلب'
+                            : 'Please upload the payment receipt screenshot to enable the order button'}
+                        </p>
+                      )}
+                    </>
+                  );
+                })()}
 
                 <p className="font-body text-[11px] text-muted-foreground text-center">
                   <ShieldCheck className="w-3 h-3 inline -mt-0.5 mr-1" />
