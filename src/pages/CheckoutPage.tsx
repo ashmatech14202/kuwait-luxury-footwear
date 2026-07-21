@@ -478,9 +478,21 @@ const CheckoutPage = () => {
                               <p className="font-body text-xs text-muted-foreground mt-1">{displayInstr}</p>
                             )}
                             {isSel && pm.account_details && !pm.is_cod && (
-                              <div className="mt-2 p-2 bg-muted/50 border border-border rounded-md">
-                                <p className="font-body text-[11px] uppercase tracking-wider text-muted-foreground mb-1">Payment Details</p>
-                                <p className="font-body text-xs text-foreground whitespace-pre-wrap">{pm.account_details}</p>
+                              <div className="mt-2 p-2.5 bg-primary/5 border border-primary/30 rounded-md" onClick={e => e.preventDefault()}>
+                                <div className="flex items-center justify-between gap-2 mb-1">
+                                  <p className="font-body text-[11px] uppercase tracking-wider text-primary font-bold">
+                                    {language === 'ar' ? 'تفاصيل الدفع' : 'Payment Details'}
+                                  </p>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => { e.preventDefault(); e.stopPropagation(); copyToClipboard(pm.account_details, `pm-${pm.id}`); }}
+                                    className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider bg-primary text-primary-foreground px-2 py-0.5 rounded hover:bg-primary/90"
+                                  >
+                                    {copiedKey === `pm-${pm.id}` ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                                    {copiedKey === `pm-${pm.id}` ? (language === 'ar' ? 'تم' : 'Copied') : (language === 'ar' ? 'نسخ' : 'Copy')}
+                                  </button>
+                                </div>
+                                <p className="font-mono text-sm font-bold text-foreground whitespace-pre-wrap select-all break-all">{pm.account_details}</p>
                               </div>
                             )}
                           </div>
