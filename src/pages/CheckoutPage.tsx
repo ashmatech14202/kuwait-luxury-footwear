@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, CheckCircle, ShieldCheck, Truck, Package, MessageCircle, Tag, X, CreditCard, Banknote } from 'lucide-react';
+import { ArrowLeft, CheckCircle, ShieldCheck, Truck, Package, MessageCircle, Tag, X, CreditCard, Banknote, Copy, Check, Upload, ImageIcon } from 'lucide-react';
+import { uploadProductImage } from '@/lib/image-upload';
 import { useCart } from '@/context/CartContext';
 import { useAddOrder, useSettings } from '@/hooks/useDatabase';
 import { getStockAvailabilityIssues } from '@/lib/stock';
