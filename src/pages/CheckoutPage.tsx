@@ -41,7 +41,24 @@ const CheckoutPage = () => {
   const [orderRowId, setOrderRowId] = useState<string | null>(null);
   const [receiptUrl, setReceiptUrl] = useState<string | null>(null);
   const [uploadingReceipt, setUploadingReceipt] = useState(false);
+  const [preReceiptUrl, setPreReceiptUrl] = useState<string | null>(null);
+  const [uploadingPreReceipt, setUploadingPreReceipt] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const handlePreReceiptUpload = async (file: File) => {
+    if (!file) return;
+    if (file.size > 8 * 1024 * 1024) { toast.error('Max 8MB'); return; }
+    setUploadingPreReceipt(true);
+    try {
+      const url = await uploadProductImage(file, 'payment-receipts');
+      setPreReceiptUrl(url);
+      toast.success(language === 'ar' ? 'تم رفع الإيصال' : 'Receipt uploaded');
+    } catch {
+      toast.error(language === 'ar' ? 'فشل رفع الإيصال' : 'Upload failed');
+    } finally {
+      setUploadingPreReceipt(false);
+    }
+  };
 
   const copyToClipboard = async (text: string, key: string) => {
     try {
