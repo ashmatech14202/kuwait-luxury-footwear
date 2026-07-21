@@ -218,7 +218,7 @@ const CheckoutPage = () => {
     try {
       const attribution = getAttribution();
       const sourceLabel = getSourceLabel(attribution) || 'Direct';
-      await addOrder.mutateAsync({
+      const created = await addOrder.mutateAsync({
         order_number: orderNumber, customer_name: form.fullName,
         customer_email: '', customer_phone: form.phone,
         items: orderItems, total, status: 'pending',
@@ -228,6 +228,7 @@ const CheckoutPage = () => {
         source: sourceLabel,
         source_details: attribution ? (attribution as any) : null,
       } as any);
+      setOrderRowId((created as any)?.id || null);
 
       if (appliedCoupon) {
         supabase.rpc as any;
