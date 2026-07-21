@@ -203,6 +203,12 @@ const CheckoutPage = () => {
       toast.error(t('checkout.fill_required') || 'Please fill required fields');
       return;
     }
+    if (selectedPayment && !selectedPayment.is_cod && !preReceiptUrl) {
+      toast.error(language === 'ar'
+        ? 'يرجى رفع لقطة شاشة إيصال الدفع قبل تأكيد الطلب'
+        : 'Please upload the payment receipt screenshot before placing the order');
+      return;
+    }
     setIsSubmitting(true);
 
     // Stock validation
