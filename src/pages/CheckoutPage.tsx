@@ -252,6 +252,7 @@ const CheckoutPage = () => {
         source_details: attribution ? (attribution as any) : null,
       } as any);
       setOrderRowId((created as any)?.id || null);
+      if (preReceiptUrl) setReceiptUrl(preReceiptUrl);
 
       if (appliedCoupon) {
         supabase.rpc as any;
