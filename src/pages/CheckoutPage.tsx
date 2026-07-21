@@ -38,6 +38,40 @@ const CheckoutPage = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [orderId, setOrderId] = useState('');
+  const [orderRowId, setOrderRowId] = useState<string | null>(null);
+  const [receiptUrl, setReceiptUrl] = useState<string | null>(null);
+  const [uploadingReceipt, setUploadingReceipt] = useState(false);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const copyToClipboard = async (text: string, key: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      toast.success(language === 'ar' ? 'تم النسخ' : 'Copied!');
+      setTimeout(() => setCopiedKey(k => (k === key ? null : k)), 1800);
+    } catch {
+      toast.error('Copy failed');
+    }
+  };
+
+  const handleReceiptUpload = async (file: File) => {
+    if (!file || !orderRowId) return;
+    if (file.size > 8 * 1024 * 1024) { toast.error('Max 8MB'); return; }
+    setUploadingReceipt(true);
+    try {
+      const url = await uploadProductImage(file, 'payment-receipts');
+      const { data: cur } = await supabase.from('orders').select('notes').eq('id', orderRowId).single();
+      const newNotes = `${(cur as any)?.notes || ''}\nReceipt: ${url}`.trim();
+      const { error } = await supabase.from('orders').update({ notes: newNotes } as any).eq('id', orderRowId);
+      if (error) throw error;
+      setReceiptUrl(url);
+      toast.success(language === 'ar' ? 'تم رفع الإيصال بنجاح' : 'Receipt uploaded successfully');
+    } catch {
+      toast.error(language === 'ar' ? 'فشل رفع الإيصال' : 'Upload failed');
+    } finally {
+      setUploadingReceipt(false);
+    }
+  };
   const [selectedShippingId, setSelectedShippingId] = useState('');
   const [selectedPaymentId, setSelectedPaymentId] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
