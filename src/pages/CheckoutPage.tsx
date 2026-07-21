@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, CheckCircle, ShieldCheck, Truck, Package, MessageCircle, Tag, X, CreditCard, Banknote } from 'lucide-react';
+import { ArrowLeft, CheckCircle, ShieldCheck, Truck, Package, MessageCircle, Tag, X, CreditCard, Banknote, Copy, Check, Upload, ImageIcon } from 'lucide-react';
+import { uploadProductImage } from '@/lib/image-upload';
 import { useCart } from '@/context/CartContext';
 import { useAddOrder, useSettings } from '@/hooks/useDatabase';
 import { getStockAvailabilityIssues } from '@/lib/stock';
@@ -37,6 +38,40 @@ const CheckoutPage = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [orderId, setOrderId] = useState('');
+  const [orderRowId, setOrderRowId] = useState<string | null>(null);
+  const [receiptUrl, setReceiptUrl] = useState<string | null>(null);
+  const [uploadingReceipt, setUploadingReceipt] = useState(false);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const copyToClipboard = async (text: string, key: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      toast.success(language === 'ar' ? 'تم النسخ' : 'Copied!');
+      setTimeout(() => setCopiedKey(k => (k === key ? null : k)), 1800);
+    } catch {
+      toast.error('Copy failed');
+    }
+  };
+
+  const handleReceiptUpload = async (file: File) => {
+    if (!file || !orderRowId) return;
+    if (file.size > 8 * 1024 * 1024) { toast.error('Max 8MB'); return; }
+    setUploadingReceipt(true);
+    try {
+      const url = await uploadProductImage(file, 'payment-receipts');
+      const { data: cur } = await supabase.from('orders').select('notes').eq('id', orderRowId).single();
+      const newNotes = `${(cur as any)?.notes || ''}\nReceipt: ${url}`.trim();
+      const { error } = await supabase.from('orders').update({ notes: newNotes } as any).eq('id', orderRowId);
+      if (error) throw error;
+      setReceiptUrl(url);
+      toast.success(language === 'ar' ? 'تم رفع الإيصال بنجاح' : 'Receipt uploaded successfully');
+    } catch {
+      toast.error(language === 'ar' ? 'فشل رفع الإيصال' : 'Upload failed');
+    } finally {
+      setUploadingReceipt(false);
+    }
+  };
   const [selectedShippingId, setSelectedShippingId] = useState('');
   const [selectedPaymentId, setSelectedPaymentId] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -183,7 +218,7 @@ const CheckoutPage = () => {
     try {
       const attribution = getAttribution();
       const sourceLabel = getSourceLabel(attribution) || 'Direct';
-      await addOrder.mutateAsync({
+      const created = await addOrder.mutateAsync({
         order_number: orderNumber, customer_name: form.fullName,
         customer_email: '', customer_phone: form.phone,
         items: orderItems, total, status: 'pending',
@@ -193,6 +228,7 @@ const CheckoutPage = () => {
         source: sourceLabel,
         source_details: attribution ? (attribution as any) : null,
       } as any);
+      setOrderRowId((created as any)?.id || null);
 
       if (appliedCoupon) {
         supabase.rpc as any;
@@ -250,9 +286,74 @@ const CheckoutPage = () => {
                 </p>
               )}
               {!selectedPayment.is_cod && selectedPayment.account_details && (
-                <div className="mt-3 p-3 bg-muted/50 border border-border rounded-md">
-                  <p className="font-body text-[11px] uppercase tracking-wider text-muted-foreground mb-1">Send Payment To</p>
-                  <p className="font-body text-sm text-foreground whitespace-pre-wrap">{selectedPayment.account_details}</p>
+                <div className="mt-3 p-3 bg-primary/5 border-2 border-primary/30 rounded-md">
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <p className="font-body text-[11px] uppercase tracking-wider text-primary font-bold">
+                      {language === 'ar' ? 'أرسل الدفع إلى' : 'Send Payment To'}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => copyToClipboard(selectedPayment.account_details, 'conf-full')}
+                      className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider bg-primary text-primary-foreground px-2.5 py-1 rounded hover:bg-primary/90 transition-colors"
+                    >
+                      {copiedKey === 'conf-full' ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                      {copiedKey === 'conf-full' ? (language === 'ar' ? 'تم' : 'Copied') : (language === 'ar' ? 'نسخ' : 'Copy')}
+                    </button>
+                  </div>
+                  <p className="font-mono text-base font-bold text-foreground whitespace-pre-wrap select-all break-all">{selectedPayment.account_details}</p>
+                  {/* Detect number lines and show quick-copy per line */}
+                  {selectedPayment.account_details.split(/\r?\n/).map((line: string, i: number) => {
+                    const digits = line.replace(/\D/g, '');
+                    if (digits.length < 6) return null;
+                    return (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => copyToClipboard(digits, `conf-line-${i}`)}
+                        className="mt-2 mr-2 inline-flex items-center gap-1.5 text-xs font-mono bg-background border border-border px-2 py-1 rounded hover:border-primary"
+                      >
+                        {copiedKey === `conf-line-${i}` ? <Check className="w-3 h-3 text-green-600" /> : <Copy className="w-3 h-3" />}
+                        {digits}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Receipt screenshot uploader — required after payment */}
+              {!selectedPayment.is_cod && orderRowId && (
+                <div className="mt-4 p-4 bg-amber-50 border-2 border-amber-300 rounded-lg">
+                  <p className="font-body text-sm font-bold text-amber-900 mb-1 flex items-center gap-1.5">
+                    <Upload className="w-4 h-4" />
+                    {language === 'ar' ? 'ارفع لقطة إيصال الدفع' : 'Upload Payment Receipt Screenshot'}
+                  </p>
+                  <p className="font-body text-xs text-amber-800 mb-3">
+                    {language === 'ar'
+                      ? 'بعد الدفع، الرجاء إرفاق صورة الإيصال لتأكيد طلبك بسرعة.'
+                      : 'After sending payment, please attach the receipt screenshot so we can confirm your order quickly.'}
+                  </p>
+                  {receiptUrl ? (
+                    <div className="flex items-center gap-3 bg-white border border-green-300 rounded p-2">
+                      <img src={receiptUrl} alt="Receipt" className="w-16 h-16 object-cover rounded border" />
+                      <div className="flex-1 text-left">
+                        <p className="font-body text-xs font-bold text-green-700 flex items-center gap-1"><Check className="w-3.5 h-3.5" /> {language === 'ar' ? 'تم رفع الإيصال' : 'Receipt uploaded'}</p>
+                        <a href={receiptUrl} target="_blank" rel="noreferrer" className="font-body text-[11px] text-primary underline break-all">{language === 'ar' ? 'عرض' : 'View'}</a>
+                      </div>
+                      <label className="cursor-pointer text-[11px] font-bold uppercase tracking-wider border border-border px-2 py-1 rounded hover:bg-muted">
+                        {language === 'ar' ? 'استبدال' : 'Replace'}
+                        <input type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) handleReceiptUpload(f); }} />
+                      </label>
+                    </div>
+                  ) : (
+                    <label className={`flex flex-col items-center justify-center gap-2 border-2 border-dashed border-amber-400 rounded-lg py-6 px-4 cursor-pointer hover:bg-amber-100 transition-colors ${uploadingReceipt ? 'opacity-60 pointer-events-none' : ''}`}>
+                      <ImageIcon className="w-8 h-8 text-amber-600" />
+                      <span className="font-body text-sm font-bold text-amber-900">
+                        {uploadingReceipt ? (language === 'ar' ? 'جارٍ الرفع...' : 'Uploading...') : (language === 'ar' ? 'اضغط لاختيار صورة' : 'Tap to choose screenshot')}
+                      </span>
+                      <span className="font-body text-[11px] text-amber-700">PNG · JPG · max 8MB</span>
+                      <input type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) handleReceiptUpload(f); }} />
+                    </label>
+                  )}
                 </div>
               )}
             </div>
@@ -377,9 +478,21 @@ const CheckoutPage = () => {
                               <p className="font-body text-xs text-muted-foreground mt-1">{displayInstr}</p>
                             )}
                             {isSel && pm.account_details && !pm.is_cod && (
-                              <div className="mt-2 p-2 bg-muted/50 border border-border rounded-md">
-                                <p className="font-body text-[11px] uppercase tracking-wider text-muted-foreground mb-1">Payment Details</p>
-                                <p className="font-body text-xs text-foreground whitespace-pre-wrap">{pm.account_details}</p>
+                              <div className="mt-2 p-2.5 bg-primary/5 border border-primary/30 rounded-md" onClick={e => e.preventDefault()}>
+                                <div className="flex items-center justify-between gap-2 mb-1">
+                                  <p className="font-body text-[11px] uppercase tracking-wider text-primary font-bold">
+                                    {language === 'ar' ? 'تفاصيل الدفع' : 'Payment Details'}
+                                  </p>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => { e.preventDefault(); e.stopPropagation(); copyToClipboard(pm.account_details, `pm-${pm.id}`); }}
+                                    className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider bg-primary text-primary-foreground px-2 py-0.5 rounded hover:bg-primary/90"
+                                  >
+                                    {copiedKey === `pm-${pm.id}` ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                                    {copiedKey === `pm-${pm.id}` ? (language === 'ar' ? 'تم' : 'Copied') : (language === 'ar' ? 'نسخ' : 'Copy')}
+                                  </button>
+                                </div>
+                                <p className="font-mono text-sm font-bold text-foreground whitespace-pre-wrap select-all break-all">{pm.account_details}</p>
                               </div>
                             )}
                           </div>
