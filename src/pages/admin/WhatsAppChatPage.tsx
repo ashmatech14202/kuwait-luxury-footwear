@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchAllRows, fetchAllRowsChunked } from '@/lib/fetch-all';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -209,26 +210,32 @@ const WhatsAppChatPage = () => {
 
   // load conversations + realtime
   const fetchConversations = async () => {
-    const { data, error } = await supabase
-      .from('whatsapp_conversations')
-      .select('id, phone, customer_name, last_message_at, last_message_preview, last_direction, unread_count, source, utm_source, utm_medium, utm_campaign, fbclid, auto_reply_disabled, label')
-      .eq('archived', false)
-      .order('last_message_at', { ascending: false });
-    if (error) { toast.error(error.message); return; }
-    const rows = (data as Conversation[]) || [];
+    let rows: Conversation[] = [];
+    try {
+      rows = await fetchAllRows<Conversation>((from, to) =>
+        supabase
+          .from('whatsapp_conversations')
+          .select('id, phone, customer_name, last_message_at, last_message_preview, last_direction, unread_count, source, utm_source, utm_medium, utm_campaign, fbclid, auto_reply_disabled, label')
+          .eq('archived', false)
+          .order('last_message_at', { ascending: false })
+          .range(from, to)
+      , { maxRows: 50000 });
+    } catch (e: any) { toast.error(e?.message || 'Failed to load chats'); return; }
     setConversations(rows);
 
     const outboundIds = rows.filter(c => c.last_direction === 'outbound').map(c => c.id);
     if (outboundIds.length === 0) { setConversationStatuses({}); return; }
-    const { data: statusData } = await supabase
-      .from('whatsapp_messages')
-      .select('conversation_id,status,created_at')
-      .in('conversation_id', outboundIds)
-      .eq('direction', 'outbound')
-      .order('created_at', { ascending: false })
-      .limit(1000);
+    const statusData = await fetchAllRowsChunked<OutboundStatusRow>(outboundIds, (chunk, from, to) =>
+      supabase
+        .from('whatsapp_messages')
+        .select('conversation_id,status,created_at')
+        .in('conversation_id', chunk)
+        .eq('direction', 'outbound')
+        .order('created_at', { ascending: false })
+        .range(from, to)
+    , { chunkSize: 100 }).catch(() => [] as OutboundStatusRow[]);
     const next: Record<string, string> = {};
-    ((statusData || []) as OutboundStatusRow[]).forEach((row) => {
+    (statusData || []).forEach((row) => {
       if (row.conversation_id && !next[row.conversation_id]) next[row.conversation_id] = row.status || 'sent';
     });
     setConversationStatuses(next);

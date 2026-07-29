@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useOrders, useSettings } from '@/hooks/useDatabase';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchAllRows } from '@/lib/fetch-all';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -72,9 +73,14 @@ const CustomersPage = () => {
 
   const loadManual = async () => {
     setLoadingManual(true);
-    const { data, error } = await supabase.from('customer_profiles').select('*').order('created_at', { ascending: false });
-    if (error) toast.error(error.message);
-    else setManual((data || []) as ManualCustomer[]);
+    try {
+      const data = await fetchAllRows<ManualCustomer>((from, to) =>
+        supabase.from('customer_profiles').select('*').order('created_at', { ascending: false }).range(from, to)
+      );
+      setManual(data);
+    } catch (e: any) {
+      toast.error(e?.message || 'Failed to load customers');
+    }
     setLoadingManual(false);
   };
   useEffect(() => { loadManual(); }, []);

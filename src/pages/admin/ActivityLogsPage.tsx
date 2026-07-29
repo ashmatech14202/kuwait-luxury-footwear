@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchAllRows } from '@/lib/fetch-all';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Loader2, Activity, Search, Trash2, RefreshCw } from 'lucide-react';
@@ -30,13 +31,14 @@ const ActivityLogsPage = () => {
 
   const load = async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from('activity_logs' as any)
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(PAGE_SIZE * 5);
-    if (error) toast.error(error.message);
-    setLogs((data as any) || []);
+    try {
+      const data = await fetchAllRows<Log>((from, to) =>
+        supabase.from('activity_logs' as any).select('*').order('created_at', { ascending: false }).range(from, to)
+      , { maxRows: 20000 });
+      setLogs(data);
+    } catch (e: any) {
+      toast.error(e?.message || 'Failed to load logs');
+    }
     setLoading(false);
   };
 
@@ -45,7 +47,7 @@ const ActivityLogsPage = () => {
     const channel = supabase
       .channel('activity_logs_live')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'activity_logs' }, (payload) => {
-        setLogs(prev => [payload.new as Log, ...prev].slice(0, PAGE_SIZE * 5));
+        setLogs(prev => [payload.new as Log, ...prev]);
       })
       .subscribe();
     return () => { supabase.removeChannel(channel); };

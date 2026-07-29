@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchAllRows } from '@/lib/fetch-all';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
 import { Search, Users, Eye, Monitor, Globe, Activity } from 'lucide-react';
 
@@ -34,12 +35,12 @@ interface PageView {
 const useVisitorSessions = () => useQuery({
   queryKey: ['visitor_sessions'],
   queryFn: async () => {
-    const { data, error } = await (supabase.from('visitor_sessions') as any)
-      .select('*')
-      .order('last_active_at', { ascending: false })
-      .limit(1000);
-    if (error) throw error;
-    return data as VisitorSession[];
+    return await fetchAllRows<VisitorSession>((from, to) =>
+      (supabase.from('visitor_sessions') as any)
+        .select('*')
+        .order('last_active_at', { ascending: false })
+        .range(from, to)
+    , { maxRows: 50000 });
   },
   refetchInterval: 30_000,
 });
@@ -47,12 +48,12 @@ const useVisitorSessions = () => useQuery({
 const usePageViews = () => useQuery({
   queryKey: ['page_views'],
   queryFn: async () => {
-    const { data, error } = await (supabase.from('page_views') as any)
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(5000);
-    if (error) throw error;
-    return data as PageView[];
+    return await fetchAllRows<PageView>((from, to) =>
+      (supabase.from('page_views') as any)
+        .select('*')
+        .order('created_at', { ascending: false })
+        .range(from, to)
+    , { maxRows: 50000 });
   },
   refetchInterval: 30_000,
 });

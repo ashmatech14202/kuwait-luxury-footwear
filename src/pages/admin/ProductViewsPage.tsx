@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchAllRows } from '@/lib/fetch-all';
 import { Eye, Users, TrendingUp, Search, Package } from 'lucide-react';
 
 type RangeKey = 'today' | '7d' | '30d' | 'all';
@@ -18,16 +19,16 @@ const useProductViews = (range: RangeKey) =>
   useQuery({
     queryKey: ['product_page_views', range],
     queryFn: async () => {
-      let q = (supabase.from('page_views') as any)
-        .select('page_url, visitor_id, created_at')
-        .like('page_url', '/product/*')
-        .order('created_at', { ascending: false })
-        .limit(10000);
       const since = sinceFor(range);
-      if (since) q = q.gte('created_at', since.toISOString());
-      const { data, error } = await q;
-      if (error) throw error;
-      return data as { page_url: string; visitor_id: string; created_at: string }[];
+      return await fetchAllRows<{ page_url: string; visitor_id: string; created_at: string }>((from, to) => {
+        let q = (supabase.from('page_views') as any)
+          .select('page_url, visitor_id, created_at')
+          .like('page_url', '/product/*')
+          .order('created_at', { ascending: false })
+          .range(from, to);
+        if (since) q = q.gte('created_at', since.toISOString());
+        return q;
+      }, { maxRows: 100000 });
     },
     refetchInterval: 60_000,
   });
@@ -36,12 +37,12 @@ const useProducts = () =>
   useQuery({
     queryKey: ['products_for_views'],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('products')
-        .select('id, name, price, sale_price, images, stock, is_active')
-        .limit(2000);
-      if (error) throw error;
-      return data || [];
+      return await fetchAllRows((from, to) =>
+        supabase
+          .from('products')
+          .select('id, name, price, sale_price, images, stock, is_active')
+          .range(from, to)
+      );
     },
   });
 

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchAllRows } from '@/lib/fetch-all';
 
 export const useBestSellerIds = (days: number = 90, limit: number = 8) => {
   return useQuery({
@@ -7,13 +8,14 @@ export const useBestSellerIds = (days: number = 90, limit: number = 8) => {
     queryFn: async () => {
       const since = new Date();
       since.setDate(since.getDate() - days);
-      const { data, error } = await supabase
-        .from('orders')
-        .select('items')
-        .neq('status', 'cancelled')
-        .gte('created_at', since.toISOString())
-        .limit(2000);
-      if (error) throw error;
+      const data = await fetchAllRows<{ items: any }>((from, to) =>
+        supabase
+          .from('orders')
+          .select('items')
+          .neq('status', 'cancelled')
+          .gte('created_at', since.toISOString())
+          .range(from, to)
+      );
 
       const counts = new Map<string, number>();
       const namesCounts = new Map<string, number>();

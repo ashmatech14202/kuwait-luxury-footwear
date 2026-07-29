@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchAllRows } from '@/lib/fetch-all';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -43,21 +44,25 @@ export default function WhatsAppMarketingReportPage() {
     setLoading(true);
     const fromIso = new Date(from + 'T00:00:00').toISOString();
     const toIso = new Date(to + 'T23:59:59').toISOString();
-    const { data, error } = await supabase
-      .from('whatsapp_messages')
-      .select('id, phone, template_name, status, created_at')
-      .eq('direction', 'outbound')
-      .not('template_name', 'is', null)
-      .gte('created_at', fromIso)
-      .lte('created_at', toIso)
-      .order('created_at', { ascending: false })
-      .limit(10000);
-    if (error) {
+    let data: Row[] = [];
+    try {
+      data = await fetchAllRows<Row>((f, t) =>
+        supabase
+          .from('whatsapp_messages')
+          .select('id, phone, template_name, status, created_at')
+          .eq('direction', 'outbound')
+          .not('template_name', 'is', null)
+          .gte('created_at', fromIso)
+          .lte('created_at', toIso)
+          .order('created_at', { ascending: false })
+          .range(f, t)
+      , { maxRows: 100000 });
+    } catch (e: any) {
       toast.error('Failed to load report');
       setLoading(false);
       return;
     }
-    setRows((data || []) as Row[]);
+    setRows(data);
 
     // Pull customer names from conversations
     const phones = Array.from(new Set((data || []).map((r: any) => r.phone))).filter(Boolean);

@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchAllRows } from '@/lib/fetch-all';
 import { useRef, useCallback } from 'react';
 import { getAttribution } from '@/lib/attribution';
 
@@ -126,12 +127,9 @@ export const useCheckoutLeadAutoSave = () => {
 export const useCheckoutLeads = () => useQuery({
   queryKey: ['checkout_leads'],
   queryFn: async () => {
-    const { data, error } = await supabase
-      .from('checkout_leads')
-      .select('*')
-      .order('updated_at', { ascending: false });
-    if (error) throw error;
-    return data as CheckoutLead[];
+    return await fetchAllRows<CheckoutLead>((from, to) =>
+      supabase.from('checkout_leads').select('*').order('updated_at', { ascending: false }).range(from, to)
+    );
   },
 });
 
