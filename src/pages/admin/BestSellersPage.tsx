@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchAllRows } from '@/lib/fetch-all';
 import { useProducts } from '@/hooks/useDatabase';
 import { useAllVariationsForProducts } from '@/hooks/useProductVariations';
 import { TrendingUp, Package, Calendar, Search, ShoppingBag, AlertTriangle } from 'lucide-react';
@@ -45,15 +46,13 @@ const BestSellersPage = () => {
   const { data: orders = [], isLoading } = useQuery({
     queryKey: ['best-sellers-orders', rangeDays],
     queryFn: async () => {
-      let q = supabase.from('orders').select('id,created_at,status,items').neq('status', 'cancelled');
-      if (rangeDays !== 'all') {
-        const since = new Date();
-        since.setDate(since.getDate() - Number(rangeDays));
-        q = q.gte('created_at', since.toISOString());
-      }
-      const { data, error } = await q.order('created_at', { ascending: false }).limit(5000);
-      if (error) throw error;
-      return (data || []) as OrderRow[];
+      const since = rangeDays !== 'all' ? new Date() : null;
+      if (since) since.setDate(since.getDate() - Number(rangeDays));
+      return await fetchAllRows<OrderRow>((from, to) => {
+        let q = supabase.from('orders').select('id,created_at,status,items').neq('status', 'cancelled');
+        if (since) q = q.gte('created_at', since.toISOString());
+        return q.order('created_at', { ascending: false }).range(from, to);
+      });
     },
   });
 

@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 import { sendOrderStatusWhatsApp } from '@/lib/auto-whatsapp';
+import { fetchAllRows } from '@/lib/fetch-all';
 
 export type DbProduct = Database['public']['Tables']['products']['Row'];
 export type DbProductInsert = Database['public']['Tables']['products']['Insert'];
@@ -17,18 +18,18 @@ export type DbSettings = Database['public']['Tables']['site_settings']['Row'];
 export const useProducts = () => useQuery({
   queryKey: ['products'],
   queryFn: async () => {
-    const { data, error } = await supabase.from('products').select('*').order('created_at', { ascending: false });
-    if (error) throw error;
-    return data as DbProduct[];
+    return await fetchAllRows<DbProduct>((from, to) =>
+      supabase.from('products').select('*').order('created_at', { ascending: false }).range(from, to)
+    );
   },
 });
 
 export const useActiveProducts = () => useQuery({
   queryKey: ['products', 'active'],
   queryFn: async () => {
-    const { data, error } = await supabase.from('products').select('*').eq('is_active', true).order('created_at', { ascending: false });
-    if (error) throw error;
-    return data as DbProduct[];
+    return await fetchAllRows<DbProduct>((from, to) =>
+      supabase.from('products').select('*').eq('is_active', true).order('created_at', { ascending: false }).range(from, to)
+    );
   },
 });
 
@@ -81,9 +82,9 @@ export const useDeleteProduct = () => {
 export const useOrders = () => useQuery({
   queryKey: ['orders'],
   queryFn: async () => {
-    const { data, error } = await supabase.from('orders').select('*').order('created_at', { ascending: false });
-    if (error) throw error;
-    return data as DbOrder[];
+    return await fetchAllRows<DbOrder>((from, to) =>
+      supabase.from('orders').select('*').order('created_at', { ascending: false }).range(from, to)
+    );
   },
 });
 
@@ -166,9 +167,9 @@ export const useDeleteOrder = () => {
 export const useCoupons = () => useQuery({
   queryKey: ['coupons'],
   queryFn: async () => {
-    const { data, error } = await supabase.from('coupons').select('*').order('created_at', { ascending: false });
-    if (error) throw error;
-    return data as DbCoupon[];
+    return await fetchAllRows<DbCoupon>((from, to) =>
+      supabase.from('coupons').select('*').order('created_at', { ascending: false }).range(from, to)
+    );
   },
 });
 

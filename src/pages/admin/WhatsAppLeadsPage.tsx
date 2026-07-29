@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchAllRowsChunked } from '@/lib/fetch-all';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -65,13 +66,17 @@ const WhatsAppLeadsPage = () => {
       setLoading(false);
       return;
     }
-    const { data, error } = await supabase
-      .from('whatsapp_conversations')
-      .select('phone, customer_name, last_message_at, last_message_preview, last_direction, unread_count, label, source, last_inbound_at')
-      .in('id', ids)
-      .order('last_message_at', { ascending: false })
-      .limit(2000);
-    if (error) {
+    let data: any[] = [];
+    try {
+      data = await fetchAllRowsChunked<any>(ids, (chunk, from, to) =>
+        supabase
+          .from('whatsapp_conversations')
+          .select('phone, customer_name, last_message_at, last_message_preview, last_direction, unread_count, label, source, last_inbound_at')
+          .in('id', chunk)
+          .order('last_message_at', { ascending: false })
+          .range(from, to)
+      );
+    } catch (e: any) {
       toast.error('Failed to load leads');
       setLoading(false);
       return;
