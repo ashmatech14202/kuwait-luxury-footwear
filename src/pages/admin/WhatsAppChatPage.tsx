@@ -258,14 +258,16 @@ const WhatsAppChatPage = () => {
     (async () => {
       const convo = conversations.find(c => c.id === activeId);
       const unreadCount = convo?.unread_count || 0;
-      const { data, error } = await supabase
-        .from('whatsapp_messages')
-        .select('*')
-        .eq('conversation_id', activeId)
-        .order('created_at', { ascending: true })
-        .limit(500);
-      if (!cancelled && !error) {
-        const loadedMessages = (data as Message[]) || [];
+      const data = await fetchAllRows<Message>((from, to) =>
+        supabase
+          .from('whatsapp_messages')
+          .select('*')
+          .eq('conversation_id', activeId)
+          .order('created_at', { ascending: true })
+          .range(from, to)
+      , { maxRows: 20000 }).catch(() => null);
+      if (!cancelled && data) {
+        const loadedMessages = data;
         setMessages(loadedMessages);
         // mark the last N inbound messages as unseen (N = unread_count)
         if (unreadCount > 0) {
