@@ -753,6 +753,7 @@ const ProductsManager = () => {
                   <Plus className="w-3 h-3" /> Add Size
                 </button>
               </div>
+              )}
 
               {/* Status Toggles */}
               <div className="bg-secondary/30 border border-border rounded-lg p-5 space-y-3">
