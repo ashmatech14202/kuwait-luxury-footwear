@@ -356,7 +356,7 @@ const ShopPage = () => {
             </aside>
 
             <div className="flex-1">
-              {availableSizes.length > 0 && (
+              {availableSizes.length > 0 && (!activeType || activeType.has_sizes) && (
                 <div className="mb-6 border border-border rounded-sm bg-card p-3 md:p-4">
                   <div className="flex items-center justify-between mb-2">
                     <h3 className="font-heading font-bold uppercase tracking-wider text-xs md:text-sm text-foreground">
