@@ -525,6 +525,19 @@ const ProductsManager = () => {
                       }
                     </select>
                   </div>
+                  <div>
+                    <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">Item Type *</label>
+                    <select value={form.product_type_id} onChange={e => setForm({ ...form, product_type_id: e.target.value })}
+                      className="w-full h-10 px-3 border border-input bg-background rounded-md font-body text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                      <option value="">— Select item type —</option>
+                      {productTypes.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                    </select>
+                    <p className="font-body text-xs text-muted-foreground mt-1">
+                      {selectedType
+                        ? `${selectedType.has_sizes ? 'Sizes' : 'No sizes'} · ${selectedType.has_colors ? 'Colors' : 'No colors'}`
+                        : 'Manage types in Item Types'}
+                    </p>
+                  </div>
                 </div>
                 {/* Multi-category assignment */}
                 {categoryList.length > 0 && (
