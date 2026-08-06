@@ -683,20 +683,28 @@ const ProductsManager = () => {
                 </div>
               </div>
 
-              {/* Sizes & Colors */}
+              {/* Sizes & Colors — only for item types that use them */}
+              {(typeHasSizes || typeHasColors) && (
               <div className="bg-secondary/30 border border-border rounded-lg p-5 space-y-4">
-                <h3 className="font-heading text-sm font-bold uppercase tracking-wider text-muted-foreground">Sizes & Colors</h3>
+                <h3 className="font-heading text-sm font-bold uppercase tracking-wider text-muted-foreground">
+                  {typeHasSizes && typeHasColors ? 'Sizes & Colors' : typeHasSizes ? 'Sizes' : 'Colors'}
+                </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {typeHasSizes && (
                   <div>
                     <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">Sizes (comma separated)</label>
                     <Input value={form.sizes} onChange={e => setForm({ ...form, sizes: e.target.value })} placeholder="39, 40, 41, 42, 43" />
                   </div>
+                  )}
+                  {typeHasColors && (
                   <div>
                     <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">Colors (comma separated)</label>
                     <Input value={form.colors} onChange={e => setForm({ ...form, colors: e.target.value })} placeholder="Black, White, Brown" />
                   </div>
+                  )}
                 </div>
               </div>
+              )}
 
               {/* Stock per Size */}
               <div className="bg-secondary/30 border border-border rounded-lg p-5 space-y-4">
