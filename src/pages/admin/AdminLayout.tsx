@@ -1,5 +1,5 @@
 import { Link, Outlet, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Package, ShoppingCart, Tag, Image, Settings, Users, BarChart3, ChevronLeft, Menu, Megaphone, LogOut, FolderTree, UserSearch, Activity, Truck, MessageSquare, FileText, X, TrendingUp, Sparkles, UserCog, History, Send, Upload, Database, Rss, Eye, Wallet, MessagesSquare, Bell, DollarSign, Briefcase, CreditCard, PackagePlus } from 'lucide-react';
+import { LayoutDashboard, Package, ShoppingCart, Tag, Image, Settings, Users, BarChart3, ChevronLeft, Menu, Megaphone, LogOut, FolderTree, UserSearch, Activity, Truck, MessageSquare, FileText, X, TrendingUp, Sparkles, UserCog, History, Send, Upload, Database, Rss, Eye, Wallet, MessagesSquare, Bell, DollarSign, Briefcase, CreditCard, PackagePlus, Shapes } from 'lucide-react';
 import { useState } from 'react';
 import { useAdminAuth } from '@/hooks/useAdminAuth';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -10,6 +10,7 @@ const navItems: { path: string; label: string; icon: any; exact?: boolean; permi
   { path: '/admin', label: 'Dashboard', icon: LayoutDashboard, exact: true, permission: 'dashboard' },
   { path: '/admin/products', label: 'Products', icon: Package, permission: 'products' },
   { path: '/admin/categories', label: 'Categories', icon: FolderTree, permission: 'categories' },
+  { path: '/admin/item-types', label: 'Item Types', icon: Shapes, permission: 'product_types' },
   { path: '/admin/orders', label: 'Orders', icon: ShoppingCart, permission: 'orders' },
   { path: '/admin/coupons', label: 'Coupons', icon: Tag, permission: 'coupons' },
   { path: '/admin/checkout-leads', label: 'Checkout Leads', icon: UserSearch, permission: 'leads' },

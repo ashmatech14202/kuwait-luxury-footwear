@@ -29,6 +29,7 @@ import OrderDetailsPage from "./pages/admin/OrderDetailsPage.tsx";
 import CouponsManager from "./pages/admin/CouponsManager.tsx";
 import CheckoutLeadsManager from "./pages/admin/CheckoutLeadsManager.tsx";
 import CategoriesManager from "./pages/admin/CategoriesManager.tsx";
+import ProductTypesManager from "./pages/admin/ProductTypesManager.tsx";
 import BannersManager from "./pages/admin/BannersManager.tsx";
 import AnalyticsPage from "./pages/admin/AnalyticsPage.tsx";
 import VisitorAnalyticsPage from "./pages/admin/VisitorAnalyticsPage.tsx";
@@ -95,6 +96,7 @@ const App = () => (
                 <Route path="orders" element={<ProtectedAdminRoute permission="orders"><OrdersManager /></ProtectedAdminRoute>} />
                 <Route path="orders/:id" element={<ProtectedAdminRoute permission="orders"><OrderDetailsPage /></ProtectedAdminRoute>} />
                 <Route path="categories" element={<ProtectedAdminRoute permission="categories"><CategoriesManager /></ProtectedAdminRoute>} />
+                <Route path="item-types" element={<ProtectedAdminRoute permission="product_types"><ProductTypesManager /></ProtectedAdminRoute>} />
                 <Route path="coupons" element={<ProtectedAdminRoute permission="coupons"><CouponsManager /></ProtectedAdminRoute>} />
                 <Route path="checkout-leads" element={<ProtectedAdminRoute permission="leads"><CheckoutLeadsManager /></ProtectedAdminRoute>} />
                 <Route path="banners" element={<ProtectedAdminRoute permission="banners"><BannersManager /></ProtectedAdminRoute>} />

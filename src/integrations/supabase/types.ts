@@ -667,6 +667,45 @@ export type Database = {
           },
         ]
       }
+      product_types: {
+        Row: {
+          created_at: string
+          has_colors: boolean
+          has_sizes: boolean
+          id: string
+          is_active: boolean
+          name: string
+          name_ar: string
+          slug: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          has_colors?: boolean
+          has_sizes?: boolean
+          id?: string
+          is_active?: boolean
+          name: string
+          name_ar?: string
+          slug: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          has_colors?: boolean
+          has_sizes?: boolean
+          id?: string
+          is_active?: boolean
+          name?: string
+          name_ar?: string
+          slug?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       product_variations: {
         Row: {
           color: string
@@ -727,6 +766,7 @@ export type Database = {
           name: string
           original_price: number | null
           price: number
+          product_type_id: string | null
           rating: number | null
           reviews: number | null
           sizes: number[] | null
@@ -750,6 +790,7 @@ export type Database = {
           name: string
           original_price?: number | null
           price: number
+          product_type_id?: string | null
           rating?: number | null
           reviews?: number | null
           sizes?: number[] | null
@@ -773,6 +814,7 @@ export type Database = {
           name?: string
           original_price?: number | null
           price?: number
+          product_type_id?: string | null
           rating?: number | null
           reviews?: number | null
           sizes?: number[] | null
@@ -781,7 +823,15 @@ export type Database = {
           supplier_price?: number | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "products_product_type_id_fkey"
+            columns: ["product_type_id"]
+            isOneToOne: false
+            referencedRelation: "product_types"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       push_campaigns: {
         Row: {

@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useProducts, useAddProduct, useUpdateProduct, useDeleteProduct, type DbProduct } from '@/hooks/useDatabase';
 import { useSaveVariations, useProductVariations, useAllVariationsForProducts } from '@/hooks/useProductVariations';
 import { useActiveCategories } from '@/hooks/useCategories';
+import { useActiveProductTypes } from '@/hooks/useProductTypes';
 import { useProductCategoryIds, useSyncProductCategories } from '@/hooks/useProductCategories';
 import { uploadProductImage, deleteProductImage } from '@/lib/image-upload';
 import { Plus, Pencil, Trash2, X, Search, Upload, ImageIcon, Loader2, Eye, Sparkles } from 'lucide-react';
@@ -25,6 +26,7 @@ const emptyForm = {
   name: '', brand: '', price: 0, original_price: null as number | null, supplier_price: 0, category: 'running',
   image: '', images: [] as string[], sku: '',
   sizes: '', colors: '', description: '', stock: 50,
+  product_type_id: '' as string,
   is_active: true, is_trending: false, is_new: false,
 };
 
@@ -32,6 +34,7 @@ const ProductsManager = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: products = [], isLoading } = useProducts();
   const { data: categoryList = [] } = useActiveCategories();
+  const { data: productTypes = [] } = useActiveProductTypes();
   const addProduct = useAddProduct();
   const updateProduct = useUpdateProduct();
   const deleteProduct = useDeleteProduct();
@@ -42,6 +45,7 @@ const ProductsManager = () => {
   const [search, setSearch] = useState('');
   const [filterCategory, setFilterCategory] = useState('all');
   const [filterBrand, setFilterBrand] = useState('all');
+  const [filterType, setFilterType] = useState('all');
   const [form, setForm] = useState({ ...emptyForm });
   const [variations, setVariations] = useState<VariationRow[]>([]);
   const [extraCategoryIds, setExtraCategoryIds] = useState<string[]>([]);
@@ -170,12 +174,21 @@ const ProductsManager = () => {
       String(p.id || '').toLowerCase().includes(q);
     const matchesCategory = filterCategory === 'all' || p.category === filterCategory;
     const matchesBrand = filterBrand === 'all' || p.brand === filterBrand;
-    return matchesSearch && matchesCategory && matchesBrand;
+    const matchesType = filterType === 'all'
+      || (filterType === 'none' ? !(p as any).product_type_id : (p as any).product_type_id === filterType);
+    return matchesSearch && matchesCategory && matchesBrand && matchesType;
   });
+
+  // Item type of the product currently being edited/added — drives which fields are shown
+  const selectedType = productTypes.find(t => t.id === form.product_type_id) || null;
+  const typeHasSizes = selectedType ? selectedType.has_sizes : true;
+  const typeHasColors = selectedType ? selectedType.has_colors : true;
+  const typeNameById = productTypes.reduce<Record<string, string>>((acc, t) => { acc[t.id] = t.name; return acc; }, {});
 
   const openAdd = () => {
     setEditing(null);
-    setForm({ ...emptyForm });
+    const defaultType = productTypes.find(t => t.slug === 'shoes') || productTypes[0];
+    setForm({ ...emptyForm, product_type_id: defaultType?.id || '' });
     setVariations([]);
     setExtraCategoryIds([]);
     setShowForm(true);
@@ -191,6 +204,7 @@ const ProductsManager = () => {
       sku: (p as any).sku || '',
       sizes: (p.sizes || []).join(', '), colors: (p.colors || []).join(', '),
       description: p.description || '', stock: p.stock || 50,
+      product_type_id: (p as any).product_type_id || '',
       is_active: p.is_active ?? true, is_trending: p.is_trending ?? false, is_new: p.is_new ?? false,
     });
     setShowForm(true);
@@ -286,9 +300,10 @@ const ProductsManager = () => {
       image: form.image || '/assets/shoe-runner-1.jpg',
       images: form.images.length > 0 ? form.images : [form.image || '/assets/shoe-runner-1.jpg'],
       sku: form.sku,
-      sizes: form.sizes.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n)),
-      colors: form.colors.split(',').map(c => c.trim()).filter(Boolean),
+      sizes: typeHasSizes ? form.sizes.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n)) : [],
+      colors: typeHasColors ? form.colors.split(',').map(c => c.trim()).filter(Boolean) : [],
       description: form.description, stock: form.stock,
+      product_type_id: form.product_type_id || null,
       is_active: form.is_active, is_trending: form.is_trending, is_new: form.is_new,
     };
 
@@ -303,8 +318,10 @@ const ProductsManager = () => {
         productId = result.id;
         toast.success('Product added');
       }
-      // Save variations
-      if (variations.length > 0) {
+      // Save variations (only for item types that use sizes; otherwise clear any leftovers)
+      if (!typeHasSizes) {
+        await saveVariations.mutateAsync({ productId, variations: [] });
+      } else if (variations.length > 0) {
         await saveVariations.mutateAsync({
           productId,
           variations: variations.map(v => ({
@@ -360,7 +377,7 @@ const ProductsManager = () => {
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_auto] gap-3 mb-6">
+      <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_auto_auto] gap-3 mb-6">
         <div className="relative">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <input type="text" placeholder="Search by name, brand, or SKU..." value={search} onChange={e => setSearch(e.target.value)}
@@ -379,6 +396,14 @@ const ProductsManager = () => {
           {brandList.map(b => (
             <option key={b} value={b}>{b}</option>
           ))}
+        </select>
+        <select value={filterType} onChange={e => setFilterType(e.target.value)}
+          className="px-4 py-3 border border-border bg-card rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary transition-colors min-w-[150px]">
+          <option value="all">All Item Types</option>
+          {productTypes.map(t => (
+            <option key={t.id} value={t.id}>{t.name}</option>
+          ))}
+          <option value="none">No item type</option>
         </select>
       </div>
 
@@ -500,6 +525,19 @@ const ProductsManager = () => {
                       }
                     </select>
                   </div>
+                  <div>
+                    <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">Item Type *</label>
+                    <select value={form.product_type_id} onChange={e => setForm({ ...form, product_type_id: e.target.value })}
+                      className="w-full h-10 px-3 border border-input bg-background rounded-md font-body text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                      <option value="">— Select item type —</option>
+                      {productTypes.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                    </select>
+                    <p className="font-body text-xs text-muted-foreground mt-1">
+                      {selectedType
+                        ? `${selectedType.has_sizes ? 'Sizes' : 'No sizes'} · ${selectedType.has_colors ? 'Colors' : 'No colors'}`
+                        : 'Manage types in Item Types'}
+                    </p>
+                  </div>
                 </div>
                 {/* Multi-category assignment */}
                 {categoryList.length > 0 && (
@@ -578,7 +616,11 @@ const ProductsManager = () => {
                 </div>
                 <div>
                   <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">Stock</label>
-                  <p className="font-body text-sm text-muted-foreground">Managed per size in the Variations section below.</p>
+                  {typeHasSizes ? (
+                    <p className="font-body text-sm text-muted-foreground">Managed per size in the Variations section below.</p>
+                  ) : (
+                    <Input type="number" value={form.stock} onChange={e => setForm({ ...form, stock: +e.target.value })} placeholder="e.g. 25" />
+                  )}
                 </div>
               </div>
 
@@ -641,22 +683,31 @@ const ProductsManager = () => {
                 </div>
               </div>
 
-              {/* Sizes & Colors */}
+              {/* Sizes & Colors — only for item types that use them */}
+              {(typeHasSizes || typeHasColors) && (
               <div className="bg-secondary/30 border border-border rounded-lg p-5 space-y-4">
-                <h3 className="font-heading text-sm font-bold uppercase tracking-wider text-muted-foreground">Sizes & Colors</h3>
+                <h3 className="font-heading text-sm font-bold uppercase tracking-wider text-muted-foreground">
+                  {typeHasSizes && typeHasColors ? 'Sizes & Colors' : typeHasSizes ? 'Sizes' : 'Colors'}
+                </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {typeHasSizes && (
                   <div>
                     <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">Sizes (comma separated)</label>
                     <Input value={form.sizes} onChange={e => setForm({ ...form, sizes: e.target.value })} placeholder="39, 40, 41, 42, 43" />
                   </div>
+                  )}
+                  {typeHasColors && (
                   <div>
                     <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">Colors (comma separated)</label>
                     <Input value={form.colors} onChange={e => setForm({ ...form, colors: e.target.value })} placeholder="Black, White, Brown" />
                   </div>
+                  )}
                 </div>
               </div>
+              )}
 
-              {/* Stock per Size */}
+              {/* Stock per Size — only for item types that use sizes */}
+              {typeHasSizes && (
               <div className="bg-secondary/30 border border-border rounded-lg p-5 space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 className="font-heading text-sm font-bold uppercase tracking-wider text-muted-foreground">Stock per Size</h3>
@@ -702,6 +753,7 @@ const ProductsManager = () => {
                   <Plus className="w-3 h-3" /> Add Size
                 </button>
               </div>
+              )}
 
               {/* Status Toggles */}
               <div className="bg-secondary/30 border border-border rounded-lg p-5 space-y-3">
