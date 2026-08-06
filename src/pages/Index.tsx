@@ -69,11 +69,11 @@ const Index = () => {
     return () => clearInterval(interval);
   }, [heroBanners.length, nextBanner]);
 
-  const getCategoryImage = (slug: string, imageUrl: string | null) =>
-    imageUrl || fallbackImages[slug] || runnerImg;
+  const getTypeCount = (typeId: string) =>
+    dbProducts.filter(p => p.product_type_id === typeId).length;
 
-  const getCategoryCount = (slug: string) =>
-    products.filter(p => p.category === slug).length;
+  const getTypeImage = (typeId: string) =>
+    dbProducts.find(p => p.product_type_id === typeId && p.image)?.image || '/placeholder.svg';
 
   return (
     <div className="min-h-screen bg-background">
