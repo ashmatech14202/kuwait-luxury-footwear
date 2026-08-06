@@ -169,7 +169,7 @@ const Index = () => {
       )}
 
 
-      {/* Categories Grid */}
+      {/* Item Types Grid */}
       <section className="py-12 md:py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">
           <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="flex items-end justify-between mb-6 md:mb-12">
@@ -182,37 +182,20 @@ const Index = () => {
             </Link>
           </motion.div>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
-            {dbCategories.slice(0, 4).map((cat, i) => (
-              <motion.div key={cat.id} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.05 }}>
-                <Link to={`/shop?category=${cat.slug}`} className="block group relative aspect-[4/5] overflow-hidden rounded-xl md:rounded-lg active:scale-[0.98] transition-transform">
-                  <img src={getCategoryImage(cat.slug, cat.image_url)} alt={cat.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" loading="lazy" />
+            {productTypes.map((type, i) => (
+              <motion.div key={type.id} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.05 }}>
+                <Link to={`/shop?type=${type.slug}`} className="block group relative aspect-[4/5] overflow-hidden rounded-xl md:rounded-lg active:scale-[0.98] transition-transform">
+                  <img src={getTypeImage(type.id)} alt={language === 'ar' ? type.name_ar : type.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" loading="lazy" />
                   <div className="absolute inset-0 bg-gradient-to-t from-primary/90 via-primary/30 to-transparent" />
                   <div className="absolute inset-0 border-2 border-transparent group-hover:border-neon/50 transition-colors duration-300 rounded-xl md:rounded-lg" />
                   <div className="absolute bottom-0 left-0 right-0 p-3 md:p-5">
-                    <h3 className="font-heading text-base md:text-2xl font-bold uppercase tracking-tight md:tracking-wide text-primary-foreground truncate leading-tight">{cat.name}</h3>
-                    <p className="font-body text-[10px] md:text-xs text-primary-foreground/70 mt-0.5 md:mt-1">{getCategoryCount(cat.slug)} {t('categories.products')}</p>
+                    <h3 className="font-heading text-base md:text-2xl font-bold uppercase tracking-tight md:tracking-wide text-primary-foreground truncate leading-tight">{language === 'ar' ? type.name_ar : type.name}</h3>
+                    <p className="font-body text-[10px] md:text-xs text-primary-foreground/70 mt-0.5 md:mt-1">{getTypeCount(type.id)} {t('categories.products')}</p>
                   </div>
                 </Link>
               </motion.div>
             ))}
           </div>
-          {dbCategories.length > 4 && (
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4 mt-3 md:mt-4">
-              {dbCategories.slice(4).map((cat, i) => (
-                <motion.div key={cat.id} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.05 }}>
-                  <Link to={`/shop?category=${cat.slug}`} className="block group relative aspect-[5/3] md:aspect-[16/9] overflow-hidden rounded-xl md:rounded-lg active:scale-[0.98] transition-transform">
-                    <img src={getCategoryImage(cat.slug, cat.image_url)} alt={cat.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" loading="lazy" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-primary/90 via-primary/40 to-transparent" />
-                    <div className="absolute inset-0 border-2 border-transparent group-hover:border-neon/50 transition-colors duration-300 rounded-xl md:rounded-lg" />
-                    <div className="absolute bottom-0 left-0 right-0 p-3 md:p-4">
-                      <h3 className="font-heading text-sm md:text-lg font-bold uppercase tracking-tight md:tracking-wide text-primary-foreground truncate leading-tight">{cat.name}</h3>
-                      <p className="font-body text-[10px] md:text-xs text-primary-foreground/70 mt-0.5">{getCategoryCount(cat.slug)} {t('categories.products')}</p>
-                    </div>
-                  </Link>
-                </motion.div>
-              ))}
-            </div>
-          )}
           <Link to="/shop" className="md:hidden mt-6 flex items-center justify-center gap-2 font-body text-xs font-bold tracking-widest uppercase text-foreground py-3 border border-border rounded-full active:scale-95 transition-transform">
             {t('categories.all')} <ChevronRight className="w-4 h-4" />
           </Link>
