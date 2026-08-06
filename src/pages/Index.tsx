@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, Star, Zap, Truck, RefreshCw, Shield, ChevronRight, ChevronLeft, Flame } from 'lucide-react';
 
 import { useActiveProducts, useActiveBanners } from '@/hooks/useDatabase';
-import { useActiveCategories } from '@/hooks/useCategories';
+import { useActiveProductTypes } from '@/hooks/useProductTypes';
 import { useBestSellerIds } from '@/hooks/useBestSellers';
 import { useLanguage } from '@/context/LanguageContext';
 import ProductCard from '@/components/ProductCard';
@@ -11,19 +11,6 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import heroImage from '@/assets/hero-banner.png';
 import { useState, useEffect, useCallback } from 'react';
-
-import basketballImg from '@/assets/shoe-basketball.jpg';
-import runnerImg from '@/assets/shoe-runner-1.jpg';
-import footballImg from '@/assets/shoe-football.jpg';
-import trainingImg from '@/assets/shoe-training.jpg';
-import lifestyleImg from '@/assets/shoe-lifestyle.jpg';
-import trailImg from '@/assets/shoe-trail.jpg';
-import womensImg from '@/assets/shoe-womens-run.jpg';
-
-const fallbackImages: Record<string, string> = {
-  running: runnerImg, basketball: basketballImg, football: footballImg,
-  training: trainingImg, lifestyle: lifestyleImg, trail: trailImg, women: womensImg,
-};
 
 const reviews = [
   { name: 'Khalid A.', text: 'Authentic products, fast shipping. Best sneaker store in Kuwait!', rating: 5 },
