@@ -377,7 +377,7 @@ const ProductsManager = () => {
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_auto] gap-3 mb-6">
+      <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_auto_auto] gap-3 mb-6">
         <div className="relative">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <input type="text" placeholder="Search by name, brand, or SKU..." value={search} onChange={e => setSearch(e.target.value)}
