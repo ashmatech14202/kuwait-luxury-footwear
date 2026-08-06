@@ -397,6 +397,14 @@ const ProductsManager = () => {
             <option key={b} value={b}>{b}</option>
           ))}
         </select>
+        <select value={filterType} onChange={e => setFilterType(e.target.value)}
+          className="px-4 py-3 border border-border bg-card rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary transition-colors min-w-[150px]">
+          <option value="all">All Item Types</option>
+          {productTypes.map(t => (
+            <option key={t.id} value={t.id}>{t.name}</option>
+          ))}
+          <option value="none">No item type</option>
+        </select>
       </div>
 
       {isLoading ? (
