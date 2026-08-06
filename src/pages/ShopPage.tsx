@@ -49,10 +49,11 @@ const ShopPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: dbProducts = [], isLoading } = useActiveProducts();
   const { data: dbCategories = [] } = useActiveCategories();
+  const { data: productTypes = [] } = useActiveProductTypes();
   const { data: allBanners = [] } = useActiveBanners();
   const shopTopBanners = allBanners.filter(b => b.position === 'shop_top');
   const { data: productCategoryLinks = [] } = useAllProductCategories();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   // Restore filters from sessionStorage if URL has none (e.g. user clicked the Shop nav link)
   useEffect(() => {
