@@ -214,9 +214,10 @@ export const translations: Record<Language, Record<string, string>> = {
     // Shop Page
     'shop.collection': 'المجموعة',
     'shop.all_products': 'جميع المنتجات',
-    'shop.search': 'ابحث عن أحذية، ماركات...',
+    'shop.search': 'ابحث عن منتجات، ماركات...',
     'shop.filters': 'فلتر',
     'shop.categories': 'الفئات',
+    'shop.item_type': 'نوع المنتج',
     'shop.brands': 'العلامات التجارية',
     'shop.all_brands': 'جميع العلامات',
     'shop.price': 'السعر (د.ك)',
