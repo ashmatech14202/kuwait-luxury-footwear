@@ -20,9 +20,9 @@ const reviews = [
 
 const Index = () => {
   const { data: dbProducts = [] } = useActiveProducts();
-  const { data: dbCategories = [] } = useActiveCategories();
+  const { data: productTypes = [] } = useActiveProductTypes();
   const { data: banners = [] } = useActiveBanners();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [currentBanner, setCurrentBanner] = useState(0);
   const products = dbProducts.map(p => ({
     id: p.id, name: p.name, brand: p.brand, price: Number(p.price),
