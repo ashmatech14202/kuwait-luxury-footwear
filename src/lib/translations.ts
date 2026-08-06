@@ -173,9 +173,9 @@ export const translations: Record<Language, Record<string, string>> = {
     'hero.shop_now': 'تسوق الآن',
 
     // Categories
-    'categories.browse': 'تصفح',
-    'categories.title': 'تسوق حسب الرياضة',
-    'categories.all': 'جميع الفئات',
+    'categories.browse': 'تصفح حسب النوع',
+    'categories.title': 'تسوق حسب نوع المنتج',
+    'categories.all': 'جميع أنواع المنتجات',
     'categories.products': 'منتجات',
 
     // Trending
