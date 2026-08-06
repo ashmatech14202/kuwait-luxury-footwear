@@ -4,6 +4,7 @@ import { Search, SlidersHorizontal } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useActiveProducts, useActiveBanners } from '@/hooks/useDatabase';
 import { useActiveCategories } from '@/hooks/useCategories';
+import { useActiveProductTypes } from '@/hooks/useProductTypes';
 import { useAllProductCategories } from '@/hooks/useProductCategories';
 import { useAllVariationsForProducts } from '@/hooks/useProductVariations';
 import { useLanguage } from '@/context/LanguageContext';
@@ -48,21 +49,23 @@ const ShopPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: dbProducts = [], isLoading } = useActiveProducts();
   const { data: dbCategories = [] } = useActiveCategories();
+  const { data: productTypes = [] } = useActiveProductTypes();
   const { data: allBanners = [] } = useActiveBanners();
   const shopTopBanners = allBanners.filter(b => b.position === 'shop_top');
   const { data: productCategoryLinks = [] } = useAllProductCategories();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   // Restore filters from sessionStorage if URL has none (e.g. user clicked the Shop nav link)
   useEffect(() => {
-    if (!searchParams.get('size') && !searchParams.get('category') && !searchParams.get('color')) {
+    if (!searchParams.get('size') && !searchParams.get('category') && !searchParams.get('color') && !searchParams.get('type')) {
       try {
         const saved = JSON.parse(sessionStorage.getItem(SHOP_FILTERS_KEY) || 'null');
-        if (saved && (saved.size || saved.category || saved.color)) {
+        if (saved && (saved.size || saved.category || saved.color || saved.type)) {
           const next = new URLSearchParams(searchParams);
           if (saved.size) next.set('size', saved.size);
           if (saved.category) next.set('category', saved.category);
           if (saved.color) next.set('color', saved.color);
+          if (saved.type) next.set('type', saved.type);
           setSearchParams(next, { replace: true });
         }
       } catch {}
@@ -73,11 +76,12 @@ const ShopPage = () => {
   const categoryFilter = searchParams.get('category') || '';
   const sizeFilter = searchParams.get('size') || '';
   const colorFilter = searchParams.get('color') || '';
+  const typeFilter = searchParams.get('type') || '';
 
   // Persist current filters so they survive navigation away and back
   useEffect(() => {
-    sessionStorage.setItem(SHOP_FILTERS_KEY, JSON.stringify({ size: sizeFilter, category: categoryFilter, color: colorFilter }));
-  }, [sizeFilter, categoryFilter, colorFilter]);
+    sessionStorage.setItem(SHOP_FILTERS_KEY, JSON.stringify({ size: sizeFilter, category: categoryFilter, color: colorFilter, type: typeFilter }));
+  }, [sizeFilter, categoryFilter, colorFilter, typeFilter]);
 
   const setSizeFilter = (sz: string) => {
     const next = new URLSearchParams(searchParams);
@@ -88,6 +92,12 @@ const ShopPage = () => {
     const next = new URLSearchParams(searchParams);
     if (c) next.set('color', c); else next.delete('color');
     setSearchParams(next);
+  };
+  const setTypeFilter = (type: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (type) next.set('type', type); else next.delete('type');
+    setSearchParams(next);
+    setShowFilters(false);
   };
   const [search, setSearch] = useState('');
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 100]);
@@ -154,7 +164,8 @@ const ShopPage = () => {
     return dbProducts.map(p => ({
       id: p.id, name: p.name, brand: p.brand, price: Number(p.price),
       originalPrice: p.original_price ? Number(p.original_price) : undefined,
-      category: p.category as any, image: p.image, images: p.images || [p.image],
+      category: p.category as any, productTypeId: p.product_type_id,
+      image: p.image, images: p.images || [p.image],
       sizes: p.sizes || [], colors: p.colors || [], description: p.description || '',
       rating: Number(p.rating) || 4.5, reviews: p.reviews || 0,
       isTrending: p.is_trending || false, isNew: p.is_new || false,
@@ -163,6 +174,7 @@ const ShopPage = () => {
 
   const filtered = useMemo(() => {
     const activeCategory = dbCategories.find(c => c.slug === categoryFilter);
+    const activeType = productTypes.find(t => t.slug === typeFilter);
     const linksForCategory = activeCategory
       ? productCategoryLinks.filter(l => l.category_id === activeCategory.id)
       : [];
@@ -178,6 +190,7 @@ const ShopPage = () => {
         const inLinks = productIdsInCategory?.has(p.id) ?? false;
         if (!inLegacy && !inLinks) return false;
       }
+      if (typeFilter && activeType && p.productTypeId !== activeType.id) return false;
       if (search && !p.name.toLowerCase().includes(search.toLowerCase())) return false;
       if (p.price < priceRange[0] || p.price > priceRange[1]) return false;
       if (sizeFilter) {
@@ -240,6 +253,7 @@ const ShopPage = () => {
     setShowFilters(false);
   };
 
+  const activeType = productTypes.find(t => t.slug === typeFilter);
   const activeCategoryName = dbCategories.find(c => c.slug === categoryFilter)?.name;
 
   return (
@@ -273,7 +287,9 @@ const ShopPage = () => {
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
               <span className="text-neon font-body text-sm font-bold tracking-[0.3em] uppercase">{t('shop.collection')}</span>
               <h1 className="heading-display text-4xl md:text-6xl font-bold mt-2 text-foreground">
-                {activeCategoryName || (categoryFilter ? categoryFilter.charAt(0).toUpperCase() + categoryFilter.slice(1) : t('shop.all_products'))}
+                {activeType
+                  ? (language === 'ar' ? activeType.name_ar : activeType.name)
+                  : activeCategoryName || (categoryFilter ? categoryFilter.charAt(0).toUpperCase() + categoryFilter.slice(1) : t('shop.all_products'))}
               </h1>
             </motion.div>
           </div>
@@ -295,6 +311,21 @@ const ShopPage = () => {
           <div className="flex gap-8">
             <aside className={`${showFilters ? 'block' : 'hidden'} md:block w-full md:w-56 shrink-0`}>
               <div className="sticky top-28 space-y-8">
+                <div>
+                  <h3 className="font-heading font-bold uppercase tracking-wider text-sm mb-4 text-foreground">{t('shop.item_type')}</h3>
+                  <div className="space-y-2">
+                    <button onClick={() => setTypeFilter('')}
+                      className={`block w-full text-left font-body text-sm py-1.5 transition-colors ${!typeFilter ? 'text-neon font-semibold' : 'text-muted-foreground hover:text-foreground'}`}>
+                      {t('shop.all_products')}
+                    </button>
+                    {productTypes.map(type => (
+                      <button key={type.id} onClick={() => setTypeFilter(type.slug)}
+                        className={`block w-full text-left font-body text-sm py-1.5 transition-colors ${typeFilter === type.slug ? 'text-neon font-semibold' : 'text-muted-foreground hover:text-foreground'}`}>
+                        {language === 'ar' ? type.name_ar : type.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <div>
                   <h3 className="font-heading font-bold uppercase tracking-wider text-sm mb-4 text-foreground">{t('shop.categories')}</h3>
                   <div className="space-y-2">
@@ -325,7 +356,7 @@ const ShopPage = () => {
             </aside>
 
             <div className="flex-1">
-              {availableSizes.length > 0 && (
+              {availableSizes.length > 0 && (!activeType || activeType.has_sizes) && (
                 <div className="mb-6 border border-border rounded-sm bg-card p-3 md:p-4">
                   <div className="flex items-center justify-between mb-2">
                     <h3 className="font-heading font-bold uppercase tracking-wider text-xs md:text-sm text-foreground">
@@ -358,7 +389,7 @@ const ShopPage = () => {
                   </div>
                 </div>
               )}
-              {availableColors.length > 0 && (
+              {availableColors.length > 0 && (!activeType || activeType.has_colors) && (
                 <div className="mb-6 border border-border rounded-sm bg-card p-3 md:p-4">
                   <div className="flex items-center justify-between mb-2">
                     <h3 className="font-heading font-bold uppercase tracking-wider text-xs md:text-sm text-foreground">

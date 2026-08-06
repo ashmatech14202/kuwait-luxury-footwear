@@ -13,9 +13,9 @@ export const translations: Record<Language, Record<string, string>> = {
     'hero.shop_now': 'Shop Now',
 
     // Categories
-    'categories.browse': 'Browse',
-    'categories.title': 'Shop by Sport',
-    'categories.all': 'All Categories',
+    'categories.browse': 'Browse by Type',
+    'categories.title': 'Shop by Item Type',
+    'categories.all': 'All Item Types',
     'categories.products': 'Products',
 
     // Trending
@@ -53,9 +53,10 @@ export const translations: Record<Language, Record<string, string>> = {
     // Shop Page
     'shop.collection': 'Collection',
     'shop.all_products': 'All Products',
-    'shop.search': 'Search shoes, brands...',
+    'shop.search': 'Search products, brands...',
     'shop.filters': 'Filters',
     'shop.categories': 'Categories',
+    'shop.item_type': 'Item Type',
     'shop.brands': 'Brands',
     'shop.all_brands': 'All Brands',
     'shop.price': 'Price (KWD)',
@@ -173,9 +174,9 @@ export const translations: Record<Language, Record<string, string>> = {
     'hero.shop_now': 'تسوق الآن',
 
     // Categories
-    'categories.browse': 'تصفح',
-    'categories.title': 'تسوق حسب الرياضة',
-    'categories.all': 'جميع الفئات',
+    'categories.browse': 'تصفح حسب النوع',
+    'categories.title': 'تسوق حسب نوع المنتج',
+    'categories.all': 'جميع أنواع المنتجات',
     'categories.products': 'منتجات',
 
     // Trending
@@ -213,9 +214,10 @@ export const translations: Record<Language, Record<string, string>> = {
     // Shop Page
     'shop.collection': 'المجموعة',
     'shop.all_products': 'جميع المنتجات',
-    'shop.search': 'ابحث عن أحذية، ماركات...',
+    'shop.search': 'ابحث عن منتجات، ماركات...',
     'shop.filters': 'فلتر',
     'shop.categories': 'الفئات',
+    'shop.item_type': 'نوع المنتج',
     'shop.brands': 'العلامات التجارية',
     'shop.all_brands': 'جميع العلامات',
     'shop.price': 'السعر (د.ك)',

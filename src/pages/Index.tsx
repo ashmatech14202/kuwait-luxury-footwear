@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, Star, Zap, Truck, RefreshCw, Shield, ChevronRight, ChevronLeft, Flame } from 'lucide-react';
 
 import { useActiveProducts, useActiveBanners } from '@/hooks/useDatabase';
-import { useActiveCategories } from '@/hooks/useCategories';
+import { useActiveProductTypes } from '@/hooks/useProductTypes';
 import { useBestSellerIds } from '@/hooks/useBestSellers';
 import { useLanguage } from '@/context/LanguageContext';
 import ProductCard from '@/components/ProductCard';
@@ -11,19 +11,6 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import heroImage from '@/assets/hero-banner.png';
 import { useState, useEffect, useCallback } from 'react';
-
-import basketballImg from '@/assets/shoe-basketball.jpg';
-import runnerImg from '@/assets/shoe-runner-1.jpg';
-import footballImg from '@/assets/shoe-football.jpg';
-import trainingImg from '@/assets/shoe-training.jpg';
-import lifestyleImg from '@/assets/shoe-lifestyle.jpg';
-import trailImg from '@/assets/shoe-trail.jpg';
-import womensImg from '@/assets/shoe-womens-run.jpg';
-
-const fallbackImages: Record<string, string> = {
-  running: runnerImg, basketball: basketballImg, football: footballImg,
-  training: trainingImg, lifestyle: lifestyleImg, trail: trailImg, women: womensImg,
-};
 
 const reviews = [
   { name: 'Khalid A.', text: 'Authentic products, fast shipping. Best sneaker store in Kuwait!', rating: 5 },
@@ -33,9 +20,9 @@ const reviews = [
 
 const Index = () => {
   const { data: dbProducts = [] } = useActiveProducts();
-  const { data: dbCategories = [] } = useActiveCategories();
+  const { data: productTypes = [] } = useActiveProductTypes();
   const { data: banners = [] } = useActiveBanners();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [currentBanner, setCurrentBanner] = useState(0);
   const products = dbProducts.map(p => ({
     id: p.id, name: p.name, brand: p.brand, price: Number(p.price),
@@ -82,11 +69,11 @@ const Index = () => {
     return () => clearInterval(interval);
   }, [heroBanners.length, nextBanner]);
 
-  const getCategoryImage = (slug: string, imageUrl: string | null) =>
-    imageUrl || fallbackImages[slug] || runnerImg;
+  const getTypeCount = (typeId: string) =>
+    dbProducts.filter(p => p.product_type_id === typeId).length;
 
-  const getCategoryCount = (slug: string) =>
-    products.filter(p => p.category === slug).length;
+  const getTypeImage = (typeId: string) =>
+    dbProducts.find(p => p.product_type_id === typeId && p.image)?.image || '/placeholder.svg';
 
   return (
     <div className="min-h-screen bg-background">
@@ -182,7 +169,7 @@ const Index = () => {
       )}
 
 
-      {/* Categories Grid */}
+      {/* Item Types Grid */}
       <section className="py-12 md:py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">
           <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="flex items-end justify-between mb-6 md:mb-12">
@@ -195,37 +182,20 @@ const Index = () => {
             </Link>
           </motion.div>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
-            {dbCategories.slice(0, 4).map((cat, i) => (
-              <motion.div key={cat.id} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.05 }}>
-                <Link to={`/shop?category=${cat.slug}`} className="block group relative aspect-[4/5] overflow-hidden rounded-xl md:rounded-lg active:scale-[0.98] transition-transform">
-                  <img src={getCategoryImage(cat.slug, cat.image_url)} alt={cat.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" loading="lazy" />
+            {productTypes.map((type, i) => (
+              <motion.div key={type.id} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.05 }}>
+                <Link to={`/shop?type=${type.slug}`} className="block group relative aspect-[4/5] overflow-hidden rounded-xl md:rounded-lg active:scale-[0.98] transition-transform">
+                  <img src={getTypeImage(type.id)} alt={language === 'ar' ? type.name_ar : type.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" loading="lazy" />
                   <div className="absolute inset-0 bg-gradient-to-t from-primary/90 via-primary/30 to-transparent" />
                   <div className="absolute inset-0 border-2 border-transparent group-hover:border-neon/50 transition-colors duration-300 rounded-xl md:rounded-lg" />
                   <div className="absolute bottom-0 left-0 right-0 p-3 md:p-5">
-                    <h3 className="font-heading text-base md:text-2xl font-bold uppercase tracking-tight md:tracking-wide text-primary-foreground truncate leading-tight">{cat.name}</h3>
-                    <p className="font-body text-[10px] md:text-xs text-primary-foreground/70 mt-0.5 md:mt-1">{getCategoryCount(cat.slug)} {t('categories.products')}</p>
+                    <h3 className="font-heading text-base md:text-2xl font-bold uppercase tracking-tight md:tracking-wide text-primary-foreground truncate leading-tight">{language === 'ar' ? type.name_ar : type.name}</h3>
+                    <p className="font-body text-[10px] md:text-xs text-primary-foreground/70 mt-0.5 md:mt-1">{getTypeCount(type.id)} {t('categories.products')}</p>
                   </div>
                 </Link>
               </motion.div>
             ))}
           </div>
-          {dbCategories.length > 4 && (
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4 mt-3 md:mt-4">
-              {dbCategories.slice(4).map((cat, i) => (
-                <motion.div key={cat.id} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.05 }}>
-                  <Link to={`/shop?category=${cat.slug}`} className="block group relative aspect-[5/3] md:aspect-[16/9] overflow-hidden rounded-xl md:rounded-lg active:scale-[0.98] transition-transform">
-                    <img src={getCategoryImage(cat.slug, cat.image_url)} alt={cat.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" loading="lazy" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-primary/90 via-primary/40 to-transparent" />
-                    <div className="absolute inset-0 border-2 border-transparent group-hover:border-neon/50 transition-colors duration-300 rounded-xl md:rounded-lg" />
-                    <div className="absolute bottom-0 left-0 right-0 p-3 md:p-4">
-                      <h3 className="font-heading text-sm md:text-lg font-bold uppercase tracking-tight md:tracking-wide text-primary-foreground truncate leading-tight">{cat.name}</h3>
-                      <p className="font-body text-[10px] md:text-xs text-primary-foreground/70 mt-0.5">{getCategoryCount(cat.slug)} {t('categories.products')}</p>
-                    </div>
-                  </Link>
-                </motion.div>
-              ))}
-            </div>
-          )}
           <Link to="/shop" className="md:hidden mt-6 flex items-center justify-center gap-2 font-body text-xs font-bold tracking-widest uppercase text-foreground py-3 border border-border rounded-full active:scale-95 transition-transform">
             {t('categories.all')} <ChevronRight className="w-4 h-4" />
           </Link>
