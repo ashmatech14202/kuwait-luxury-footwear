@@ -131,9 +131,13 @@ const ProductPage = () => {
   const wishlisted = isInWishlist(product.id);
   const productNames = allProducts.map(p => p.name);
 
+  // Item types like watches/perfumes have no sizes/colors — hide and skip those selections
+  const hasSizes = (product.sizes || []).length > 0;
+  const hasColors = (product.colors || []).length > 0;
+
   const validateSelection = () => {
-    if (!selectedSize) { toast.error(t('product.select_size_error')); return false; }
-    if (!selectedColor) { toast.error(t('product.select_color_error')); return false; }
+    if (hasSizes && !selectedSize) { toast.error(t('product.select_size_error')); return false; }
+    if (hasColors && !selectedColor) { toast.error(t('product.select_color_error')); return false; }
     if (variationStock !== null && variationStock <= 0) { toast.error(t('product.out_of_stock_error')); return false; }
     if (variationStock !== null && quantity > variationStock) {
       toast.error(`Only ${variationStock} left in stock`);
