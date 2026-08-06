@@ -190,7 +190,7 @@ const ShopPage = () => {
         const inLinks = productIdsInCategory?.has(p.id) ?? false;
         if (!inLegacy && !inLinks) return false;
       }
-      if (typeFilter && activeType && p.product_type_id !== activeType.id) return false;
+      if (typeFilter && activeType && p.productTypeId !== activeType.id) return false;
       if (search && !p.name.toLowerCase().includes(search.toLowerCase())) return false;
       if (p.price < priceRange[0] || p.price > priceRange[1]) return false;
       if (sizeFilter) {
