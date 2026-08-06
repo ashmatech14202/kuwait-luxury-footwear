@@ -13,9 +13,9 @@ export const translations: Record<Language, Record<string, string>> = {
     'hero.shop_now': 'Shop Now',
 
     // Categories
-    'categories.browse': 'Browse',
-    'categories.title': 'Shop by Sport',
-    'categories.all': 'All Categories',
+    'categories.browse': 'Browse by Type',
+    'categories.title': 'Shop by Item Type',
+    'categories.all': 'All Item Types',
     'categories.products': 'Products',
 
     // Trending
