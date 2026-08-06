@@ -228,6 +228,8 @@ const ProductPage = () => {
 
               <p className="font-body text-muted-foreground leading-relaxed mb-8">{product.description}</p>
 
+              {/* Sizes — only rendered for item types that use sizes */}
+              {hasSizes && (
               <div className="mb-6">
                 <h3 className="font-heading font-bold uppercase tracking-wider text-sm mb-3 text-foreground">{t('product.select_size')}</h3>
                 <div className="flex flex-wrap gap-2">
@@ -244,7 +246,10 @@ const ProductPage = () => {
                   })}
                 </div>
               </div>
+              )}
 
+              {/* Colors — only rendered for item types that use colors */}
+              {hasColors && (
               <div className="mb-8">
                 <h3 className="font-heading font-bold uppercase tracking-wider text-sm mb-3 text-foreground">{t('product.color')}</h3>
                 <div className="flex flex-wrap gap-2">
@@ -261,6 +266,7 @@ const ProductPage = () => {
                   })}
                 </div>
               </div>
+              )}
 
               <div className="flex items-center gap-4 mb-8">
                 <div className="flex items-center border border-border rounded-sm">
