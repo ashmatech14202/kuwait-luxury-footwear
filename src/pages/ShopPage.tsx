@@ -4,6 +4,7 @@ import { Search, SlidersHorizontal } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useActiveProducts, useActiveBanners } from '@/hooks/useDatabase';
 import { useActiveCategories } from '@/hooks/useCategories';
+import { useActiveProductTypes } from '@/hooks/useProductTypes';
 import { useAllProductCategories } from '@/hooks/useProductCategories';
 import { useAllVariationsForProducts } from '@/hooks/useProductVariations';
 import { useLanguage } from '@/context/LanguageContext';
