@@ -616,7 +616,11 @@ const ProductsManager = () => {
                 </div>
                 <div>
                   <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">Stock</label>
-                  <p className="font-body text-sm text-muted-foreground">Managed per size in the Variations section below.</p>
+                  {typeHasSizes ? (
+                    <p className="font-body text-sm text-muted-foreground">Managed per size in the Variations section below.</p>
+                  ) : (
+                    <Input type="number" value={form.stock} onChange={e => setForm({ ...form, stock: +e.target.value })} placeholder="e.g. 25" />
+                  )}
                 </div>
               </div>
 
