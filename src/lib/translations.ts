@@ -53,9 +53,10 @@ export const translations: Record<Language, Record<string, string>> = {
     // Shop Page
     'shop.collection': 'Collection',
     'shop.all_products': 'All Products',
-    'shop.search': 'Search shoes, brands...',
+    'shop.search': 'Search products, brands...',
     'shop.filters': 'Filters',
     'shop.categories': 'Categories',
+    'shop.item_type': 'Item Type',
     'shop.brands': 'Brands',
     'shop.all_brands': 'All Brands',
     'shop.price': 'Price (KWD)',
