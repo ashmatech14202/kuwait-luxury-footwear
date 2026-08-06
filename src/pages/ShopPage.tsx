@@ -253,6 +253,7 @@ const ShopPage = () => {
     setShowFilters(false);
   };
 
+  const activeType = productTypes.find(t => t.slug === typeFilter);
   const activeCategoryName = dbCategories.find(c => c.slug === categoryFilter)?.name;
 
   return (
