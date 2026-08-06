@@ -312,6 +312,21 @@ const ShopPage = () => {
             <aside className={`${showFilters ? 'block' : 'hidden'} md:block w-full md:w-56 shrink-0`}>
               <div className="sticky top-28 space-y-8">
                 <div>
+                  <h3 className="font-heading font-bold uppercase tracking-wider text-sm mb-4 text-foreground">{t('shop.item_type')}</h3>
+                  <div className="space-y-2">
+                    <button onClick={() => setTypeFilter('')}
+                      className={`block w-full text-left font-body text-sm py-1.5 transition-colors ${!typeFilter ? 'text-neon font-semibold' : 'text-muted-foreground hover:text-foreground'}`}>
+                      {t('shop.all_products')}
+                    </button>
+                    {productTypes.map(type => (
+                      <button key={type.id} onClick={() => setTypeFilter(type.slug)}
+                        className={`block w-full text-left font-body text-sm py-1.5 transition-colors ${typeFilter === type.slug ? 'text-neon font-semibold' : 'text-muted-foreground hover:text-foreground'}`}>
+                        {language === 'ar' ? type.name_ar : type.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
                   <h3 className="font-heading font-bold uppercase tracking-wider text-sm mb-4 text-foreground">{t('shop.categories')}</h3>
                   <div className="space-y-2">
                     <button onClick={() => setCategory('')}
