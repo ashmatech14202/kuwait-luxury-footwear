@@ -706,7 +706,8 @@ const ProductsManager = () => {
               </div>
               )}
 
-              {/* Stock per Size */}
+              {/* Stock per Size — only for item types that use sizes */}
+              {typeHasSizes && (
               <div className="bg-secondary/30 border border-border rounded-lg p-5 space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 className="font-heading text-sm font-bold uppercase tracking-wider text-muted-foreground">Stock per Size</h3>
