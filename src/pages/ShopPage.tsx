@@ -76,11 +76,12 @@ const ShopPage = () => {
   const categoryFilter = searchParams.get('category') || '';
   const sizeFilter = searchParams.get('size') || '';
   const colorFilter = searchParams.get('color') || '';
+  const typeFilter = searchParams.get('type') || '';
 
   // Persist current filters so they survive navigation away and back
   useEffect(() => {
-    sessionStorage.setItem(SHOP_FILTERS_KEY, JSON.stringify({ size: sizeFilter, category: categoryFilter, color: colorFilter }));
-  }, [sizeFilter, categoryFilter, colorFilter]);
+    sessionStorage.setItem(SHOP_FILTERS_KEY, JSON.stringify({ size: sizeFilter, category: categoryFilter, color: colorFilter, type: typeFilter }));
+  }, [sizeFilter, categoryFilter, colorFilter, typeFilter]);
 
   const setSizeFilter = (sz: string) => {
     const next = new URLSearchParams(searchParams);
@@ -91,6 +92,12 @@ const ShopPage = () => {
     const next = new URLSearchParams(searchParams);
     if (c) next.set('color', c); else next.delete('color');
     setSearchParams(next);
+  };
+  const setTypeFilter = (type: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (type) next.set('type', type); else next.delete('type');
+    setSearchParams(next);
+    setShowFilters(false);
   };
   const [search, setSearch] = useState('');
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 100]);
