@@ -318,8 +318,10 @@ const ProductsManager = () => {
         productId = result.id;
         toast.success('Product added');
       }
-      // Save variations
-      if (variations.length > 0) {
+      // Save variations (only for item types that use sizes; otherwise clear any leftovers)
+      if (!typeHasSizes) {
+        await saveVariations.mutateAsync({ productId, variations: [] });
+      } else if (variations.length > 0) {
         await saveVariations.mutateAsync({
           productId,
           variations: variations.map(v => ({
