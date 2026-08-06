@@ -3,6 +3,7 @@ export const PERMISSION_SECTIONS: { key: string; label: string }[] = [
   { key: 'dashboard', label: 'Dashboard' },
   { key: 'products', label: 'Products' },
   { key: 'categories', label: 'Categories' },
+  { key: 'product_types', label: 'Item Types' },
   { key: 'orders', label: 'Orders' },
   { key: 'leads', label: 'Checkout Leads' },
   { key: 'banners', label: 'Banners' },

@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useProducts, useAddProduct, useUpdateProduct, useDeleteProduct, type DbProduct } from '@/hooks/useDatabase';
 import { useSaveVariations, useProductVariations, useAllVariationsForProducts } from '@/hooks/useProductVariations';
 import { useActiveCategories } from '@/hooks/useCategories';
+import { useActiveProductTypes } from '@/hooks/useProductTypes';
 import { useProductCategoryIds, useSyncProductCategories } from '@/hooks/useProductCategories';
 import { uploadProductImage, deleteProductImage } from '@/lib/image-upload';
 import { Plus, Pencil, Trash2, X, Search, Upload, ImageIcon, Loader2, Eye, Sparkles } from 'lucide-react';
@@ -25,6 +26,7 @@ const emptyForm = {
   name: '', brand: '', price: 0, original_price: null as number | null, supplier_price: 0, category: 'running',
   image: '', images: [] as string[], sku: '',
   sizes: '', colors: '', description: '', stock: 50,
+  product_type_id: '' as string,
   is_active: true, is_trending: false, is_new: false,
 };
 
@@ -32,6 +34,7 @@ const ProductsManager = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: products = [], isLoading } = useProducts();
   const { data: categoryList = [] } = useActiveCategories();
+  const { data: productTypes = [] } = useActiveProductTypes();
   const addProduct = useAddProduct();
   const updateProduct = useUpdateProduct();
   const deleteProduct = useDeleteProduct();
@@ -42,6 +45,7 @@ const ProductsManager = () => {
   const [search, setSearch] = useState('');
   const [filterCategory, setFilterCategory] = useState('all');
   const [filterBrand, setFilterBrand] = useState('all');
+  const [filterType, setFilterType] = useState('all');
   const [form, setForm] = useState({ ...emptyForm });
   const [variations, setVariations] = useState<VariationRow[]>([]);
   const [extraCategoryIds, setExtraCategoryIds] = useState<string[]>([]);
@@ -170,12 +174,21 @@ const ProductsManager = () => {
       String(p.id || '').toLowerCase().includes(q);
     const matchesCategory = filterCategory === 'all' || p.category === filterCategory;
     const matchesBrand = filterBrand === 'all' || p.brand === filterBrand;
-    return matchesSearch && matchesCategory && matchesBrand;
+    const matchesType = filterType === 'all'
+      || (filterType === 'none' ? !(p as any).product_type_id : (p as any).product_type_id === filterType);
+    return matchesSearch && matchesCategory && matchesBrand && matchesType;
   });
+
+  // Item type of the product currently being edited/added — drives which fields are shown
+  const selectedType = productTypes.find(t => t.id === form.product_type_id) || null;
+  const typeHasSizes = selectedType ? selectedType.has_sizes : true;
+  const typeHasColors = selectedType ? selectedType.has_colors : true;
+  const typeNameById = productTypes.reduce<Record<string, string>>((acc, t) => { acc[t.id] = t.name; return acc; }, {});
 
   const openAdd = () => {
     setEditing(null);
-    setForm({ ...emptyForm });
+    const defaultType = productTypes.find(t => t.slug === 'shoes') || productTypes[0];
+    setForm({ ...emptyForm, product_type_id: defaultType?.id || '' });
     setVariations([]);
     setExtraCategoryIds([]);
     setShowForm(true);
@@ -191,6 +204,7 @@ const ProductsManager = () => {
       sku: (p as any).sku || '',
       sizes: (p.sizes || []).join(', '), colors: (p.colors || []).join(', '),
       description: p.description || '', stock: p.stock || 50,
+      product_type_id: (p as any).product_type_id || '',
       is_active: p.is_active ?? true, is_trending: p.is_trending ?? false, is_new: p.is_new ?? false,
     });
     setShowForm(true);
@@ -286,9 +300,10 @@ const ProductsManager = () => {
       image: form.image || '/assets/shoe-runner-1.jpg',
       images: form.images.length > 0 ? form.images : [form.image || '/assets/shoe-runner-1.jpg'],
       sku: form.sku,
-      sizes: form.sizes.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n)),
-      colors: form.colors.split(',').map(c => c.trim()).filter(Boolean),
+      sizes: typeHasSizes ? form.sizes.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n)) : [],
+      colors: typeHasColors ? form.colors.split(',').map(c => c.trim()).filter(Boolean) : [],
       description: form.description, stock: form.stock,
+      product_type_id: form.product_type_id || null,
       is_active: form.is_active, is_trending: form.is_trending, is_new: form.is_new,
     };
 
