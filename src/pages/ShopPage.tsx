@@ -287,7 +287,9 @@ const ShopPage = () => {
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
               <span className="text-neon font-body text-sm font-bold tracking-[0.3em] uppercase">{t('shop.collection')}</span>
               <h1 className="heading-display text-4xl md:text-6xl font-bold mt-2 text-foreground">
-                {activeCategoryName || (categoryFilter ? categoryFilter.charAt(0).toUpperCase() + categoryFilter.slice(1) : t('shop.all_products'))}
+                {activeType
+                  ? (language === 'ar' ? activeType.name_ar : activeType.name)
+                  : activeCategoryName || (categoryFilter ? categoryFilter.charAt(0).toUpperCase() + categoryFilter.slice(1) : t('shop.all_products'))}
               </h1>
             </motion.div>
           </div>
