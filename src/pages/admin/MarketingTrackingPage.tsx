@@ -15,7 +15,7 @@ const Toggle = ({ label, checked, onChange }: { label: string; checked: boolean;
 );
 
 const MarketingTrackingPage = () => {
-  const { data: settings, isLoading } = useTrackingSettings();
+  const { data: settings, isLoading } = useTrackingSettings(true);
   const queryClient = useQueryClient();
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
