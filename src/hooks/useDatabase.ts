@@ -275,7 +275,14 @@ export const useDeleteBanner = () => {
 export const useSettings = () => useQuery({
   queryKey: ['settings'],
   queryFn: async () => {
-    const { data, error } = await supabase.from('site_settings').select('*').limit(1).single();
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session) {
+      const { data, error } = await supabase.from('site_settings').select('*').limit(1).single();
+      if (!error) return data as DbSettings;
+    }
+    // Storefront: read the public view (no API tokens/secrets exposed)
+    const { data, error } = await (supabase.from('public_site_settings' as any) as any)
+      .select('*').limit(1).single();
     if (error) throw error;
     return data as DbSettings;
   },
