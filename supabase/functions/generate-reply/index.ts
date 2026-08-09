@@ -1,6 +1,7 @@
 // Edge function: generates English + Bangla + Arabic customer-reply drafts
 // using website context (products, settings) + full conversation history.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { requireStaff } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -86,6 +87,9 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
+    const auth = await requireStaff(req);
+    if (!auth.ok) return jsonResponse({ error: auth.error }, auth.status);
+
     const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
     if (!OPENAI_API_KEY) {
       return jsonResponse({ error: "OPENAI_API_KEY not configured" }, 500);
