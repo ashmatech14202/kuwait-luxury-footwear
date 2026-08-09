@@ -443,6 +443,7 @@ export type Database = {
           products_returned: boolean
           products_returned_at: string | null
           products_returned_by_email: string | null
+          receipt_url: string | null
           shipping_address: string
           source: string | null
           source_details: Json | null
@@ -478,6 +479,7 @@ export type Database = {
           products_returned?: boolean
           products_returned_at?: string | null
           products_returned_by_email?: string | null
+          receipt_url?: string | null
           shipping_address: string
           source?: string | null
           source_details?: Json | null
@@ -513,6 +515,7 @@ export type Database = {
           products_returned?: boolean
           products_returned_at?: string | null
           products_returned_by_email?: string | null
+          receipt_url?: string | null
           shipping_address?: string
           source?: string | null
           source_details?: Json | null
@@ -1643,7 +1646,144 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      public_site_settings: {
+        Row: {
+          about_short: string | null
+          badge_authentic: string | null
+          badge_cod: string | null
+          badge_free_delivery: string | null
+          badge_return_policy: string | null
+          call_button_enabled: boolean | null
+          call_button_number: string | null
+          contact_address: string | null
+          contact_email: string | null
+          contact_phone: string | null
+          currency: string | null
+          default_content_type: string | null
+          facebook_api_version: string | null
+          facebook_capi_enabled: boolean | null
+          facebook_pixel_enabled: boolean | null
+          facebook_pixel_id: string | null
+          facebook_url: string | null
+          favicon_url: string | null
+          footer_copyright: string | null
+          footer_description: string | null
+          footer_tagline: string | null
+          free_shipping_threshold: number | null
+          id: string | null
+          instagram_handle: string | null
+          instagram_url: string | null
+          language: string | null
+          logo_url: string | null
+          meta_description: string | null
+          meta_title: string | null
+          site_description: string | null
+          site_name: string | null
+          tiktok_pixel_enabled: boolean | null
+          tiktok_pixel_id: string | null
+          tracking_addtocart: boolean | null
+          tracking_complete_registration: boolean | null
+          tracking_initiatecheckout: boolean | null
+          tracking_lead: boolean | null
+          tracking_pageview: boolean | null
+          tracking_purchase: boolean | null
+          tracking_viewcontent: boolean | null
+          twitter_url: string | null
+          whatsapp_number: string | null
+          youtube_url: string | null
+        }
+        Insert: {
+          about_short?: string | null
+          badge_authentic?: string | null
+          badge_cod?: string | null
+          badge_free_delivery?: string | null
+          badge_return_policy?: string | null
+          call_button_enabled?: boolean | null
+          call_button_number?: string | null
+          contact_address?: string | null
+          contact_email?: string | null
+          contact_phone?: string | null
+          currency?: string | null
+          default_content_type?: string | null
+          facebook_api_version?: string | null
+          facebook_capi_enabled?: boolean | null
+          facebook_pixel_enabled?: boolean | null
+          facebook_pixel_id?: string | null
+          facebook_url?: string | null
+          favicon_url?: string | null
+          footer_copyright?: string | null
+          footer_description?: string | null
+          footer_tagline?: string | null
+          free_shipping_threshold?: number | null
+          id?: string | null
+          instagram_handle?: string | null
+          instagram_url?: string | null
+          language?: string | null
+          logo_url?: string | null
+          meta_description?: string | null
+          meta_title?: string | null
+          site_description?: string | null
+          site_name?: string | null
+          tiktok_pixel_enabled?: boolean | null
+          tiktok_pixel_id?: string | null
+          tracking_addtocart?: boolean | null
+          tracking_complete_registration?: boolean | null
+          tracking_initiatecheckout?: boolean | null
+          tracking_lead?: boolean | null
+          tracking_pageview?: boolean | null
+          tracking_purchase?: boolean | null
+          tracking_viewcontent?: boolean | null
+          twitter_url?: string | null
+          whatsapp_number?: string | null
+          youtube_url?: string | null
+        }
+        Update: {
+          about_short?: string | null
+          badge_authentic?: string | null
+          badge_cod?: string | null
+          badge_free_delivery?: string | null
+          badge_return_policy?: string | null
+          call_button_enabled?: boolean | null
+          call_button_number?: string | null
+          contact_address?: string | null
+          contact_email?: string | null
+          contact_phone?: string | null
+          currency?: string | null
+          default_content_type?: string | null
+          facebook_api_version?: string | null
+          facebook_capi_enabled?: boolean | null
+          facebook_pixel_enabled?: boolean | null
+          facebook_pixel_id?: string | null
+          facebook_url?: string | null
+          favicon_url?: string | null
+          footer_copyright?: string | null
+          footer_description?: string | null
+          footer_tagline?: string | null
+          free_shipping_threshold?: number | null
+          id?: string | null
+          instagram_handle?: string | null
+          instagram_url?: string | null
+          language?: string | null
+          logo_url?: string | null
+          meta_description?: string | null
+          meta_title?: string | null
+          site_description?: string | null
+          site_name?: string | null
+          tiktok_pixel_enabled?: boolean | null
+          tiktok_pixel_id?: string | null
+          tracking_addtocart?: boolean | null
+          tracking_complete_registration?: boolean | null
+          tracking_initiatecheckout?: boolean | null
+          tracking_lead?: boolean | null
+          tracking_pageview?: boolean | null
+          tracking_purchase?: boolean | null
+          tracking_viewcontent?: boolean | null
+          twitter_url?: string | null
+          whatsapp_number?: string | null
+          youtube_url?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       apply_order_stock_delta: {
@@ -1656,6 +1796,12 @@ export type Database = {
           display_name: string
           email: string
           user_id: string
+        }[]
+      }
+      get_best_seller_items: {
+        Args: { _days?: number }
+        Returns: {
+          items: Json
         }[]
       }
       get_lead_conversations: {
@@ -1675,6 +1821,8 @@ export type Database = {
         Args: { _key: string; _user_id: string }
         Returns: boolean
       }
+      increment_coupon_usage: { Args: { _id: string }; Returns: undefined }
+      is_admin_or_staff: { Args: { _perm: string }; Returns: boolean }
       resolve_order_item_product_id: { Args: { _item: Json }; Returns: string }
     }
     Enums: {
