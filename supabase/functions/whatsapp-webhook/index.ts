@@ -10,7 +10,7 @@ const admin = createClient(SUPABASE_URL, SERVICE_KEY);
 
 async function getSettings() {
   const { data } = await admin.from('site_settings').select(
-    'whatsapp_phone_number_id, whatsapp_access_token, whatsapp_verify_token, whatsapp_cloud_enabled, whatsapp_auto_reply_enabled, whatsapp_auto_reply_extra_prompt, site_name, currency, free_shipping_threshold, whatsapp_number, contact_phone, about_short, site_description, badge_authentic, badge_free_delivery, badge_return_policy, badge_cod'
+    'whatsapp_phone_number_id, whatsapp_access_token, whatsapp_verify_token, whatsapp_app_secret, whatsapp_cloud_enabled, whatsapp_auto_reply_enabled, whatsapp_auto_reply_extra_prompt, site_name, currency, free_shipping_threshold, whatsapp_number, contact_phone, about_short, site_description, badge_authentic, badge_free_delivery, badge_return_policy, badge_cod'
   ).limit(1).maybeSingle();
   return data;
 }
