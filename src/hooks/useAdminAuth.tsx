@@ -83,9 +83,10 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     return { error: error?.message ?? null };
   }, []);
 
-  const signUp = useCallback(async (email: string, password: string) => {
-    const { error } = await supabase.auth.signUp({ email, password });
-    return { error: error?.message ?? null };
+  const signUp = useCallback(async (_email: string, _password: string) => {
+    // Self-service admin registration is disabled — accounts are created by an
+    // existing admin from Team & Drivers.
+    return { error: 'Self-registration is disabled. Ask an administrator to create your account.' };
   }, []);
 
   const signOut = useCallback(async () => {

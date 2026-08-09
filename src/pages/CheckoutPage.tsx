@@ -77,9 +77,7 @@ const CheckoutPage = () => {
     setUploadingReceipt(true);
     try {
       const url = await uploadProductImage(file, 'payment-receipts');
-      const { data: cur } = await supabase.from('orders').select('notes').eq('id', orderRowId).single();
-      const newNotes = `${(cur as any)?.notes || ''}\nReceipt: ${url}`.trim();
-      const { error } = await supabase.from('orders').update({ notes: newNotes } as any).eq('id', orderRowId);
+      const { error } = await supabase.from('orders').update({ receipt_url: url } as any).eq('id', orderRowId);
       if (error) throw error;
       setReceiptUrl(url);
       toast.success(language === 'ar' ? 'تم رفع الإيصال بنجاح' : 'Receipt uploaded successfully');
@@ -255,10 +253,7 @@ const CheckoutPage = () => {
       if (preReceiptUrl) setReceiptUrl(preReceiptUrl);
 
       if (appliedCoupon) {
-        supabase.rpc as any;
-        supabase.from('coupons').select('used_count').eq('id', appliedCoupon.id).single().then(({ data }) => {
-          if (data) supabase.from('coupons').update({ used_count: (data.used_count || 0) + 1 }).eq('id', appliedCoupon.id).then(() => {});
-        });
+        (supabase.rpc as any)('increment_coupon_usage', { _id: appliedCoupon.id }).then(() => {});
       }
 
       queryClient.invalidateQueries({ queryKey: ['products'] });

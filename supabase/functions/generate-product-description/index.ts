@@ -1,5 +1,6 @@
 // Generate short attractive product descriptions via Lovable AI Gateway
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { requireStaff } from '../_shared/auth.ts';
 
 const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
 
@@ -48,6 +49,13 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
 
   try {
+    const auth = await requireStaff(req, 'products');
+    if (!auth.ok) {
+      return new Response(JSON.stringify({ error: auth.error }), {
+        status: auth.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     if (!LOVABLE_API_KEY) throw new Error('LOVABLE_API_KEY not configured');
     const body = await req.json();
 

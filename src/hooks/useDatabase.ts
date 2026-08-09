@@ -92,11 +92,22 @@ export const useAddOrder = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (order: DbOrderInsert) => {
-      const { data, error } = await supabase.from('orders').insert(order).select().single();
-      if (error) throw error;
+      // Generate the id client-side so guest checkout still knows its order row
+      // (guests may insert orders but are not allowed to read them back).
+      const payload = { id: (order as any).id || crypto.randomUUID(), ...order } as DbOrderInsert;
+      const { data: { session } } = await supabase.auth.getSession();
+      let row: any = payload;
+      if (session) {
+        const { data, error } = await supabase.from('orders').insert(payload).select().single();
+        if (error) throw error;
+        row = data;
+      } else {
+        const { error } = await supabase.from('orders').insert(payload);
+        if (error) throw error;
+      }
       // Fire auto WhatsApp for initial status (pending/confirmed)
-      sendOrderStatusWhatsApp(data as any, (data as any).status || 'pending');
-      return data;
+      sendOrderStatusWhatsApp(row as any, (row as any).status || 'pending');
+      return row;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['orders'] });
@@ -264,7 +275,14 @@ export const useDeleteBanner = () => {
 export const useSettings = () => useQuery({
   queryKey: ['settings'],
   queryFn: async () => {
-    const { data, error } = await supabase.from('site_settings').select('*').limit(1).single();
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session) {
+      const { data, error } = await supabase.from('site_settings').select('*').limit(1).single();
+      if (!error) return data as DbSettings;
+    }
+    // Storefront: read the public view (no API tokens/secrets exposed)
+    const { data, error } = await (supabase.from('public_site_settings' as any) as any)
+      .select('*').limit(1).single();
     if (error) throw error;
     return data as DbSettings;
   },

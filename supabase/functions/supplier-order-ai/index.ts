@@ -3,6 +3,7 @@
 // recommends how many pcs per size to order from the supplier.
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { requireStaff } from '../_shared/auth.ts';
 
 const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -18,6 +19,13 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
 
   try {
+    const auth = await requireStaff(req, 'products');
+    if (!auth.ok) {
+      return new Response(JSON.stringify({ error: auth.error }), {
+        status: auth.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     if (!LOVABLE_API_KEY) throw new Error('LOVABLE_API_KEY not configured');
     const { productIds, days = 60, leadDays = 30 } = (await req.json()) as ReqBody;
     if (!Array.isArray(productIds) || productIds.length === 0) {

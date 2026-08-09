@@ -11,12 +11,41 @@ Deno.serve(async (req) => {
   }
 
   try {
+    // Only accept calls that carry the project's API key / a session token.
+    const apiKey = req.headers.get('apikey') || req.headers.get('Authorization') || '';
+    if (!apiKey) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     const body = await req.json();
     const { event_name, event_id, event_source_url, event_time, custom_data, user_data, is_test } = body;
 
-    if (!event_name || !event_id) {
-      return new Response(JSON.stringify({ error: 'event_name and event_id required' }), {
+    const ALLOWED_EVENTS = new Set([
+      'PageView', 'ViewContent', 'AddToCart', 'InitiateCheckout',
+      'Purchase', 'Lead', 'CompleteRegistration', 'Search', 'AddToWishlist',
+    ]);
+
+    if (typeof event_name !== 'string' || !ALLOWED_EVENTS.has(event_name) ||
+        typeof event_id !== 'string' || event_id.length === 0 || event_id.length > 200) {
+      return new Response(JSON.stringify({ error: 'Invalid event_name or event_id' }), {
         status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    if (typeof event_source_url === 'string' && event_source_url.length > 2000) {
+      return new Response(JSON.stringify({ error: 'event_source_url too long' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    if (JSON.stringify(body).length > 20000) {
+      return new Response(JSON.stringify({ error: 'Payload too large' }), {
+        status: 413,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
