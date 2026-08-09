@@ -1,21 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { fetchAllRows } from '@/lib/fetch-all';
 
 export const useBestSellerIds = (days: number = 90, limit: number = 8) => {
   return useQuery({
     queryKey: ['best-seller-ids', days, limit],
     queryFn: async () => {
-      const since = new Date();
-      since.setDate(since.getDate() - days);
-      const data = await fetchAllRows<{ items: any }>((from, to) =>
-        supabase
-          .from('orders')
-          .select('items')
-          .neq('status', 'cancelled')
-          .gte('created_at', since.toISOString())
-          .range(from, to)
-      );
+      // Uses a security-definer RPC so the storefront never reads customer order data
+      const { data, error } = await (supabase.rpc as any)('get_best_seller_items', { _days: days });
+      if (error) throw error;
 
       const counts = new Map<string, number>();
       const namesCounts = new Map<string, number>();

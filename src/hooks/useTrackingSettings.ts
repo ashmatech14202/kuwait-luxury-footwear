@@ -22,14 +22,19 @@ export interface TrackingSettings {
   default_content_type: string;
 }
 
-export const useTrackingSettings = () => useQuery({
-  queryKey: ['tracking-settings'],
+const PUBLIC_COLUMNS = 'facebook_pixel_id, facebook_pixel_enabled, facebook_capi_enabled, facebook_api_version, tiktok_pixel_id, tiktok_pixel_enabled, tracking_pageview, tracking_viewcontent, tracking_addtocart, tracking_initiatecheckout, tracking_purchase, tracking_lead, tracking_complete_registration, currency, default_content_type';
+const ADMIN_COLUMNS = `${PUBLIC_COLUMNS}, facebook_access_token, facebook_test_event_code, tiktok_access_token`;
+
+/**
+ * `full` = true reads secret columns from site_settings (admin-only, RLS enforced).
+ * Storefront callers read the public view which never exposes API tokens.
+ */
+export const useTrackingSettings = (full: boolean = false) => useQuery({
+  queryKey: ['tracking-settings', full],
   queryFn: async (): Promise<TrackingSettings> => {
-    const { data, error } = await supabase
-      .from('site_settings')
-      .select('facebook_pixel_id, facebook_pixel_enabled, facebook_capi_enabled, facebook_access_token, facebook_test_event_code, facebook_api_version, tiktok_pixel_id, tiktok_pixel_enabled, tiktok_access_token, tracking_pageview, tracking_viewcontent, tracking_addtocart, tracking_initiatecheckout, tracking_purchase, tracking_lead, tracking_complete_registration, currency, default_content_type')
-      .limit(1)
-      .single();
+    const { data, error } = full
+      ? await supabase.from('site_settings').select(ADMIN_COLUMNS).limit(1).single()
+      : await (supabase.from('public_site_settings' as any) as any).select(PUBLIC_COLUMNS).limit(1).single();
     if (error) throw error;
     return {
       facebook_pixel_id: (data as any).facebook_pixel_id || '',
