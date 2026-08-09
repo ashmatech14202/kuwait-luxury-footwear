@@ -1,6 +1,15 @@
 import type { DbOrder } from '@/hooks/useDatabase';
 import { getOrderCharges } from '@/lib/order-charges';
 
+// Escape any database-derived value before embedding it in printed HTML (XSS guard)
+const esc = (v: unknown) =>
+  String(v ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
 interface InvoicePrintProps {
   order: DbOrder;
 }
@@ -11,7 +20,7 @@ export const printInvoice = (order: DbOrder) => {
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Invoice - ${order.order_number}</title>
+  <title>Invoice - ${esc(order.order_number)}</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: 'Segoe UI', Arial, sans-serif; padding: 40px; color: #1a1a1a; }
@@ -39,23 +48,23 @@ export const printInvoice = (order: DbOrder) => {
     <div class="logo">SRK Collection</div>
     <div class="invoice-title">
       <h2>Invoice</h2>
-      <p>${order.order_number} · ${new Date(order.created_at).toLocaleDateString('en-GB')}</p>
+      <p>${esc(order.order_number)} · ${new Date(order.created_at).toLocaleDateString('en-GB')}</p>
     </div>
   </div>
   <div class="info-grid">
     <div class="info-block">
       <h4>Bill To</h4>
-      <p><strong>${order.customer_name}</strong></p>
-      <p>${order.customer_phone}</p>
-      ${order.customer_email ? `<p>${order.customer_email}</p>` : ''}
-      <p>${order.shipping_address}</p>
+      <p><strong>${esc(order.customer_name)}</strong></p>
+      <p>${esc(order.customer_phone)}</p>
+      ${order.customer_email ? `<p>${esc(order.customer_email)}</p>` : ''}
+      <p>${esc(order.shipping_address)}</p>
     </div>
     <div class="info-block">
       <h4>Order Details</h4>
-      <p><strong>Order:</strong> ${order.order_number}</p>
+      <p><strong>Order:</strong> ${esc(order.order_number)}</p>
       <p><strong>Date:</strong> ${new Date(order.created_at).toLocaleDateString('en-GB')}</p>
-      <p><strong>Payment:</strong> ${order.payment_method.toUpperCase()}</p>
-      <p><strong>Status:</strong> ${order.status.charAt(0).toUpperCase() + order.status.slice(1)}</p>
+      <p><strong>Payment:</strong> ${esc(order.payment_method).toUpperCase()}</p>
+      <p><strong>Status:</strong> ${esc(order.status.charAt(0).toUpperCase() + order.status.slice(1))}</p>
     </div>
   </div>
   <table>
@@ -65,10 +74,10 @@ export const printInvoice = (order: DbOrder) => {
     <tbody>
       ${items.map((item: any) => `
         <tr>
-          <td>${item.productName}</td>
-          <td>${item.size}</td>
-          <td>${item.color}</td>
-          <td>${item.quantity}</td>
+          <td>${esc(item.productName)}</td>
+          <td>${esc(item.size)}</td>
+          <td>${esc(item.color)}</td>
+          <td>${esc(item.quantity)}</td>
           <td style="text-align:right">${Number(item.price).toFixed(3)} KWD</td>
           <td style="text-align:right">${(item.price * item.quantity).toFixed(3)} KWD</td>
         </tr>
@@ -103,7 +112,7 @@ export const printCourierSlip = (order: DbOrder) => {
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Courier Slip - ${order.order_number}</title>
+  <title>Courier Slip - ${esc(order.order_number)}</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: 'Segoe UI', Arial, sans-serif; padding: 30px; color: #1a1a1a; max-width: 400px; margin: 0 auto; }
@@ -129,17 +138,17 @@ export const printCourierSlip = (order: DbOrder) => {
       <h1>SRK Collection</h1>
       <p>Courier Delivery Slip</p>
     </div>
-    <div class="order-num">${order.order_number}</div>
+    <div class="order-num">${esc(order.order_number)}</div>
     <div class="section">
       <div class="section-title">Deliver To</div>
-      <div class="field"><strong>${order.customer_name}</strong></div>
-      <div class="field">${order.customer_phone}</div>
-      <div class="field">${order.shipping_address}</div>
+      <div class="field"><strong>${esc(order.customer_name)}</strong></div>
+      <div class="field">${esc(order.customer_phone)}</div>
+      <div class="field">${esc(order.shipping_address)}</div>
     </div>
     <div class="section">
       <div class="section-title">Items (${items.reduce((sum: number, i: any) => sum + i.quantity, 0)} pcs)</div>
       <div class="items-list">
-        ${items.map((item: any) => `• ${item.productName} — Size ${item.size}, ${item.color} ×${item.quantity}`).join('<br/>')}
+        ${items.map((item: any) => `• ${esc(item.productName)} — Size ${esc(item.size)}, ${esc(item.color)} ×${esc(item.quantity)}`).join('<br/>')}
       </div>
     </div>
     <div class="cod-badge">Cash on Delivery</div>
@@ -168,14 +177,14 @@ export const printBulkCourierSlips = (orders: DbOrder[]) => {
       <div class="slip">
         <div class="slip-head">
           <div class="brand">SRK Collection</div>
-          <div class="ord">${order.order_number}</div>
+          <div class="ord">${esc(order.order_number)}</div>
         </div>
-        <div class="row"><strong>${order.customer_name}</strong> · ${order.customer_phone}</div>
-        <div class="row addr">${order.shipping_address}</div>
+        <div class="row"><strong>${esc(order.customer_name)}</strong> · ${esc(order.customer_phone)}</div>
+        <div class="row addr">${esc(order.shipping_address)}</div>
         <div class="items">
           ${items.map((i: any) => {
             const line = (Number(i.price) * i.quantity).toFixed(3);
-            return `• ${i.productName} — ${i.size}/${i.color} ×${i.quantity}${multi ? ` <span class="ip">${line}</span>` : ''}`;
+            return `• ${esc(i.productName)} — ${esc(i.size)}/${esc(i.color)} ×${esc(i.quantity)}${multi ? ` <span class="ip">${line}</span>` : ''}`;
           }).join('<br/>')}
         </div>
         <div class="charges">
