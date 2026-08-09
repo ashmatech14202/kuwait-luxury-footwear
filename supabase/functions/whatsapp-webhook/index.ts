@@ -299,8 +299,28 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return new Response('method not allowed', { status: 405 });
 
   try {
-    const payload = await req.json();
+    const rawBody = new Uint8Array(await req.arrayBuffer());
     const settings = await getSettings();
+
+    // Verify Meta's HMAC signature — reject forged webhook deliveries
+    const appSecret = (settings as any)?.whatsapp_app_secret;
+    if (!appSecret) {
+      console.error('whatsapp_app_secret not configured — rejecting webhook');
+      return new Response('forbidden', { status: 403 });
+    }
+    const sigHeader = req.headers.get('x-hub-signature-256') || '';
+    const key = await crypto.subtle.importKey(
+      'raw', new TextEncoder().encode(appSecret),
+      { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'],
+    );
+    const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, rawBody));
+    const expected = 'sha256=' + Array.from(mac).map(b => b.toString(16).padStart(2, '0')).join('');
+    if (sigHeader.toLowerCase() !== expected) {
+      console.error('Invalid webhook signature');
+      return new Response('forbidden', { status: 403 });
+    }
+
+    const payload = JSON.parse(new TextDecoder().decode(rawBody));
     const token = settings?.whatsapp_access_token;
 
     const entries = payload?.entry || [];
