@@ -92,11 +92,15 @@ export const useAddOrder = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (order: DbOrderInsert) => {
-      const { data, error } = await supabase.from('orders').insert(order).select().single();
-      if (error) throw error;
+      // Generate the id client-side so guest checkout still knows its order row
+      // (guests may insert orders but are not allowed to read them back).
+      const payload = { id: (order as any).id || crypto.randomUUID(), ...order } as DbOrderInsert;
+      const { data, error } = await supabase.from('orders').insert(payload).select().maybeSingle();
+      if (error && error.code !== '42501') throw error;
+      const row = (data as any) || payload;
       // Fire auto WhatsApp for initial status (pending/confirmed)
-      sendOrderStatusWhatsApp(data as any, (data as any).status || 'pending');
-      return data;
+      sendOrderStatusWhatsApp(row as any, (row as any).status || 'pending');
+      return row;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['orders'] });
