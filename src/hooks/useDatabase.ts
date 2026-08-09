@@ -95,9 +95,16 @@ export const useAddOrder = () => {
       // Generate the id client-side so guest checkout still knows its order row
       // (guests may insert orders but are not allowed to read them back).
       const payload = { id: (order as any).id || crypto.randomUUID(), ...order } as DbOrderInsert;
-      const { data, error } = await supabase.from('orders').insert(payload).select().maybeSingle();
-      if (error && error.code !== '42501') throw error;
-      const row = (data as any) || payload;
+      const { data: { session } } = await supabase.auth.getSession();
+      let row: any = payload;
+      if (session) {
+        const { data, error } = await supabase.from('orders').insert(payload).select().single();
+        if (error) throw error;
+        row = data;
+      } else {
+        const { error } = await supabase.from('orders').insert(payload);
+        if (error) throw error;
+      }
       // Fire auto WhatsApp for initial status (pending/confirmed)
       sendOrderStatusWhatsApp(row as any, (row as any).status || 'pending');
       return row;
