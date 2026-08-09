@@ -1,5 +1,6 @@
 // Generate short attractive product descriptions via Lovable AI Gateway
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { requireStaff } from '../_shared/auth.ts';
 
 const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
 
