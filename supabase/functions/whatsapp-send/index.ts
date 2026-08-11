@@ -232,12 +232,28 @@ Deno.serve(async (req) => {
           language = approvedLanguage;
         }
       }
+      // Meta rejects newline/tab/4+ spaces inside template parameter text (#132018)
+      const sanitizeParamText = (v: unknown) =>
+        String(v ?? '').replace(/[\r\n\t]+/g, ' ').replace(/ {4,}/g, '   ').trim();
+      const sanitizeComponents = (comps: any) => {
+        if (!Array.isArray(comps)) return comps;
+        return comps.map((c: any) => ({
+          ...c,
+          parameters: Array.isArray(c?.parameters)
+            ? c.parameters.map((p: any) =>
+                p && p.type === 'text' ? { ...p, text: sanitizeParamText(p.text) } : p,
+              )
+            : c?.parameters,
+        }));
+      };
+
       waPayload.type = 'template';
       waPayload.template = {
         name: templateName,
         language: { code: language },
-        ...(body.components ? { components: body.components } : {}),
+        ...(body.components ? { components: sanitizeComponents(body.components) } : {}),
       };
+
       logBody = body.text || `[template: ${templateName}]`;
       logType = 'template';
       logTemplate = templateName;
