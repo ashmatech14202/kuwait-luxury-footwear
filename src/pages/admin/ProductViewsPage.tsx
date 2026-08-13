@@ -40,7 +40,7 @@ const useProducts = () =>
       return await fetchAllRows((from, to) =>
         supabase
           .from('products')
-          .select('id, name, price, sale_price, images, stock, is_active')
+          .select('id, name, price, images, image, stock, is_active')
           .range(from, to)
       );
     },
@@ -75,8 +75,8 @@ const ProductViewsPage = () => {
         return {
           id,
           name: p?.name || 'Unknown / Deleted product',
-          image: Array.isArray(p?.images) ? p.images[0] : null,
-          price: p?.sale_price ?? p?.price ?? null,
+          image: (Array.isArray(p?.images) && p.images[0]) || p?.image || null,
+          price: p?.price ?? null,
           stock: p?.stock ?? null,
           is_active: p?.is_active,
           views: d.views,
