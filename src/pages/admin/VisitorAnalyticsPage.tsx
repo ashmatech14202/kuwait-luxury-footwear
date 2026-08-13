@@ -262,7 +262,7 @@ const VisitorAnalyticsPage = () => {
           { label: 'Yesterday', value: stats.yesterdayVisitors, icon: Users },
           { label: 'Last 7 Days', value: stats.weekVisitors, icon: Users },
           { label: 'Last 30 Days', value: stats.monthVisitors, icon: Users },
-          { label: 'Total Unique', value: stats.uniqueTotal, icon: Monitor },
+          { label: 'Unique (30d)', value: stats.uniqueTotal, icon: Monitor },
         ].map(kpi => (
           <div key={kpi.label} className={`border rounded-lg p-5 ${kpi.accent ? 'bg-primary/10 border-primary/30' : 'bg-card border-border'}`}>
             <div className="flex items-center gap-2 mb-1">

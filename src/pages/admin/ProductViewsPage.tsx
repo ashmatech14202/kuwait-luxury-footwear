@@ -23,7 +23,7 @@ const useProductViews = (range: RangeKey) =>
       return await fetchAllRows<{ page_url: string; visitor_id: string; created_at: string }>((from, to) => {
         let q = (supabase.from('page_views') as any)
           .select('page_url, visitor_id, created_at')
-          .like('page_url', '/product/*')
+          .like('page_url', '/product/%')
           .order('created_at', { ascending: false })
           .range(from, to);
         if (since) q = q.gte('created_at', since.toISOString());
