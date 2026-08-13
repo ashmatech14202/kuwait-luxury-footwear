@@ -23,7 +23,7 @@ const useProductViews = (range: RangeKey) =>
       return await fetchAllRows<{ page_url: string; visitor_id: string; created_at: string }>((from, to) => {
         let q = (supabase.from('page_views') as any)
           .select('page_url, visitor_id, created_at')
-          .like('page_url', '/product/*')
+          .like('page_url', '/product/%')
           .order('created_at', { ascending: false })
           .range(from, to);
         if (since) q = q.gte('created_at', since.toISOString());
@@ -40,7 +40,7 @@ const useProducts = () =>
       return await fetchAllRows((from, to) =>
         supabase
           .from('products')
-          .select('id, name, price, sale_price, images, stock, is_active')
+          .select('id, name, price, images, image, stock, is_active')
           .range(from, to)
       );
     },
@@ -75,8 +75,8 @@ const ProductViewsPage = () => {
         return {
           id,
           name: p?.name || 'Unknown / Deleted product',
-          image: Array.isArray(p?.images) ? p.images[0] : null,
-          price: p?.sale_price ?? p?.price ?? null,
+          image: (Array.isArray(p?.images) && p.images[0]) || p?.image || null,
+          price: p?.price ?? null,
           stock: p?.stock ?? null,
           is_active: p?.is_active,
           views: d.views,

@@ -32,31 +32,39 @@ interface PageView {
   created_at: string;
 }
 
+// Detail views only need a recent window — totals come from useAccurateStats().
+// Fetching the full history (100k+ rows) made this page hang and never render.
+const WINDOW_DAYS = 30;
+const windowStart = () => new Date(Date.now() - WINDOW_DAYS * 86400000).toISOString();
+
 const useVisitorSessions = () => useQuery({
-  queryKey: ['visitor_sessions'],
+  queryKey: ['visitor_sessions', 'recent'],
   queryFn: async () => {
     return await fetchAllRows<VisitorSession>((from, to) =>
       (supabase.from('visitor_sessions') as any)
         .select('*')
+        .gte('created_at', windowStart())
         .order('last_active_at', { ascending: false })
         .range(from, to)
-    , { maxRows: 50000 });
+    , { maxRows: 20000 });
   },
   refetchInterval: 30_000,
 });
 
 const usePageViews = () => useQuery({
-  queryKey: ['page_views'],
+  queryKey: ['page_views', 'recent'],
   queryFn: async () => {
     return await fetchAllRows<PageView>((from, to) =>
       (supabase.from('page_views') as any)
         .select('*')
+        .gte('created_at', windowStart())
         .order('created_at', { ascending: false })
         .range(from, to)
-    , { maxRows: 50000 });
+    , { maxRows: 20000 });
   },
   refetchInterval: 30_000,
 });
+
 
 // Accurate counts straight from the DB (not capped by row limits)
 const useAccurateStats = () => useQuery({
@@ -254,7 +262,7 @@ const VisitorAnalyticsPage = () => {
           { label: 'Yesterday', value: stats.yesterdayVisitors, icon: Users },
           { label: 'Last 7 Days', value: stats.weekVisitors, icon: Users },
           { label: 'Last 30 Days', value: stats.monthVisitors, icon: Users },
-          { label: 'Total Unique', value: stats.uniqueTotal, icon: Monitor },
+          { label: 'Unique (30d)', value: stats.uniqueTotal, icon: Monitor },
         ].map(kpi => (
           <div key={kpi.label} className={`border rounded-lg p-5 ${kpi.accent ? 'bg-primary/10 border-primary/30' : 'bg-card border-border'}`}>
             <div className="flex items-center gap-2 mb-1">
