@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.complete_leads_on_order() FROM anon, authenticated, public;

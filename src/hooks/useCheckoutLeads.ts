@@ -85,18 +85,18 @@ export const useCheckoutLeadAutoSave = () => {
       };
 
       try {
-        // Leads are not readable by visitors (admin/staff only), so try an
-        // update first and fall back to insert when no row matched.
-        const { count, error: updErr } = await supabase
-          .from('checkout_leads')
-          .update(payload, { count: 'exact' })
-          .eq('session_id', sessionId);
-
-        if (updErr || !count) {
+        // Visitors cannot read leads, so we insert once per session and
+        // update afterwards (no count/select requested — it is not permitted).
+        if (!savedRef.current) {
           const { error } = await supabase.from('checkout_leads').insert(payload);
-          if (error && !savedRef.current) console.error('Lead insert error:', error);
+          if (error) {
+            await supabase.from('checkout_leads').update(payload).eq('session_id', sessionId);
+          }
+        } else {
+          await supabase.from('checkout_leads').update(payload).eq('session_id', sessionId);
         }
         savedRef.current = true;
+
       } catch (err) {
         console.error('Lead save error:', err);
       }
