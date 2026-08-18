@@ -43,6 +43,7 @@ export const clearCheckoutSession = () => {
 export const useCheckoutLeadAutoSave = () => {
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const savedRef = useRef(false);
+  const completedRef = useRef(false);
 
   const save = useCallback((data: {
     name: string;
@@ -54,12 +55,16 @@ export const useCheckoutLeadAutoSave = () => {
     cartItems: any[];
     cartTotal: number;
   }) => {
+    // Order already placed for this session — never re-create a pending lead
+    if (completedRef.current) return;
     // Only trigger if phone has at least 8 chars
     if (data.phone.replace(/\D/g, '').length < 8) return;
 
     if (debounceRef.current) clearTimeout(debounceRef.current);
 
     debounceRef.current = setTimeout(async () => {
+      if (completedRef.current) return;
+
       const sessionId = getSessionId();
       const attr = getAttribution();
       const payload = {
