@@ -13,36 +13,6 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { motion } from 'framer-motion';
 
-const BASE_COLOR_TOKENS = new Set([
-  'black', 'white', 'gray', 'red', 'blue', 'green', 'yellow', 'pink', 'orange', 'purple',
-  'beige', 'khaki', 'brown', 'navy', 'silver', 'gold', 'cream', 'coffee', 'olive', 'maroon',
-  'turquoise', 'teal', 'violet', 'magenta', 'cyan', 'indigo', 'coral', 'peach', 'mint', 'rose',
-  'burgundy', 'charcoal', 'lilac', 'mustard', 'ivory', 'tan', 'bronze', 'copper', 'plum', 'salmon',
-  'aqua', 'lime', 'fuchsia', 'denim',
-]);
-
-const COLOR_TOKEN_ALIASES: Record<string, string> = {
-  grey: 'gray', whitw: 'white', biege: 'beige', darkbeige: 'beige', lightbeige: 'beige',
-  offwhite: 'white', fullwhite: 'white', fullblack: 'black', navyblue: 'navy', armygreen: 'green',
-};
-
-const COLOR_SWATCH: Record<string, string> = {
-  black: '#000000', white: '#ffffff', gray: '#808080', grey: '#808080', red: '#ef4444',
-  blue: '#3b82f6', green: '#22c55e', yellow: '#eab308', pink: '#ec4899', orange: '#f97316',
-  purple: '#a855f7', beige: '#e8dcc5', khaki: '#c3b091', brown: '#8b4513', navy: '#1e3a8a',
-  silver: '#c0c0c0', gold: '#ffd700', cream: '#fffdd0', coffee: '#6f4e37', olive: '#808000',
-  maroon: '#800000', turquoise: '#40e0d0', teal: '#008080', violet: '#8a2be2', magenta: '#ff00ff',
-  cyan: '#06b6d4', indigo: '#6366f1', coral: '#ff7f50', peach: '#ffdab9', mint: '#98ff98',
-  rose: '#fb7185', burgundy: '#800020', charcoal: '#36454f', lilac: '#c8a2c8', mustard: '#ffdb58',
-  ivory: '#fffff0', tan: '#d2b48c', bronze: '#cd7f32', copper: '#b87333', plum: '#dda0dd',
-  salmon: '#fa8072', aqua: '#00ffff', lime: '#32cd32', fuchsia: '#ff00ff', denim: '#1560bd',
-};
-
-const tokenizeColor = (raw: string) => {
-  const parts = String(raw || '').toLowerCase().split(/[\/,+\s]+/).map(s => s.trim()).filter(Boolean);
-  return parts.map(p => COLOR_TOKEN_ALIASES[p] || p).filter(p => BASE_COLOR_TOKENS.has(p));
-};
-
 const SHOP_FILTERS_KEY = 'shop:filters';
 
 const ShopPage = () => {
