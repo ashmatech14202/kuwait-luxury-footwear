@@ -67,10 +67,9 @@ export async function subscribeToPush(): Promise<boolean> {
     last_seen_at: new Date().toISOString(),
   };
 
-  // Upsert by endpoint (unique constraint)
-  await (supabase.from('push_subscriptions') as any).upsert(payload, {
-    onConflict: 'endpoint',
-  });
+  // Insert only — visitors cannot modify existing rows (RLS). Duplicate
+  // endpoints are ignored; the server prunes dead endpoints on send.
+  await (supabase.from('push_subscriptions') as any).insert(payload);
 
   localStorage.setItem('push_subscribed', '1');
   return true;
@@ -81,11 +80,9 @@ export async function unsubscribeFromPush(): Promise<void> {
   const reg = await navigator.serviceWorker.getRegistration('/sw.js');
   const sub = await reg?.pushManager.getSubscription();
   if (sub) {
-    const endpoint = sub.endpoint;
+    // Unsubscribing at the browser level invalidates the endpoint; the
+    // server deactivates it automatically on the next failed delivery.
     await sub.unsubscribe();
-    await (supabase.from('push_subscriptions') as any)
-      .update({ is_active: false })
-      .eq('endpoint', endpoint);
   }
   localStorage.removeItem('push_subscribed');
 }
