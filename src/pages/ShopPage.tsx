@@ -325,48 +325,6 @@ const ShopPage = () => {
                   </div>
                 </div>
               )}
-              {availableColors.length > 0 && (!activeType || activeType.has_colors) && (
-                <div className="mb-6 border border-border rounded-sm bg-card p-3 md:p-4">
-                  <div className="flex items-center justify-between mb-2">
-                    <h3 className="font-heading font-bold uppercase tracking-wider text-xs md:text-sm text-foreground">
-                      Color
-                    </h3>
-                    {colorFilter && (
-                      <button onClick={() => setColorFilter('')} className="text-xs font-body text-neon underline">Clear</button>
-                    )}
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      onClick={() => setColorFilter('')}
-                      className={`px-3 py-1.5 border rounded-sm font-body text-xs transition-colors ${
-                        !colorFilter ? 'border-neon text-neon font-semibold bg-neon/5' : 'border-border text-muted-foreground hover:border-foreground hover:text-foreground'
-                      }`}
-                    >
-                      All
-                    </button>
-                    {availableColors.map(c => {
-                      const active = colorFilter.toLowerCase() === c;
-                      const swatch = COLOR_SWATCH[c] || c;
-                      const label = c.charAt(0).toUpperCase() + c.slice(1);
-                      return (
-                        <button
-                          key={c}
-                          onClick={() => setColorFilter(active ? '' : c)}
-                          className={`inline-flex items-center gap-2 px-3 py-1.5 border rounded-sm font-body text-xs transition-colors ${
-                            active ? 'border-neon text-neon font-semibold bg-neon/5' : 'border-border text-foreground hover:border-neon'
-                          }`}
-                        >
-                          <span
-                            className="w-3.5 h-3.5 rounded-full border border-border shrink-0"
-                            style={{ background: swatch }}
-                          />
-                          {label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
               <p className="font-body text-sm text-muted-foreground mb-6">{filtered.length} {t('shop.products_found')}</p>
               {isLoading ? (
                 <div className="text-center py-20">
