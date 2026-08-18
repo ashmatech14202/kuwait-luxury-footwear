@@ -100,29 +100,6 @@ const ShopPage = () => {
     });
   }, [inStockSizesByProduct]);
 
-  const colorsByProduct = useMemo(() => {
-    const map = new Map<string, Set<string>>();
-    const add = (pid: string, raw: any) => {
-      const tokens = tokenizeColor(raw);
-      if (!tokens.length) return;
-      if (!map.has(pid)) map.set(pid, new Set());
-      tokens.forEach(t => map.get(pid)!.add(t));
-    };
-    dbProducts.forEach(p => {
-      (p.colors || []).forEach(c => add(p.id, c));
-    });
-    allVariations.forEach(v => {
-      add(v.product_id, v.color);
-    });
-    return map;
-  }, [allVariations, dbProducts]);
-
-  const availableColors = useMemo(() => {
-    const set = new Set<string>();
-    colorsByProduct.forEach(colors => colors.forEach(c => set.add(c)));
-    return Array.from(set).sort((a, b) => a.localeCompare(b));
-  }, [colorsByProduct]);
-
   const products = useMemo(() => {
     return dbProducts.map(p => ({
       id: p.id, name: p.name, brand: p.brand, price: Number(p.price),
