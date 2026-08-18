@@ -27,14 +27,13 @@ const ShopPage = () => {
 
   // Restore filters from sessionStorage if URL has none (e.g. user clicked the Shop nav link)
   useEffect(() => {
-    if (!searchParams.get('size') && !searchParams.get('category') && !searchParams.get('color') && !searchParams.get('type')) {
+    if (!searchParams.get('size') && !searchParams.get('category') && !searchParams.get('type')) {
       try {
         const saved = JSON.parse(sessionStorage.getItem(SHOP_FILTERS_KEY) || 'null');
-        if (saved && (saved.size || saved.category || saved.color || saved.type)) {
+        if (saved && (saved.size || saved.category || saved.type)) {
           const next = new URLSearchParams(searchParams);
           if (saved.size) next.set('size', saved.size);
           if (saved.category) next.set('category', saved.category);
-          if (saved.color) next.set('color', saved.color);
           if (saved.type) next.set('type', saved.type);
           setSearchParams(next, { replace: true });
         }
@@ -45,22 +44,16 @@ const ShopPage = () => {
 
   const categoryFilter = searchParams.get('category') || '';
   const sizeFilter = searchParams.get('size') || '';
-  const colorFilter = searchParams.get('color') || '';
   const typeFilter = searchParams.get('type') || '';
 
   // Persist current filters so they survive navigation away and back
   useEffect(() => {
-    sessionStorage.setItem(SHOP_FILTERS_KEY, JSON.stringify({ size: sizeFilter, category: categoryFilter, color: colorFilter, type: typeFilter }));
-  }, [sizeFilter, categoryFilter, colorFilter, typeFilter]);
+    sessionStorage.setItem(SHOP_FILTERS_KEY, JSON.stringify({ size: sizeFilter, category: categoryFilter, type: typeFilter }));
+  }, [sizeFilter, categoryFilter, typeFilter]);
 
   const setSizeFilter = (sz: string) => {
     const next = new URLSearchParams(searchParams);
     if (sz) next.set('size', sz); else next.delete('size');
-    setSearchParams(next);
-  };
-  const setColorFilter = (c: string) => {
-    const next = new URLSearchParams(searchParams);
-    if (c) next.set('color', c); else next.delete('color');
     setSearchParams(next);
   };
   const setTypeFilter = (type: string) => {
