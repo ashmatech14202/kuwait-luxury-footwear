@@ -180,7 +180,7 @@ const ShopPage = () => {
       });
     }
     return list;
-    }, [products, categoryFilter, search, priceRange, sizeFilter, colorFilter, inStockSizesByProduct, colorsByProduct, dbCategories, productCategoryLinks]);
+    }, [products, categoryFilter, search, priceRange, sizeFilter, inStockSizesByProduct, dbCategories, productCategoryLinks]);
 
   const setCategory = (cat: string) => {
     const next = new URLSearchParams(searchParams);
