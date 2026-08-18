@@ -103,17 +103,34 @@ export const useCheckoutLeadAutoSave = () => {
     }, 1500);
   }, []);
 
-  const markCompleted = useCallback(async () => {
+  const markCompleted = useCallback(async (phone?: string) => {
+    // Stop any pending debounced save from re-creating a pending lead
+    completedRef.current = true;
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current);
+      debounceRef.current = null;
+    }
+
     const sessionId = getSessionId();
     try {
       await supabase.from('checkout_leads')
         .update({ status: 'completed' })
         .eq('session_id', sessionId);
+
+      // Fallback: same visitor may have older pending rows (new session id, reload, etc.)
+      const digits = (phone || '').replace(/\D/g, '');
+      if (digits.length >= 8) {
+        await supabase.from('checkout_leads')
+          .update({ status: 'completed' })
+          .eq('customer_phone', phone as string)
+          .neq('status', 'completed');
+      }
       clearCheckoutSession();
     } catch {
       // Silent
     }
   }, []);
+
 
   return { save, markCompleted };
 };
