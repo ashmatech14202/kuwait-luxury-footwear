@@ -13,36 +13,6 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { motion } from 'framer-motion';
 
-const BASE_COLOR_TOKENS = new Set([
-  'black', 'white', 'gray', 'red', 'blue', 'green', 'yellow', 'pink', 'orange', 'purple',
-  'beige', 'khaki', 'brown', 'navy', 'silver', 'gold', 'cream', 'coffee', 'olive', 'maroon',
-  'turquoise', 'teal', 'violet', 'magenta', 'cyan', 'indigo', 'coral', 'peach', 'mint', 'rose',
-  'burgundy', 'charcoal', 'lilac', 'mustard', 'ivory', 'tan', 'bronze', 'copper', 'plum', 'salmon',
-  'aqua', 'lime', 'fuchsia', 'denim',
-]);
-
-const COLOR_TOKEN_ALIASES: Record<string, string> = {
-  grey: 'gray', whitw: 'white', biege: 'beige', darkbeige: 'beige', lightbeige: 'beige',
-  offwhite: 'white', fullwhite: 'white', fullblack: 'black', navyblue: 'navy', armygreen: 'green',
-};
-
-const COLOR_SWATCH: Record<string, string> = {
-  black: '#000000', white: '#ffffff', gray: '#808080', grey: '#808080', red: '#ef4444',
-  blue: '#3b82f6', green: '#22c55e', yellow: '#eab308', pink: '#ec4899', orange: '#f97316',
-  purple: '#a855f7', beige: '#e8dcc5', khaki: '#c3b091', brown: '#8b4513', navy: '#1e3a8a',
-  silver: '#c0c0c0', gold: '#ffd700', cream: '#fffdd0', coffee: '#6f4e37', olive: '#808000',
-  maroon: '#800000', turquoise: '#40e0d0', teal: '#008080', violet: '#8a2be2', magenta: '#ff00ff',
-  cyan: '#06b6d4', indigo: '#6366f1', coral: '#ff7f50', peach: '#ffdab9', mint: '#98ff98',
-  rose: '#fb7185', burgundy: '#800020', charcoal: '#36454f', lilac: '#c8a2c8', mustard: '#ffdb58',
-  ivory: '#fffff0', tan: '#d2b48c', bronze: '#cd7f32', copper: '#b87333', plum: '#dda0dd',
-  salmon: '#fa8072', aqua: '#00ffff', lime: '#32cd32', fuchsia: '#ff00ff', denim: '#1560bd',
-};
-
-const tokenizeColor = (raw: string) => {
-  const parts = String(raw || '').toLowerCase().split(/[\/,+\s]+/).map(s => s.trim()).filter(Boolean);
-  return parts.map(p => COLOR_TOKEN_ALIASES[p] || p).filter(p => BASE_COLOR_TOKENS.has(p));
-};
-
 const SHOP_FILTERS_KEY = 'shop:filters';
 
 const ShopPage = () => {
@@ -57,14 +27,13 @@ const ShopPage = () => {
 
   // Restore filters from sessionStorage if URL has none (e.g. user clicked the Shop nav link)
   useEffect(() => {
-    if (!searchParams.get('size') && !searchParams.get('category') && !searchParams.get('color') && !searchParams.get('type')) {
+    if (!searchParams.get('size') && !searchParams.get('category') && !searchParams.get('type')) {
       try {
         const saved = JSON.parse(sessionStorage.getItem(SHOP_FILTERS_KEY) || 'null');
-        if (saved && (saved.size || saved.category || saved.color || saved.type)) {
+        if (saved && (saved.size || saved.category || saved.type)) {
           const next = new URLSearchParams(searchParams);
           if (saved.size) next.set('size', saved.size);
           if (saved.category) next.set('category', saved.category);
-          if (saved.color) next.set('color', saved.color);
           if (saved.type) next.set('type', saved.type);
           setSearchParams(next, { replace: true });
         }
@@ -75,22 +44,16 @@ const ShopPage = () => {
 
   const categoryFilter = searchParams.get('category') || '';
   const sizeFilter = searchParams.get('size') || '';
-  const colorFilter = searchParams.get('color') || '';
   const typeFilter = searchParams.get('type') || '';
 
   // Persist current filters so they survive navigation away and back
   useEffect(() => {
-    sessionStorage.setItem(SHOP_FILTERS_KEY, JSON.stringify({ size: sizeFilter, category: categoryFilter, color: colorFilter, type: typeFilter }));
-  }, [sizeFilter, categoryFilter, colorFilter, typeFilter]);
+    sessionStorage.setItem(SHOP_FILTERS_KEY, JSON.stringify({ size: sizeFilter, category: categoryFilter, type: typeFilter }));
+  }, [sizeFilter, categoryFilter, typeFilter]);
 
   const setSizeFilter = (sz: string) => {
     const next = new URLSearchParams(searchParams);
     if (sz) next.set('size', sz); else next.delete('size');
-    setSearchParams(next);
-  };
-  const setColorFilter = (c: string) => {
-    const next = new URLSearchParams(searchParams);
-    if (c) next.set('color', c); else next.delete('color');
     setSearchParams(next);
   };
   const setTypeFilter = (type: string) => {
@@ -137,29 +100,6 @@ const ShopPage = () => {
     });
   }, [inStockSizesByProduct]);
 
-  const colorsByProduct = useMemo(() => {
-    const map = new Map<string, Set<string>>();
-    const add = (pid: string, raw: any) => {
-      const tokens = tokenizeColor(raw);
-      if (!tokens.length) return;
-      if (!map.has(pid)) map.set(pid, new Set());
-      tokens.forEach(t => map.get(pid)!.add(t));
-    };
-    dbProducts.forEach(p => {
-      (p.colors || []).forEach(c => add(p.id, c));
-    });
-    allVariations.forEach(v => {
-      add(v.product_id, v.color);
-    });
-    return map;
-  }, [allVariations, dbProducts]);
-
-  const availableColors = useMemo(() => {
-    const set = new Set<string>();
-    colorsByProduct.forEach(colors => colors.forEach(c => set.add(c)));
-    return Array.from(set).sort((a, b) => a.localeCompare(b));
-  }, [colorsByProduct]);
-
   const products = useMemo(() => {
     return dbProducts.map(p => ({
       id: p.id, name: p.name, brand: p.brand, price: Number(p.price),
@@ -196,10 +136,6 @@ const ShopPage = () => {
       if (sizeFilter) {
         const sizes = inStockSizesByProduct.get(p.id);
         if (!sizes || !sizes.has(sizeFilter.toUpperCase())) return false;
-      }
-      if (colorFilter) {
-        const colors = colorsByProduct.get(p.id);
-        if (!colors || !colors.has(colorFilter.toLowerCase())) return false;
       }
       return true;
     });
@@ -244,7 +180,7 @@ const ShopPage = () => {
       });
     }
     return list;
-    }, [products, categoryFilter, search, priceRange, sizeFilter, colorFilter, inStockSizesByProduct, colorsByProduct, dbCategories, productCategoryLinks]);
+    }, [products, categoryFilter, search, priceRange, sizeFilter, inStockSizesByProduct, dbCategories, productCategoryLinks]);
 
   const setCategory = (cat: string) => {
     const next = new URLSearchParams(searchParams);
@@ -386,48 +322,6 @@ const ShopPage = () => {
                         {sz}
                       </button>
                     ))}
-                  </div>
-                </div>
-              )}
-              {availableColors.length > 0 && (!activeType || activeType.has_colors) && (
-                <div className="mb-6 border border-border rounded-sm bg-card p-3 md:p-4">
-                  <div className="flex items-center justify-between mb-2">
-                    <h3 className="font-heading font-bold uppercase tracking-wider text-xs md:text-sm text-foreground">
-                      Color
-                    </h3>
-                    {colorFilter && (
-                      <button onClick={() => setColorFilter('')} className="text-xs font-body text-neon underline">Clear</button>
-                    )}
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      onClick={() => setColorFilter('')}
-                      className={`px-3 py-1.5 border rounded-sm font-body text-xs transition-colors ${
-                        !colorFilter ? 'border-neon text-neon font-semibold bg-neon/5' : 'border-border text-muted-foreground hover:border-foreground hover:text-foreground'
-                      }`}
-                    >
-                      All
-                    </button>
-                    {availableColors.map(c => {
-                      const active = colorFilter.toLowerCase() === c;
-                      const swatch = COLOR_SWATCH[c] || c;
-                      const label = c.charAt(0).toUpperCase() + c.slice(1);
-                      return (
-                        <button
-                          key={c}
-                          onClick={() => setColorFilter(active ? '' : c)}
-                          className={`inline-flex items-center gap-2 px-3 py-1.5 border rounded-sm font-body text-xs transition-colors ${
-                            active ? 'border-neon text-neon font-semibold bg-neon/5' : 'border-border text-foreground hover:border-neon'
-                          }`}
-                        >
-                          <span
-                            className="w-3.5 h-3.5 rounded-full border border-border shrink-0"
-                            style={{ background: swatch }}
-                          />
-                          {label}
-                        </button>
-                      );
-                    })}
                   </div>
                 </div>
               )}
