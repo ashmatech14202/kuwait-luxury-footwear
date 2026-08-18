@@ -137,10 +137,6 @@ const ShopPage = () => {
         const sizes = inStockSizesByProduct.get(p.id);
         if (!sizes || !sizes.has(sizeFilter.toUpperCase())) return false;
       }
-      if (colorFilter) {
-        const colors = colorsByProduct.get(p.id);
-        if (!colors || !colors.has(colorFilter.toLowerCase())) return false;
-      }
       return true;
     });
 
