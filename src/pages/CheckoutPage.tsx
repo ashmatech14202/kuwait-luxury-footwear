@@ -259,7 +259,7 @@ const CheckoutPage = () => {
       queryClient.invalidateQueries({ queryKey: ['products'] });
       queryClient.invalidateQueries({ queryKey: ['product-variations'] });
 
-      await markLeadCompleted();
+      await markLeadCompleted(form.phone);
       setOrderId(orderNumber);
       fbTrackPurchase({
         content_ids: items.map(i => i.product.id), value: total,
