@@ -131,9 +131,18 @@ const ProductPage = () => {
   const wishlisted = isInWishlist(product.id);
   const productNames = allProducts.map(p => p.name);
 
-  // Item types like watches/perfumes have no sizes/colors — hide and skip those selections
-  const hasSizes = (product.sizes || []).length > 0;
-  const hasColors = (product.colors || []).length > 0;
+  // Item types like watches/perfumes have no sizes/colors — hide and skip those selections.
+  // Fall back to the sizes/colors defined on the product's variations when the product
+  // row itself has no sizes/colors arrays (e.g. t-shirts added via the variations table).
+  const sizeOptions: any[] = (product.sizes || []).length > 0
+    ? (product.sizes as any[])
+    : Array.from(new Set(variations.map(v => (v.size || '').trim()).filter(Boolean)));
+  const colorOptions: string[] = (product.colors || []).length > 0
+    ? product.colors
+    : Array.from(new Set(variations.map(v => (v.color || '').trim()).filter(Boolean)));
+  const hasSizes = sizeOptions.length > 0;
+  const hasColors = colorOptions.length > 0;
+
 
   const validateSelection = () => {
     if (hasSizes && !selectedSize) { toast.error(t('product.select_size_error')); return false; }
@@ -237,7 +246,7 @@ const ProductPage = () => {
               <div className="mb-6">
                 <h3 className="font-heading font-bold uppercase tracking-wider text-sm mb-3 text-foreground">{t('product.select_size')}</h3>
                 <div className="flex flex-wrap gap-2">
-                  {product.sizes.map(size => {
+                  {sizeOptions.map(size => {
                     const sizeOut = variations.length > 0 && (stockBySize[String(size)] ?? 0) <= 0;
                     return (
                       <button key={size} onClick={() => !sizeOut && setSelectedSize(size)}
@@ -257,7 +266,7 @@ const ProductPage = () => {
               <div className="mb-8">
                 <h3 className="font-heading font-bold uppercase tracking-wider text-sm mb-3 text-foreground">{t('product.color')}</h3>
                 <div className="flex flex-wrap gap-2">
-                  {product.colors.map(color => {
+                  {colorOptions.map(color => {
                     const colorOut = variations.length > 0 && selectedSizeHasColorStock && selectedSize !== null && (stockByColorForSize[color] ?? 0) <= 0;
                     return (
                       <button key={color} onClick={() => !colorOut && setSelectedColor(color)}
