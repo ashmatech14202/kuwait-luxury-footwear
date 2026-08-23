@@ -128,9 +128,10 @@ const Index = () => {
           )}
         </section>
       ) : (
-        <section className="relative h-[60vh] sm:h-[70vh] md:h-[80vh] lg:h-screen flex items-center overflow-hidden bg-black">
+        <section className="relative h-[60vh] sm:h-[70vh] md:h-[80vh] lg:h-screen flex items-center overflow-hidden bg-background">
           <div className="absolute inset-0">
-            <img src={heroImage} alt="Athletic running shoes in action" className="w-full h-full object-contain object-center" />
+            <img src={heroImage} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover object-center blur-sm scale-110 opacity-80" />
+            <img src={heroImage} alt="Athletic running shoes in action" className="absolute inset-0 w-full h-full object-contain object-center" />
             <div className="absolute inset-0 bg-gradient-to-t from-primary/80 via-primary/30 to-transparent md:bg-gradient-to-r md:from-primary/90 md:via-primary/60 md:to-transparent" />
           </div>
           <div className="container mx-auto px-4 lg:px-8 relative z-10">
