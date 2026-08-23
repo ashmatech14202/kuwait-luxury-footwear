@@ -17,6 +17,7 @@ import Footer from '@/components/Footer';
 import StepContactInfo from '@/components/checkout/StepContactInfo';
 import StepShipping from '@/components/checkout/StepShipping';
 import OrderBagAnimation from '@/components/checkout/OrderBagAnimation';
+import CrossSellSuggestions from '@/components/checkout/CrossSellSuggestions';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import { getAttribution, getSourceLabel } from '@/lib/attribution';
@@ -39,6 +40,7 @@ const CheckoutPage = () => {
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [orderId, setOrderId] = useState('');
   const [orderRowId, setOrderRowId] = useState<string | null>(null);
+  const [purchasedIds, setPurchasedIds] = useState<string[]>([]);
   const [receiptUrl, setReceiptUrl] = useState<string | null>(null);
   const [uploadingReceipt, setUploadingReceipt] = useState(false);
   const [preReceiptUrl, setPreReceiptUrl] = useState<string | null>(null);
@@ -266,6 +268,7 @@ const CheckoutPage = () => {
         num_items: items.reduce((s, i) => s + i.quantity, 0), order_id: orderNumber,
         user: { phone: form.phone, fullName: form.fullName },
       });
+      setPurchasedIds(items.map(i => i.product.id));
       clearCart();
       setOrderPlaced(true);
       toast.success(t('checkout.order_success'));
@@ -387,6 +390,9 @@ const CheckoutPage = () => {
               {t('checkout.go_home')}
             </Link>
           </div>
+
+          <CrossSellSuggestions purchasedProductIds={purchasedIds} />
+
 
           {whatsappNumber && (
             <motion.div
