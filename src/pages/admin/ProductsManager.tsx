@@ -6,7 +6,7 @@ import { useActiveCategories } from '@/hooks/useCategories';
 import { useActiveProductTypes } from '@/hooks/useProductTypes';
 import { useProductCategoryIds, useSyncProductCategories } from '@/hooks/useProductCategories';
 import { uploadProductImage, deleteProductImage } from '@/lib/image-upload';
-import { Plus, Pencil, Trash2, X, Search, Upload, ImageIcon, Loader2, Eye, Sparkles } from 'lucide-react';
+import { Plus, Pencil, Trash2, X, Search, Upload, ImageIcon, Loader2, Eye, Sparkles, Copy } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Link } from 'react-router-dom';
 import { Switch } from '@/components/ui/switch';
@@ -350,6 +350,47 @@ const ProductsManager = () => {
     } catch { toast.error('Failed to delete'); }
   };
 
+  const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
+  const handleDuplicate = async (p: DbProduct) => {
+    if (!confirm(`Duplicate "${p.name}"?`)) return;
+    setDuplicatingId(p.id);
+    try {
+      const { id, created_at, updated_at, ...rest } = p as any;
+      const newProduct = await addProduct.mutateAsync({
+        ...rest,
+        name: `${p.name} (Copy)`,
+        sku: (p as any).sku ? `${(p as any).sku}-COPY` : null,
+        is_active: false,
+      });
+      const newId = (newProduct as any)?.id;
+      if (newId) {
+        // Copy variations
+        const { data: vars } = await supabase.from('product_variations').select('*').eq('product_id', p.id);
+        if (vars && vars.length) {
+          await supabase.from('product_variations').insert(
+            vars.map((v: any) => ({
+              product_id: newId, size: v.size, color: v.color,
+              sku: v.sku ? `${v.sku}-COPY` : null, price: v.price, stock: v.stock,
+            }))
+          );
+        }
+        // Copy category links
+        const { data: links } = await supabase.from('product_categories').select('category_id, sort_order').eq('product_id', p.id);
+        if (links && links.length) {
+          await supabase.from('product_categories').insert(
+            links.map((l: any) => ({ product_id: newId, category_id: l.category_id, sort_order: l.sort_order }))
+          );
+        }
+      }
+      toast.success('Product duplicated (saved as inactive)');
+    } catch {
+      toast.error('Failed to duplicate product');
+    } finally {
+      setDuplicatingId(null);
+    }
+  };
+
+
   return (
     <div>
       <div className="flex items-center justify-between mb-8">
@@ -480,6 +521,7 @@ const ProductsManager = () => {
                     <div className="flex items-center justify-end gap-1">
                       <Link to={`/product/${p.id}`} target="_blank" rel="noopener noreferrer" className="p-2 hover:bg-secondary rounded-md transition-colors" title="View product"><Eye className="w-4 h-4 text-muted-foreground" /></Link>
                       <button onClick={() => openEdit(p)} className="p-2 hover:bg-secondary rounded-md transition-colors"><Pencil className="w-4 h-4 text-muted-foreground" /></button>
+                      <button onClick={() => handleDuplicate(p)} disabled={duplicatingId === p.id} className="p-2 hover:bg-secondary rounded-md transition-colors disabled:opacity-50" title="Duplicate product">{duplicatingId === p.id ? <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" /> : <Copy className="w-4 h-4 text-muted-foreground" />}</button>
                       <button onClick={() => handleDelete(p.id)} className="p-2 hover:bg-destructive/10 rounded-md transition-colors"><Trash2 className="w-4 h-4 text-destructive" /></button>
                     </div>
                   </td>
