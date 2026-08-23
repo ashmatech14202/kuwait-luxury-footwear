@@ -81,10 +81,11 @@ const Index = () => {
 
       {/* Hero Banner Section */}
       {heroBanners.length > 0 ? (
-        <section className="relative w-full h-[60vh] sm:h-[70vh] md:h-[80vh] lg:h-screen overflow-hidden bg-black">
+        <section className="relative w-full h-[60vh] sm:h-[70vh] md:h-[80vh] lg:h-screen overflow-hidden bg-background">
           <AnimatePresence mode="wait">
             <motion.div key={currentBanner} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.6 }} className="absolute inset-0">
-              <img src={heroBanners[currentBanner].image_url} alt={heroBanners[currentBanner].title} className="w-full h-full object-contain object-center" />
+              <img src={heroBanners[currentBanner].image_url} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover object-center blur-sm scale-110 opacity-80" />
+              <img src={heroBanners[currentBanner].image_url} alt={heroBanners[currentBanner].title} className="absolute inset-0 w-full h-full object-contain object-center" />
               <div className="absolute inset-0 bg-gradient-to-t from-primary/80 via-primary/30 to-transparent md:bg-gradient-to-r md:from-primary/90 md:via-primary/50 md:to-transparent" />
             </motion.div>
           </AnimatePresence>
