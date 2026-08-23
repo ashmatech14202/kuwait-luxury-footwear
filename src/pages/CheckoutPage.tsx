@@ -267,6 +267,7 @@ const CheckoutPage = () => {
         num_items: items.reduce((s, i) => s + i.quantity, 0), order_id: orderNumber,
         user: { phone: form.phone, fullName: form.fullName },
       });
+      setPurchasedIds(items.map(i => i.product.id));
       clearCart();
       setOrderPlaced(true);
       toast.success(t('checkout.order_success'));
