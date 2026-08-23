@@ -6,7 +6,7 @@ import { useActiveCategories } from '@/hooks/useCategories';
 import { useActiveProductTypes } from '@/hooks/useProductTypes';
 import { useProductCategoryIds, useSyncProductCategories } from '@/hooks/useProductCategories';
 import { uploadProductImage, deleteProductImage } from '@/lib/image-upload';
-import { Plus, Pencil, Trash2, X, Search, Upload, ImageIcon, Loader2, Eye, Sparkles } from 'lucide-react';
+import { Plus, Pencil, Trash2, X, Search, Upload, ImageIcon, Loader2, Eye, Sparkles, Copy } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Link } from 'react-router-dom';
 import { Switch } from '@/components/ui/switch';
@@ -521,6 +521,7 @@ const ProductsManager = () => {
                     <div className="flex items-center justify-end gap-1">
                       <Link to={`/product/${p.id}`} target="_blank" rel="noopener noreferrer" className="p-2 hover:bg-secondary rounded-md transition-colors" title="View product"><Eye className="w-4 h-4 text-muted-foreground" /></Link>
                       <button onClick={() => openEdit(p)} className="p-2 hover:bg-secondary rounded-md transition-colors"><Pencil className="w-4 h-4 text-muted-foreground" /></button>
+                      <button onClick={() => handleDuplicate(p)} disabled={duplicatingId === p.id} className="p-2 hover:bg-secondary rounded-md transition-colors disabled:opacity-50" title="Duplicate product">{duplicatingId === p.id ? <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" /> : <Copy className="w-4 h-4 text-muted-foreground" />}</button>
                       <button onClick={() => handleDelete(p.id)} className="p-2 hover:bg-destructive/10 rounded-md transition-colors"><Trash2 className="w-4 h-4 text-destructive" /></button>
                     </div>
                   </td>
