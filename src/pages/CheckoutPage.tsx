@@ -390,6 +390,9 @@ const CheckoutPage = () => {
             </Link>
           </div>
 
+          <CrossSellSuggestions purchasedProductIds={purchasedIds} />
+
+
           {whatsappNumber && (
             <motion.div
               initial={{ opacity: 0, y: 20 }}
