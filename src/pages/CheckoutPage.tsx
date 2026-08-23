@@ -39,6 +39,7 @@ const CheckoutPage = () => {
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [orderId, setOrderId] = useState('');
   const [orderRowId, setOrderRowId] = useState<string | null>(null);
+  const [purchasedIds, setPurchasedIds] = useState<string[]>([]);
   const [receiptUrl, setReceiptUrl] = useState<string | null>(null);
   const [uploadingReceipt, setUploadingReceipt] = useState(false);
   const [preReceiptUrl, setPreReceiptUrl] = useState<string | null>(null);
