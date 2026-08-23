@@ -246,7 +246,7 @@ const ProductPage = () => {
               <div className="mb-6">
                 <h3 className="font-heading font-bold uppercase tracking-wider text-sm mb-3 text-foreground">{t('product.select_size')}</h3>
                 <div className="flex flex-wrap gap-2">
-                  {product.sizes.map(size => {
+                  {sizeOptions.map(size => {
                     const sizeOut = variations.length > 0 && (stockBySize[String(size)] ?? 0) <= 0;
                     return (
                       <button key={size} onClick={() => !sizeOut && setSelectedSize(size)}
@@ -266,7 +266,7 @@ const ProductPage = () => {
               <div className="mb-8">
                 <h3 className="font-heading font-bold uppercase tracking-wider text-sm mb-3 text-foreground">{t('product.color')}</h3>
                 <div className="flex flex-wrap gap-2">
-                  {product.colors.map(color => {
+                  {colorOptions.map(color => {
                     const colorOut = variations.length > 0 && selectedSizeHasColorStock && selectedSize !== null && (stockByColorForSize[color] ?? 0) <= 0;
                     return (
                       <button key={color} onClick={() => !colorOut && setSelectedColor(color)}
