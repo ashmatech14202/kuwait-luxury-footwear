@@ -131,9 +131,18 @@ const ProductPage = () => {
   const wishlisted = isInWishlist(product.id);
   const productNames = allProducts.map(p => p.name);
 
-  // Item types like watches/perfumes have no sizes/colors — hide and skip those selections
-  const hasSizes = (product.sizes || []).length > 0;
-  const hasColors = (product.colors || []).length > 0;
+  // Item types like watches/perfumes have no sizes/colors — hide and skip those selections.
+  // Fall back to the sizes/colors defined on the product's variations when the product
+  // row itself has no sizes/colors arrays (e.g. t-shirts added via the variations table).
+  const sizeOptions: any[] = (product.sizes || []).length > 0
+    ? (product.sizes as any[])
+    : Array.from(new Set(variations.map(v => (v.size || '').trim()).filter(Boolean)));
+  const colorOptions: string[] = (product.colors || []).length > 0
+    ? product.colors
+    : Array.from(new Set(variations.map(v => (v.color || '').trim()).filter(Boolean)));
+  const hasSizes = sizeOptions.length > 0;
+  const hasColors = colorOptions.length > 0;
+
 
   const validateSelection = () => {
     if (hasSizes && !selectedSize) { toast.error(t('product.select_size_error')); return false; }
