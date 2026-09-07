@@ -9,13 +9,14 @@ import { useAddOrder, useUpdateOrder, useProducts, type DbOrder } from '@/hooks/
 import { useShippingMethods } from '@/hooks/useShippingMethods';
 import { useQueryClient } from '@tanstack/react-query';
 import { getStockAvailabilityIssues, orderItemsToStockItems } from '@/lib/stock';
+import { useAllProductVariations } from '@/hooks/useProductVariations';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 
 interface OrderItem {
   productId: string;
   productName: string;
-  size: number;
+  size: string;
   color: string;
   quantity: number;
   price: number;
@@ -155,6 +156,7 @@ const AddOrderDialog = ({ order, trigger, open: controlledOpen, onOpenChange }: 
   const updateOrder = useUpdateOrder();
   const { data: products = [] } = useProducts();
   const { data: shippingMethods = [] } = useShippingMethods(true);
+  const { data: allVariations = [] } = useAllProductVariations();
   const queryClient = useQueryClient();
 
   const [customerName, setCustomerName] = useState('');
@@ -162,7 +164,7 @@ const AddOrderDialog = ({ order, trigger, open: controlledOpen, onOpenChange }: 
   const [customerPhone, setCustomerPhone] = useState('');
   const [shippingAddress, setShippingAddress] = useState('');
   const [notes, setNotes] = useState('');
-  const [items, setItems] = useState<OrderItem[]>([{ productId: '', productName: '', size: 40, color: '', quantity: 1, price: 0 }]);
+  const [items, setItems] = useState<OrderItem[]>([{ productId: '', productName: '', size: '', color: '', quantity: 1, price: 0 }]);
   const [shippingMethodId, setShippingMethodId] = useState<string>('');
   const [deliveryCharge, setDeliveryCharge] = useState<number>(0);
   const [status, setStatus] = useState<string>('pending');
@@ -174,7 +176,7 @@ const AddOrderDialog = ({ order, trigger, open: controlledOpen, onOpenChange }: 
     setCustomerPhone('');
     setShippingAddress('');
     setNotes('');
-    setItems([{ productId: '', productName: '', size: 40, color: '', quantity: 1, price: 0 }]);
+    setItems([{ productId: '', productName: '', size: '', color: '', quantity: 1, price: 0 }]);
     setShippingMethodId('');
     setDeliveryCharge(0);
     setStatus('pending');
@@ -195,12 +197,12 @@ const AddOrderDialog = ({ order, trigger, open: controlledOpen, onOpenChange }: 
       const orderItems = ((order.items as any[]) || []).map(i => ({
         productId: i.productId || '',
         productName: i.productName || i.product_name || i.name || '',
-        size: Number(i.size) || 40,
+        size: i.size === null || i.size === undefined ? '' : String(i.size),
         color: i.color || '',
         quantity: Number(i.quantity) || 1,
         price: Number(i.price) || 0,
       }));
-      setItems(orderItems.length ? orderItems : [{ productId: '', productName: '', size: 40, color: '', quantity: 1, price: 0 }]);
+      setItems(orderItems.length ? orderItems : [{ productId: '', productName: '', size: '', color: '', quantity: 1, price: 0 }]);
       const subtotal = orderItems.reduce((s, i) => s + i.price * i.quantity, 0);
       setDeliveryCharge(Math.max(0, Number(order.total) - subtotal));
       setShippingMethodId('');
@@ -211,7 +213,7 @@ const AddOrderDialog = ({ order, trigger, open: controlledOpen, onOpenChange }: 
   }, [open, order?.id]);
 
   const addItem = () => {
-    setItems(prev => [...prev, { productId: '', productName: '', size: 40, color: '', quantity: 1, price: 0 }]);
+    setItems(prev => [...prev, { productId: '', productName: '', size: '', color: '', quantity: 1, price: 0 }]);
   };
 
   const removeItem = (index: number) => {
@@ -222,16 +224,27 @@ const AddOrderDialog = ({ order, trigger, open: controlledOpen, onOpenChange }: 
     setItems(prev => prev.map((item, i) => i === index ? { ...item, [field]: value } : item));
   };
 
+  /** Sizes defined on the product's variations (t-shirts etc.), falling back to the legacy sizes array. */
+  const sizeOptionsFor = (productId: string) => {
+    const fromVariations = Array.from(new Set(
+      allVariations.filter(v => v.product_id === productId).map(v => String(v.size || '').trim()).filter(Boolean)
+    ));
+    if (fromVariations.length > 0) return fromVariations;
+    const product = products.find(p => p.id === productId);
+    return ((product?.sizes as any[]) || []).map(s => String(s));
+  };
+
   const selectProduct = (index: number, productId: string) => {
     const product = products.find(p => p.id === productId);
     if (product) {
+      const sizes = sizeOptionsFor(productId);
       setItems(prev => prev.map((item, i) => i === index ? {
         ...item,
         productId: product.id,
         productName: product.name,
         price: product.price,
         color: product.colors?.[0] || '',
-        size: product.sizes?.[0] || 40,
+        size: sizes[0] || '',
       } : item));
     } else {
       setItems(prev => prev.map((item, i) => i === index ? { ...item, productId: '', productName: '' } : item));
@@ -453,7 +466,25 @@ const AddOrderDialog = ({ order, trigger, open: controlledOpen, onOpenChange }: 
                   <div className="grid grid-cols-4 gap-2">
                     <div>
                       <Label className="font-body text-xs">Size</Label>
-                      <Input type="number" value={item.size} onChange={e => updateItem(index, 'size', Number(e.target.value))} />
+                      {(() => {
+                        const opts = item.productId ? sizeOptionsFor(item.productId) : [];
+                        if (opts.length === 0) {
+                          return <Input value={item.size} onChange={e => updateItem(index, 'size', e.target.value)} placeholder="e.g. M or 42" />;
+                        }
+                        return (
+                          <select
+                            value={String(item.size)}
+                            onChange={e => updateItem(index, 'size', e.target.value)}
+                            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                          >
+                            <option value="">Select</option>
+                            {opts.map(s => <option key={s} value={s}>{s}</option>)}
+                            {item.size && !opts.includes(String(item.size)) && (
+                              <option value={String(item.size)}>{String(item.size)}</option>
+                            )}
+                          </select>
+                        );
+                      })()}
                     </div>
                     <div>
                       <Label className="font-body text-xs">Color</Label>
