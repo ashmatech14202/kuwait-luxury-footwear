@@ -9,13 +9,14 @@ import { useAddOrder, useUpdateOrder, useProducts, type DbOrder } from '@/hooks/
 import { useShippingMethods } from '@/hooks/useShippingMethods';
 import { useQueryClient } from '@tanstack/react-query';
 import { getStockAvailabilityIssues, orderItemsToStockItems } from '@/lib/stock';
+import { useAllProductVariations } from '@/hooks/useProductVariations';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 
 interface OrderItem {
   productId: string;
   productName: string;
-  size: number;
+  size: string;
   color: string;
   quantity: number;
   price: number;
