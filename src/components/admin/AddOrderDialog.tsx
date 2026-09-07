@@ -224,16 +224,27 @@ const AddOrderDialog = ({ order, trigger, open: controlledOpen, onOpenChange }: 
     setItems(prev => prev.map((item, i) => i === index ? { ...item, [field]: value } : item));
   };
 
+  /** Sizes defined on the product's variations (t-shirts etc.), falling back to the legacy sizes array. */
+  const sizeOptionsFor = (productId: string) => {
+    const fromVariations = Array.from(new Set(
+      allVariations.filter(v => v.product_id === productId).map(v => String(v.size || '').trim()).filter(Boolean)
+    ));
+    if (fromVariations.length > 0) return fromVariations;
+    const product = products.find(p => p.id === productId);
+    return ((product?.sizes as any[]) || []).map(s => String(s));
+  };
+
   const selectProduct = (index: number, productId: string) => {
     const product = products.find(p => p.id === productId);
     if (product) {
+      const sizes = sizeOptionsFor(productId);
       setItems(prev => prev.map((item, i) => i === index ? {
         ...item,
         productId: product.id,
         productName: product.name,
         price: product.price,
         color: product.colors?.[0] || '',
-        size: product.sizes?.[0] || 40,
+        size: sizes[0] || '',
       } : item));
     } else {
       setItems(prev => prev.map((item, i) => i === index ? { ...item, productId: '', productName: '' } : item));
