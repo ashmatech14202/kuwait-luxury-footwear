@@ -156,6 +156,7 @@ const AddOrderDialog = ({ order, trigger, open: controlledOpen, onOpenChange }: 
   const updateOrder = useUpdateOrder();
   const { data: products = [] } = useProducts();
   const { data: shippingMethods = [] } = useShippingMethods(true);
+  const { data: allVariations = [] } = useAllProductVariations();
   const queryClient = useQueryClient();
 
   const [customerName, setCustomerName] = useState('');
