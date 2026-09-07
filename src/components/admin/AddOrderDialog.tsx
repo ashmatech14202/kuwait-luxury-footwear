@@ -466,7 +466,25 @@ const AddOrderDialog = ({ order, trigger, open: controlledOpen, onOpenChange }: 
                   <div className="grid grid-cols-4 gap-2">
                     <div>
                       <Label className="font-body text-xs">Size</Label>
-                      <Input type="number" value={item.size} onChange={e => updateItem(index, 'size', Number(e.target.value))} />
+                      {(() => {
+                        const opts = item.productId ? sizeOptionsFor(item.productId) : [];
+                        if (opts.length === 0) {
+                          return <Input value={item.size} onChange={e => updateItem(index, 'size', e.target.value)} placeholder="e.g. M or 42" />;
+                        }
+                        return (
+                          <select
+                            value={String(item.size)}
+                            onChange={e => updateItem(index, 'size', e.target.value)}
+                            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                          >
+                            <option value="">Select</option>
+                            {opts.map(s => <option key={s} value={s}>{s}</option>)}
+                            {item.size && !opts.includes(String(item.size)) && (
+                              <option value={String(item.size)}>{String(item.size)}</option>
+                            )}
+                          </select>
+                        );
+                      })()}
                     </div>
                     <div>
                       <Label className="font-body text-xs">Color</Label>
