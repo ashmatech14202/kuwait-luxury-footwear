@@ -4,6 +4,7 @@ import ProductCard from '@/components/ProductCard';
 import { useActiveProducts } from '@/hooks/useDatabase';
 import { useActiveCategories } from '@/hooks/useCategories';
 import { useAllProductCategories } from '@/hooks/useProductCategories';
+import { useActiveProductTypes } from '@/hooks/useProductTypes';
 import { useLanguage } from '@/context/LanguageContext';
 import type { Product } from '@/data/products';
 
@@ -18,6 +19,7 @@ const CrossSellSuggestions = ({ purchasedProductIds, limit = 6 }: Props) => {
   const { data: dbProducts = [] } = useActiveProducts();
   const { data: categories = [] } = useActiveCategories();
   const { data: links = [] } = useAllProductCategories();
+  const { data: productTypes = [] } = useActiveProductTypes();
 
   const suggestions = useMemo(() => {
     if (dbProducts.length === 0) return [] as (Product & { categoryName?: string })[];
@@ -40,28 +42,47 @@ const CrossSellSuggestions = ({ purchasedProductIds, limit = 6 }: Props) => {
     });
     const categoryName = new Map(categories.map(c => [c.id, c.name]));
 
-    const candidates = dbProducts.filter(p => {
-      if (purchased.has(p.id)) return false;
+    // Product types of the purchased items
+    const typeById = new Map(productTypes.map(t => [t.id, t] as const));
+    const purchasedTypeIds = new Set(
+      dbProducts.filter(p => purchased.has(p.id)).map(p => (p as any).product_type_id).filter(Boolean)
+    );
+    const isApparelType = (id?: string | null) => {
+      const t = id ? typeById.get(id) : undefined;
+      const key = `${t?.slug || ''} ${t?.name || ''}`.toLowerCase();
+      return /t-?shirt|tshirt|shirt|apparel|cloth/.test(key);
+    };
+
+    const candidates = dbProducts.filter(p => !purchased.has(p.id));
+
+    const score = (p: any) => {
+      const typeId = p.product_type_id as string | undefined;
+      const differentType = !!typeId && !purchasedTypeIds.has(typeId);
       const cats = catsByProduct.get(p.id) || [];
-      const sharesLinkedCat = cats.some(c => purchasedCategoryIds.has(c));
-      const sharesLegacyCat = purchasedLegacy.has(p.category);
-      return !sharesLinkedCat && !sharesLegacyCat;
-    });
+      const differentCat = !cats.some(c => purchasedCategoryIds.has(c)) && !purchasedLegacy.has(p.category);
+      if (differentType && isApparelType(typeId)) return 0; // T-shirts / apparel first
+      if (differentType) return 1;
+      if (differentCat) return 2;
+      return 3;
+    };
+
+    const ranked = [...candidates].sort((a, b) => score(a) - score(b));
 
     // One product per different category first, then fill up
     const picked: typeof candidates = [];
     const usedCats = new Set<string>();
-    for (const p of candidates) {
+    for (const p of ranked) {
       const key = (catsByProduct.get(p.id) || [])[0] || p.category || 'other';
       if (usedCats.has(key)) continue;
       usedCats.add(key);
       picked.push(p);
       if (picked.length >= limit) break;
     }
-    for (const p of candidates) {
+    for (const p of ranked) {
       if (picked.length >= limit) break;
       if (!picked.includes(p)) picked.push(p);
     }
+
 
     return picked.map(p => ({
       id: p.id, name: p.name, brand: p.brand, price: Number(p.price),
@@ -73,7 +94,7 @@ const CrossSellSuggestions = ({ purchasedProductIds, limit = 6 }: Props) => {
       isTrending: p.is_trending || false, isNew: p.is_new || false,
       categoryName: categoryName.get((catsByProduct.get(p.id) || [])[0] || '') || undefined,
     }));
-  }, [dbProducts, links, categories, purchasedProductIds, limit]);
+  }, [dbProducts, links, categories, productTypes, purchasedProductIds, limit]);
 
   if (suggestions.length === 0) return null;
 
