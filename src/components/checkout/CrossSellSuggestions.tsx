@@ -4,6 +4,7 @@ import ProductCard from '@/components/ProductCard';
 import { useActiveProducts } from '@/hooks/useDatabase';
 import { useActiveCategories } from '@/hooks/useCategories';
 import { useAllProductCategories } from '@/hooks/useProductCategories';
+import { useActiveProductTypes } from '@/hooks/useProductTypes';
 import { useLanguage } from '@/context/LanguageContext';
 import type { Product } from '@/data/products';
 
@@ -18,6 +19,7 @@ const CrossSellSuggestions = ({ purchasedProductIds, limit = 6 }: Props) => {
   const { data: dbProducts = [] } = useActiveProducts();
   const { data: categories = [] } = useActiveCategories();
   const { data: links = [] } = useAllProductCategories();
+  const { data: productTypes = [] } = useActiveProductTypes();
 
   const suggestions = useMemo(() => {
     if (dbProducts.length === 0) return [] as (Product & { categoryName?: string })[];
@@ -41,7 +43,7 @@ const CrossSellSuggestions = ({ purchasedProductIds, limit = 6 }: Props) => {
     const categoryName = new Map(categories.map(c => [c.id, c.name]));
 
     // Product types of the purchased items
-    const typeById = new Map(productTypes.map(t => [t.id, t]));
+    const typeById = new Map(productTypes.map(t => [t.id, t] as const));
     const purchasedTypeIds = new Set(
       dbProducts.filter(p => purchased.has(p.id)).map(p => (p as any).product_type_id).filter(Boolean)
     );
@@ -92,7 +94,7 @@ const CrossSellSuggestions = ({ purchasedProductIds, limit = 6 }: Props) => {
       isTrending: p.is_trending || false, isNew: p.is_new || false,
       categoryName: categoryName.get((catsByProduct.get(p.id) || [])[0] || '') || undefined,
     }));
-  }, [dbProducts, links, categories, purchasedProductIds, limit]);
+  }, [dbProducts, links, categories, productTypes, purchasedProductIds, limit]);
 
   if (suggestions.length === 0) return null;
 
