@@ -163,7 +163,7 @@ const AddOrderDialog = ({ order, trigger, open: controlledOpen, onOpenChange }: 
   const [customerPhone, setCustomerPhone] = useState('');
   const [shippingAddress, setShippingAddress] = useState('');
   const [notes, setNotes] = useState('');
-  const [items, setItems] = useState<OrderItem[]>([{ productId: '', productName: '', size: 40, color: '', quantity: 1, price: 0 }]);
+  const [items, setItems] = useState<OrderItem[]>([{ productId: '', productName: '', size: '', color: '', quantity: 1, price: 0 }]);
   const [shippingMethodId, setShippingMethodId] = useState<string>('');
   const [deliveryCharge, setDeliveryCharge] = useState<number>(0);
   const [status, setStatus] = useState<string>('pending');
@@ -175,7 +175,7 @@ const AddOrderDialog = ({ order, trigger, open: controlledOpen, onOpenChange }: 
     setCustomerPhone('');
     setShippingAddress('');
     setNotes('');
-    setItems([{ productId: '', productName: '', size: 40, color: '', quantity: 1, price: 0 }]);
+    setItems([{ productId: '', productName: '', size: '', color: '', quantity: 1, price: 0 }]);
     setShippingMethodId('');
     setDeliveryCharge(0);
     setStatus('pending');
@@ -196,12 +196,12 @@ const AddOrderDialog = ({ order, trigger, open: controlledOpen, onOpenChange }: 
       const orderItems = ((order.items as any[]) || []).map(i => ({
         productId: i.productId || '',
         productName: i.productName || i.product_name || i.name || '',
-        size: Number(i.size) || 40,
+        size: i.size === null || i.size === undefined ? '' : String(i.size),
         color: i.color || '',
         quantity: Number(i.quantity) || 1,
         price: Number(i.price) || 0,
       }));
-      setItems(orderItems.length ? orderItems : [{ productId: '', productName: '', size: 40, color: '', quantity: 1, price: 0 }]);
+      setItems(orderItems.length ? orderItems : [{ productId: '', productName: '', size: '', color: '', quantity: 1, price: 0 }]);
       const subtotal = orderItems.reduce((s, i) => s + i.price * i.quantity, 0);
       setDeliveryCharge(Math.max(0, Number(order.total) - subtotal));
       setShippingMethodId('');
@@ -212,7 +212,7 @@ const AddOrderDialog = ({ order, trigger, open: controlledOpen, onOpenChange }: 
   }, [open, order?.id]);
 
   const addItem = () => {
-    setItems(prev => [...prev, { productId: '', productName: '', size: 40, color: '', quantity: 1, price: 0 }]);
+    setItems(prev => [...prev, { productId: '', productName: '', size: '', color: '', quantity: 1, price: 0 }]);
   };
 
   const removeItem = (index: number) => {
