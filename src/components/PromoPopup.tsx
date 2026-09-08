@@ -70,7 +70,7 @@ const PromoPopup = () => {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[120] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
+      className="fixed inset-0 z-[120] pointer-events-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
       onClick={close}
       role="dialog"
       aria-modal="true"
