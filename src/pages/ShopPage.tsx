@@ -12,6 +12,8 @@ import ProductCard from '@/components/ProductCard';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { motion } from 'framer-motion';
+import { useSeo } from '@/lib/seo';
+
 
 const SHOP_FILTERS_KEY = 'shop:filters';
 
