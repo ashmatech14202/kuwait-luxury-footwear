@@ -34,7 +34,7 @@ interface PageView {
 
 // Detail views only need a recent window — totals come from useAccurateStats().
 // Fetching the full history (100k+ rows) made this page hang and never render.
-const WINDOW_DAYS = 30;
+const WINDOW_DAYS = 7;
 const windowStart = () => new Date(Date.now() - WINDOW_DAYS * 86400000).toISOString();
 
 const useVisitorSessions = () => useQuery({
@@ -46,7 +46,7 @@ const useVisitorSessions = () => useQuery({
         .gte('created_at', windowStart())
         .order('last_active_at', { ascending: false })
         .range(from, to)
-    , { maxRows: 20000 });
+    , { maxRows: 5000 });
   },
   refetchInterval: 30_000,
 });
@@ -60,10 +60,11 @@ const usePageViews = () => useQuery({
         .gte('created_at', windowStart())
         .order('created_at', { ascending: false })
         .range(from, to)
-    , { maxRows: 20000 });
+    , { maxRows: 5000 });
   },
   refetchInterval: 30_000,
 });
+
 
 
 // Accurate counts straight from the DB (not capped by row limits)

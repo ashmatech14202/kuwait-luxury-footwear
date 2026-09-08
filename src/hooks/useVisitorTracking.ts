@@ -87,23 +87,21 @@ export const useVisitorTracking = () => {
         await (supabase.from('visitor_sessions') as any).upsert(payload, { onConflict: 'session_id' });
       } catch { }
 
-      // Heartbeat every 60s to keep online status
+      // Heartbeat every 30s to keep online status fresh
       heartbeatRef.current = setInterval(async () => {
+        if (document.visibilityState !== 'visible') return;
         try {
           await (supabase.from('visitor_sessions') as any)
             .update({ is_online: true, last_active_at: new Date().toISOString() })
             .eq('session_id', sessionId);
         } catch { }
-      }, 60_000);
+      }, 30_000);
     };
 
     initSession();
 
-    // Mark offline on page unload
-    const handleUnload = () => {
+    const patchSession = (body: Record<string, unknown>, keepalive = false) => {
       const url = `${import.meta.env.VITE_SUPABASE_URL}/rest/v1/visitor_sessions?session_id=eq.${sessionId}`;
-      navigator.sendBeacon?.(url); // best effort
-      // Also try fetch with keepalive
       try {
         fetch(url, {
           method: 'PATCH',
@@ -113,19 +111,34 @@ export const useVisitorTracking = () => {
             Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
             Prefer: 'return=minimal',
           },
-          body: JSON.stringify({ is_online: false, exit_page: location.pathname }),
-          keepalive: true,
+          body: JSON.stringify(body),
+          keepalive,
         });
       } catch { }
     };
 
-    window.addEventListener('beforeunload', handleUnload);
+    const handleHide = () => {
+      patchSession({ is_online: false, exit_page: window.location.pathname }, true);
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        patchSession({ is_online: true, last_active_at: new Date().toISOString() });
+      } else {
+        handleHide();
+      }
+    };
+
+    window.addEventListener('pagehide', handleHide);
+    document.addEventListener('visibilitychange', handleVisibility);
 
     return () => {
-      window.removeEventListener('beforeunload', handleUnload);
+      window.removeEventListener('pagehide', handleHide);
+      document.removeEventListener('visibilitychange', handleVisibility);
       if (heartbeatRef.current) clearInterval(heartbeatRef.current);
     };
   }, []);
+
 
   // Track page views on route change
   useEffect(() => {
