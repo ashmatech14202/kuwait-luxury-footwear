@@ -45,6 +45,37 @@ const ProductPage = () => {
 
   const product = allProducts.find(p => p.id === id);
 
+  useSeo({
+    title: product
+      ? `${product.brand} ${product.name} in Kuwait | Price ${product.price} KWD`.slice(0, 60)
+      : 'Product | SRK Collection Kuwait',
+    description: product
+      ? `${product.brand} ${product.name} available in Kuwait for ${product.price} KWD. ${(product.description || '').replace(/\s+/g, ' ').trim()}`.slice(0, 158)
+      : 'Shop authentic sneakers, sports shoes and t-shirts in Kuwait with cash on delivery.',
+    path: `/product/${id ?? ''}`,
+    image: product?.image,
+    jsonLd: product
+      ? {
+          '@context': 'https://schema.org',
+          '@type': 'Product',
+          name: product.name,
+          image: product.images,
+          description: product.description,
+          brand: { '@type': 'Brand', name: product.brand },
+          offers: {
+            '@type': 'Offer',
+            url: `${SITE_URL}/product/${product.id}`,
+            priceCurrency: 'KWD',
+            price: product.price,
+            availability: 'https://schema.org/InStock',
+            areaServed: 'KW',
+          },
+        }
+      : null,
+  });
+
+
+
   // Auto-select when only one size or color option; reset image index per product
   useEffect(() => {
     if (product) {
