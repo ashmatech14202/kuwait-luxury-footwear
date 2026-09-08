@@ -12,7 +12,6 @@ import ProtectedAdminRoute from "@/components/ProtectedAdminRoute";
 import VisitorTracker from "@/components/VisitorTracker";
 import ScrollToTop from "@/components/ScrollToTop";
 import PromoPopup from "@/components/PromoPopup";
-import LanguageSelectModal from "@/components/LanguageSelectModal";
 import MobileBottomNav from "@/components/MobileBottomNav";
 import Index from "./pages/Index.tsx";
 import ShopPage from "./pages/ShopPage.tsx";
@@ -76,7 +75,6 @@ const App = () => (
           <BrowserRouter>
             <LanguageProvider>
             <ScrollToTop />
-            <LanguageSelectModal />
             <Routes>
               <Route path="/" element={<Index />} />
               <Route path="/shop" element={<ShopPage />} />
