@@ -11,6 +11,7 @@ import FacebookPixelProvider from "@/components/FacebookPixelProvider";
 import ProtectedAdminRoute from "@/components/ProtectedAdminRoute";
 import VisitorTracker from "@/components/VisitorTracker";
 import ScrollToTop from "@/components/ScrollToTop";
+import PromoPopup from "@/components/PromoPopup";
 import LanguageSelectModal from "@/components/LanguageSelectModal";
 import MobileBottomNav from "@/components/MobileBottomNav";
 import Index from "./pages/Index.tsx";
