@@ -18,6 +18,7 @@ import StepContactInfo from '@/components/checkout/StepContactInfo';
 import StepShipping from '@/components/checkout/StepShipping';
 import OrderBagAnimation from '@/components/checkout/OrderBagAnimation';
 import CrossSellSuggestions from '@/components/checkout/CrossSellSuggestions';
+import { PROMO_FORCE_KEY } from '@/components/PromoPopup';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import { getAttribution, getSourceLabel } from '@/lib/attribution';
@@ -269,6 +270,9 @@ const CheckoutPage = () => {
         user: { phone: form.phone, fullName: form.fullName },
       });
       setPurchasedIds(items.map(i => i.product.id));
+      // If this order had no T-shirt, make the T-shirt promo popup appear (bypasses daily cooldown)
+      const boughtTshirt = items.some(i => /t[-\s]?shirt/i.test(i.product?.name || ''));
+      if (!boughtTshirt) localStorage.setItem(PROMO_FORCE_KEY, '1');
       clearCart();
       setOrderPlaced(true);
       toast.success(t('checkout.order_success'));
