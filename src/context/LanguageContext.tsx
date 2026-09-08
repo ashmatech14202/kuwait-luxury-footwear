@@ -22,19 +22,12 @@ export const useLanguage = () => useContext(LanguageContext);
 export const LanguageProvider = ({ children }: { children: ReactNode }) => {
   const { data: settings } = useSettings();
   const location = useLocation();
-  const defaultLang = ((settings as any)?.language || 'en') as Language;
+  // English is always the default; Arabic only when the visitor picks it
   const [language, setLanguageState] = useState<Language>(() => {
     const stored = localStorage.getItem('visitor_language');
-    return (stored === 'ar' || stored === 'en') ? stored : defaultLang;
+    return stored === 'ar' ? 'ar' : 'en';
   });
   const isAdminRoute = location.pathname.startsWith('/admin');
-
-  useEffect(() => {
-    const stored = localStorage.getItem('visitor_language');
-    if (!stored && settings) {
-      setLanguageState(defaultLang);
-    }
-  }, [defaultLang]);
 
   const setLanguage = (lang: Language) => {
     localStorage.setItem('visitor_language', lang);
