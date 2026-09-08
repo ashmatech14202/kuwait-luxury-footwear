@@ -12,6 +12,8 @@ import ProductCard from '@/components/ProductCard';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { motion } from 'framer-motion';
+import { useSeo } from '@/lib/seo';
+
 
 const SHOP_FILTERS_KEY = 'shop:filters';
 
@@ -45,6 +47,18 @@ const ShopPage = () => {
   const categoryFilter = searchParams.get('category') || '';
   const sizeFilter = searchParams.get('size') || '';
   const typeFilter = searchParams.get('type') || '';
+
+  const seoLabel = [typeFilter, categoryFilter].filter(Boolean).join(' ').replace(/-/g, ' ').trim();
+  useSeo({
+    title: seoLabel
+      ? `${seoLabel.replace(/\b\w/g, c => c.toUpperCase())} in Kuwait | SRK Collection`
+      : 'Shop Shoes, Sneakers & T-Shirts in Kuwait | SRK Collection',
+    description: seoLabel
+      ? `Shop ${seoLabel} in Kuwait at SRK Collection. Authentic brands, prices in KWD, fast delivery and cash on delivery.`
+      : 'Browse sneakers, running shoes and t-shirts in Kuwait. Authentic Nike, Adidas and Puma, prices in KWD, delivery across Kuwait with cash on delivery.',
+    path: '/shop',
+  });
+
 
   // Persist current filters so they survive navigation away and back
   useEffect(() => {

@@ -11,6 +11,8 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import heroImage from '@/assets/hero-banner.png';
 import { useState, useEffect, useCallback } from 'react';
+import { useSeo } from '@/lib/seo';
+
 
 const reviews = [
   { name: 'Khalid A.', text: 'Authentic products, fast shipping. Best sneaker store in Kuwait!', rating: 5 },
@@ -24,6 +26,12 @@ const Index = () => {
   const { data: banners = [] } = useActiveBanners();
   const { t, language } = useLanguage();
   const [currentBanner, setCurrentBanner] = useState(0);
+  useSeo({
+    title: 'Sneakers & Sports Shoes Kuwait | Nike, Adidas, Puma - SRK',
+    description: 'Buy Nike, Adidas & Puma sneakers and sports shoes in Kuwait. Running, basketball & casual shoes plus t-shirts, fast delivery and cash on delivery.',
+    path: '/',
+  });
+
   const products = dbProducts.map(p => ({
     id: p.id, name: p.name, brand: p.brand, price: Number(p.price),
     originalPrice: p.original_price ? Number(p.original_price) : undefined,
