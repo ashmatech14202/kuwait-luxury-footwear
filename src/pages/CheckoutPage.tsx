@@ -270,6 +270,9 @@ const CheckoutPage = () => {
         user: { phone: form.phone, fullName: form.fullName },
       });
       setPurchasedIds(items.map(i => i.product.id));
+      // If this order had no T-shirt, make the T-shirt promo popup appear (bypasses daily cooldown)
+      const boughtTshirt = items.some(i => /t[-\s]?shirt/i.test(i.product?.name || ''));
+      if (!boughtTshirt) localStorage.setItem(PROMO_FORCE_KEY, '1');
       clearCart();
       setOrderPlaced(true);
       toast.success(t('checkout.order_success'));
