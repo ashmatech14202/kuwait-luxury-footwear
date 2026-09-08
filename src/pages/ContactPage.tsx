@@ -4,10 +4,18 @@ import { usePageContent } from '@/hooks/usePageContents';
 import { useSettings } from '@/hooks/useDatabase';
 import { motion } from 'framer-motion';
 import { Mail, Phone, MapPin, MessageCircle } from 'lucide-react';
+import { useSeo } from '@/lib/seo';
+
 
 const ContactPage = () => {
   const { data: page, isLoading } = usePageContent('contact');
   const { data: settings } = useSettings();
+  useSeo({
+    title: 'Contact SRK Collection Kuwait | WhatsApp & Support',
+    description: 'Contact SRK Collection in Kuwait by WhatsApp, phone or email for orders, sizes, delivery times and cash on delivery questions.',
+    path: '/contact',
+  });
+
 
   return (
     <div className="min-h-screen bg-background">

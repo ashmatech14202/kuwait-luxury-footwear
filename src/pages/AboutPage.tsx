@@ -2,9 +2,17 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { usePageContent } from '@/hooks/usePageContents';
 import { motion } from 'framer-motion';
+import { useSeo } from '@/lib/seo';
+
 
 const AboutPage = () => {
   const { data: page, isLoading } = usePageContent('about');
+  useSeo({
+    title: 'About SRK Collection | Sneaker Store in Kuwait',
+    description: 'SRK Collection is a Kuwait-based online store selling authentic sneakers, sports shoes and t-shirts with delivery across Kuwait and cash on delivery.',
+    path: '/about',
+  });
+
 
   return (
     <div className="min-h-screen bg-background">
