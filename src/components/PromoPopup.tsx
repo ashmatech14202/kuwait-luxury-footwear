@@ -5,8 +5,10 @@ import { X } from 'lucide-react';
 import promoImage from '@/assets/tshirt-combo-popup.png.asset.json';
 
 const STORAGE_KEY = 'promo_popup_tshirt_combo_seen_at';
+export const PROMO_FORCE_KEY = 'promo_popup_tshirt_force';
 const COOLDOWN_MS = 24 * 60 * 60 * 1000; // show at most once a day
 const DELAY_MS = 5000; // let the visitor look around first
+const FORCE_DELAY_MS = 2500; // after an order, show it a bit sooner
 
 const PromoPopup = () => {
   const [open, setOpen] = useState(false);
@@ -15,13 +17,20 @@ const PromoPopup = () => {
 
   useEffect(() => {
     if (location.pathname.startsWith('/admin')) return;
-    if (location.pathname.startsWith('/checkout')) return;
-    if (location.pathname !== '/') return;
 
-    const last = Number(localStorage.getItem(STORAGE_KEY) || 0);
-    if (Date.now() - last < COOLDOWN_MS) return;
+    // Forced right after a purchase that didn't include a T-shirt — bypasses the daily cooldown
+    const forced = localStorage.getItem(PROMO_FORCE_KEY) === '1';
+    if (location.pathname.startsWith('/checkout') && !forced) return;
 
-    const timer = setTimeout(() => setOpen(true), DELAY_MS);
+    if (!forced) {
+      const last = Number(localStorage.getItem(STORAGE_KEY) || 0);
+      if (Date.now() - last < COOLDOWN_MS) return;
+    }
+
+    const timer = setTimeout(() => {
+      localStorage.removeItem(PROMO_FORCE_KEY);
+      setOpen(true);
+    }, forced ? FORCE_DELAY_MS : DELAY_MS);
     return () => clearTimeout(timer);
   }, [location.pathname]);
 
