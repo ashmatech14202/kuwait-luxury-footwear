@@ -27,20 +27,11 @@ const PromoPopup = () => {
       if (Date.now() - last < COOLDOWN_MS) return;
     }
 
-    const langChosen = () =>
-      !!localStorage.getItem('visitor_language_selected') || !!localStorage.getItem('visitor_language');
-
-    let interval: ReturnType<typeof setInterval> | undefined;
     const timer = setTimeout(() => {
-      const show = () => {
-        localStorage.removeItem(PROMO_FORCE_KEY);
-        setOpen(true);
-      };
-      // Don't open while the language chooser is up — it blocks clicks on this popup
-      if (langChosen()) show();
-      else interval = setInterval(() => { if (langChosen()) { clearInterval(interval); show(); } }, 500);
+      localStorage.removeItem(PROMO_FORCE_KEY);
+      setOpen(true);
     }, forced ? FORCE_DELAY_MS : DELAY_MS);
-    return () => { clearTimeout(timer); if (interval) clearInterval(interval); };
+    return () => clearTimeout(timer);
 
   }, [location.pathname]);
 
