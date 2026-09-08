@@ -27,11 +27,21 @@ const PromoPopup = () => {
       if (Date.now() - last < COOLDOWN_MS) return;
     }
 
+    const langChosen = () =>
+      !!localStorage.getItem('visitor_language_selected') || !!localStorage.getItem('visitor_language');
+
+    let interval: ReturnType<typeof setInterval> | undefined;
     const timer = setTimeout(() => {
-      localStorage.removeItem(PROMO_FORCE_KEY);
-      setOpen(true);
+      const show = () => {
+        localStorage.removeItem(PROMO_FORCE_KEY);
+        setOpen(true);
+      };
+      // Don't open while the language chooser is up — it blocks clicks on this popup
+      if (langChosen()) show();
+      else interval = setInterval(() => { if (langChosen()) { clearInterval(interval); show(); } }, 500);
     }, forced ? FORCE_DELAY_MS : DELAY_MS);
-    return () => clearTimeout(timer);
+    return () => { clearTimeout(timer); if (interval) clearInterval(interval); };
+
   }, [location.pathname]);
 
   const close = () => {
@@ -60,7 +70,7 @@ const PromoPopup = () => {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[120] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
+      className="fixed inset-0 z-[120] pointer-events-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
       onClick={close}
       role="dialog"
       aria-modal="true"
