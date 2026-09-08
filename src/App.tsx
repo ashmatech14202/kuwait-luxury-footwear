@@ -134,6 +134,7 @@ const App = () => (
             <VisitorTracker />
             <PushPrompt />
             <WhatsAppButton />
+            <PromoPopup />
             <MobileBottomNav />
             <FacebookPixelProvider />
             </LanguageProvider>
