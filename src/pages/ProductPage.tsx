@@ -16,6 +16,8 @@ import CountdownTimer from '@/components/CountdownTimer';
 import ImageZoomDialog from '@/components/ImageZoomDialog';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
+import { useSeo, SITE_URL } from '@/lib/seo';
+
 
 const ProductPage = () => {
   const { id } = useParams();
