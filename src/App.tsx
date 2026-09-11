@@ -61,6 +61,7 @@ import MarketingCostPage from "./pages/admin/MarketingCostPage.tsx";
 import SuppliersPage from "./pages/admin/SuppliersPage.tsx";
 import WhatsAppMarketingReportPage from "./pages/admin/WhatsAppMarketingReportPage.tsx";
 import SupplierOrderAIPage from "./pages/admin/SupplierOrderAIPage.tsx";
+import SiteLockPage from "./pages/admin/SiteLockPage.tsx";
 import PushPrompt from "./components/PushPrompt.tsx";
 
 const queryClient = new QueryClient();
@@ -126,6 +127,7 @@ const App = () => (
                 <Route path="marketing-cost" element={<ProtectedAdminRoute permission="analytics"><MarketingCostPage /></ProtectedAdminRoute>} />
                 <Route path="suppliers" element={<ProtectedAdminRoute permission="settings"><SuppliersPage /></ProtectedAdminRoute>} />
                 <Route path="whatsapp-marketing-report" element={<ProtectedAdminRoute permission="bulk_whatsapp"><WhatsAppMarketingReportPage /></ProtectedAdminRoute>} />
+                <Route path="site-lock" element={<ProtectedAdminRoute permission="site_lock"><SiteLockPage /></ProtectedAdminRoute>} />
                 <Route path="supplier-order-ai" element={<ProtectedAdminRoute permission="products"><SupplierOrderAIPage /></ProtectedAdminRoute>} />
               </Route>
               <Route path="*" element={<NotFound />} />
