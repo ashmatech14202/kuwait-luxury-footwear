@@ -86,6 +86,9 @@ export const useOrders = () => useQuery({
       supabase.from('orders').select('*').order('created_at', { ascending: false }).range(from, to)
     );
   },
+  staleTime: 60_000,
+  gcTime: 10 * 60_000,
+  refetchOnWindowFocus: false,
 });
 
 export const useAddOrder = () => {

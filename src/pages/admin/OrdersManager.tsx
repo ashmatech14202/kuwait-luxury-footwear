@@ -26,6 +26,8 @@ const statusColors: Record<string, string> = {
 
 const statuses = ['pending', 'confirmed', 'shipped', 'delivered', 'undelivered', 'cancelled', 'no_response_1day'];
 
+const PAGE_SIZE = 30;
+
 const OrdersManager = () => {
   const { data: orders = [], isLoading } = useOrders();
   const { data: leads = [] } = useCheckoutLeads();
@@ -109,6 +111,17 @@ const OrdersManager = () => {
     }
     return list;
   }, [orders, statusFilter, driverOnly, user?.email, phoneQuery, dateFilter, dateFrom, dateTo]);
+
+  // ---- Pagination: 30 orders per page ----
+  const [page, setPage] = useState(1);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  useEffect(() => { setPage(1); }, [statusFilter, phoneQuery, dateFilter, dateFrom, dateTo, view]);
+  useEffect(() => { if (page > totalPages) setPage(totalPages); }, [page, totalPages]);
+  const paged = useMemo(
+    () => filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+    [filtered, page]
+  );
+
 
   // Per-driver settlement: only assigned orders that are not yet settled (cash collected / products returned)
   const driverSettlements = useMemo(() => {
@@ -446,14 +459,14 @@ const OrdersManager = () => {
           <div className="flex items-center justify-between gap-3 bg-card border border-border rounded-lg px-4 py-3 sticky top-2 z-10">
             <label className="flex items-center gap-2 cursor-pointer">
               <Checkbox
-                checked={filtered.length > 0 && filtered.every(o => selectedIds.has(o.id))}
+                checked={paged.length > 0 && paged.every(o => selectedIds.has(o.id))}
                 onCheckedChange={(v) => {
-                  if (v) setSelectedIds(new Set(filtered.map(o => o.id)));
+                  if (v) setSelectedIds(new Set(paged.map(o => o.id)));
                   else clearSelection();
                 }}
               />
               <span className="font-body text-sm text-foreground">
-                {selectedIds.size > 0 ? `${selectedIds.size} selected` : 'Select all'}
+                {selectedIds.size > 0 ? `${selectedIds.size} selected` : 'Select all on this page'}
               </span>
             </label>
             {selectedIds.size > 0 && (
@@ -473,7 +486,7 @@ const OrdersManager = () => {
             )}
           </div>
         )}
-        {filtered.map(order => {
+        {paged.map(order => {
           const items = (order.items as any[]) || [];
           return (
             <div key={order.id} className="bg-card border border-border p-6 rounded-lg hover:border-primary/20 transition-colors">
@@ -734,6 +747,25 @@ const OrdersManager = () => {
             </div>
           );
         })}
+
+        {filtered.length > PAGE_SIZE && (
+          <div className="flex items-center justify-between gap-3 flex-wrap bg-card border border-border rounded-lg px-4 py-3">
+            <span className="font-body text-xs text-muted-foreground">
+              Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filtered.length)} of {filtered.length}
+            </span>
+            <div className="flex items-center gap-2">
+              <Button size="sm" variant="outline" disabled={page === 1}
+                onClick={() => { setPage(p => Math.max(1, p - 1)); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
+                Previous
+              </Button>
+              <span className="font-body text-xs text-foreground">Page {page} / {totalPages}</span>
+              <Button size="sm" variant="outline" disabled={page >= totalPages}
+                onClick={() => { setPage(p => Math.min(totalPages, p + 1)); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
+                Next
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
       </>
       )}
