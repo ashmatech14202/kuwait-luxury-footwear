@@ -91,6 +91,9 @@ const Dashboard = () => {
   const totalRevenue = orders.reduce((s, o) => s + Number(o.total), 0);
   const pendingOrders = orders.filter(o => o.status === 'pending').length;
   const deliveredOrders = orders.filter(o => o.status === 'delivered').length;
+  // Lifetime (all-time) delivered orders — used for promotion cost per delivered order average
+  const lifetimeDeliveredOrders = allOrders.filter(o => o.status === 'delivered').length;
+
 
   // ===== Profit calculations (based on supplier_price vs selling price) =====
   const productMap = new Map(products.map(p => [p.id, p]));
