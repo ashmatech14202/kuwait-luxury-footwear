@@ -747,6 +747,25 @@ const OrdersManager = () => {
             </div>
           );
         })}
+
+        {filtered.length > PAGE_SIZE && (
+          <div className="flex items-center justify-between gap-3 flex-wrap bg-card border border-border rounded-lg px-4 py-3">
+            <span className="font-body text-xs text-muted-foreground">
+              Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filtered.length)} of {filtered.length}
+            </span>
+            <div className="flex items-center gap-2">
+              <Button size="sm" variant="outline" disabled={page === 1}
+                onClick={() => { setPage(p => Math.max(1, p - 1)); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
+                Previous
+              </Button>
+              <span className="font-body text-xs text-foreground">Page {page} / {totalPages}</span>
+              <Button size="sm" variant="outline" disabled={page >= totalPages}
+                onClick={() => { setPage(p => Math.min(totalPages, p + 1)); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
+                Next
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
       </>
       )}
