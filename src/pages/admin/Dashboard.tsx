@@ -178,11 +178,12 @@ const Dashboard = () => {
       label: 'Promotion Cost',
       value: `$${promotionCostUsd.toFixed(2)}`,
       icon: Megaphone,
-      change: deliveredOrders > 0
-        ? `$${(promotionCostUsd / deliveredOrders).toFixed(2)} / delivered order`
+      change: lifetimeDeliveredOrders > 0
+        ? `$${(promotionCostUsd / lifetimeDeliveredOrders).toFixed(2)} / delivered order (lifetime avg)`
         : 'Set in Settings',
       tone: 'cost' as const,
     },
+
     { label: 'Total Orders', value: orders.length, icon: ShoppingCart, change: `${pendingOrders} pending`, tone: 'primary' as const },
     { label: 'Products', value: products.length, icon: Package, change: `${products.filter(p => p.is_active).length} active`, tone: 'primary' as const },
     { label: 'Delivered', value: deliveredOrders, icon: Clock, change: `${Math.round((deliveredOrders / (orders.length || 1)) * 100)}% rate`, tone: 'primary' as const },
