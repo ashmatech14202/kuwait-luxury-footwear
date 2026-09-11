@@ -26,6 +26,8 @@ const statusColors: Record<string, string> = {
 
 const statuses = ['pending', 'confirmed', 'shipped', 'delivered', 'undelivered', 'cancelled', 'no_response_1day'];
 
+const PAGE_SIZE = 30;
+
 const OrdersManager = () => {
   const { data: orders = [], isLoading } = useOrders();
   const { data: leads = [] } = useCheckoutLeads();
