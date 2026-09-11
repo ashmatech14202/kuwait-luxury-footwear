@@ -24,6 +24,7 @@ export const PERMISSION_SECTIONS: { key: string; label: string }[] = [
   { key: 'team', label: 'Team & Drivers' },
   { key: 'employees', label: 'Employees & Salary' },
   { key: 'activity_logs', label: 'Activity Logs' },
+  { key: 'site_lock', label: 'Site Lock' },
   { key: 'settings', label: 'Settings' },
 ];
 
