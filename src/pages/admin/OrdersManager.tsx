@@ -459,14 +459,14 @@ const OrdersManager = () => {
           <div className="flex items-center justify-between gap-3 bg-card border border-border rounded-lg px-4 py-3 sticky top-2 z-10">
             <label className="flex items-center gap-2 cursor-pointer">
               <Checkbox
-                checked={filtered.length > 0 && filtered.every(o => selectedIds.has(o.id))}
+                checked={paged.length > 0 && paged.every(o => selectedIds.has(o.id))}
                 onCheckedChange={(v) => {
-                  if (v) setSelectedIds(new Set(filtered.map(o => o.id)));
+                  if (v) setSelectedIds(new Set(paged.map(o => o.id)));
                   else clearSelection();
                 }}
               />
               <span className="font-body text-sm text-foreground">
-                {selectedIds.size > 0 ? `${selectedIds.size} selected` : 'Select all'}
+                {selectedIds.size > 0 ? `${selectedIds.size} selected` : 'Select all on this page'}
               </span>
             </label>
             {selectedIds.size > 0 && (
