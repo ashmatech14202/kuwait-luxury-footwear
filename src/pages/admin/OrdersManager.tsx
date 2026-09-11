@@ -112,6 +112,17 @@ const OrdersManager = () => {
     return list;
   }, [orders, statusFilter, driverOnly, user?.email, phoneQuery, dateFilter, dateFrom, dateTo]);
 
+  // ---- Pagination: 30 orders per page ----
+  const [page, setPage] = useState(1);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  useEffect(() => { setPage(1); }, [statusFilter, phoneQuery, dateFilter, dateFrom, dateTo, view]);
+  useEffect(() => { if (page > totalPages) setPage(totalPages); }, [page, totalPages]);
+  const paged = useMemo(
+    () => filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+    [filtered, page]
+  );
+
+
   // Per-driver settlement: only assigned orders that are not yet settled (cash collected / products returned)
   const driverSettlements = useMemo(() => {
     const map = new Map<string, { email: string; pendingCash: number; pendingReturn: number; outstanding: number; orders: number; commissionDue: number; commissionPaid: number }>();
