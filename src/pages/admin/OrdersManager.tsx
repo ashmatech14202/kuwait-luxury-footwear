@@ -486,7 +486,7 @@ const OrdersManager = () => {
             )}
           </div>
         )}
-        {filtered.map(order => {
+        {paged.map(order => {
           const items = (order.items as any[]) || [];
           return (
             <div key={order.id} className="bg-card border border-border p-6 rounded-lg hover:border-primary/20 transition-colors">
