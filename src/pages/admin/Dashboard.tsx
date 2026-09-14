@@ -19,7 +19,7 @@ const Dashboard = () => {
   const { data: allVariations = [] } = useAllVariationsForProducts(products.map(p => p.id));
   const promotionCostUsd = Number((settings as any)?.promotion_cost_usd) || 0;
 
-  // All-time marketing spend (KWD) from monthly_marketing_costs
+  // All-time marketing spend (USD) from monthly_marketing_costs
   const { data: marketingCosts = [] } = useQuery({
     queryKey: ['marketing-costs-total'],
     queryFn: async () => {
@@ -212,16 +212,16 @@ const Dashboard = () => {
     },
     {
       label: 'Marketing Cost / Pair',
-      value: `${costPerPair.toFixed(3)} KWD`,
+      value: `$${costPerPair.toFixed(3)}`,
       icon: Megaphone,
-      change: `${lifetimeMarketingSpend.toFixed(3)} KWD spend ÷ ${lifetimePairs} pairs (all-time)`,
+      change: `$${lifetimeMarketingSpend.toFixed(3)} spend ÷ ${lifetimePairs} pairs (all-time)`,
       tone: 'cost' as const,
     },
     {
       label: 'Marketing Cost / Order',
-      value: `${costPerOrder.toFixed(3)} KWD`,
+      value: `$${costPerOrder.toFixed(3)}`,
       icon: Megaphone,
-      change: `${lifetimeMarketingSpend.toFixed(3)} KWD spend ÷ ${lifetimeOrders} orders (all-time)`,
+      change: `$${lifetimeMarketingSpend.toFixed(3)} spend ÷ ${lifetimeOrders} orders (all-time)`,
       tone: 'cost' as const,
     },
 

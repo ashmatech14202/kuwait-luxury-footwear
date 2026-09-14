@@ -101,7 +101,7 @@ export default function MarketingCostPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-heading">Marketing Cost per Pair</h1>
-        <p className="text-muted-foreground">Track monthly ad spend and per-pair / per-order cost.</p>
+        <p className="text-muted-foreground">Track monthly ad spend (USD) and per-pair / per-order cost.</p>
       </div>
 
       <Card>
@@ -119,7 +119,7 @@ export default function MarketingCostPage() {
               </select>
             </div>
             <div>
-              <Label>Total Ad Spend (KWD)</Label>
+              <Label>Total Ad Spend (USD)</Label>
               <Input type="number" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} placeholder="e.g. 250" />
             </div>
             <div className="md:col-span-1">
@@ -140,7 +140,7 @@ export default function MarketingCostPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Month</TableHead>
-                <TableHead>Ad Spend (KWD)</TableHead>
+                <TableHead>Ad Spend (USD)</TableHead>
                 <TableHead>Pairs Sold</TableHead>
                 <TableHead>Orders</TableHead>
                 <TableHead>Revenue</TableHead>
@@ -174,7 +174,7 @@ export default function MarketingCostPage() {
             </TableBody>
           </Table>
           <p className="text-xs text-muted-foreground mt-3">
-            * Pairs Sold = sum of item quantity in all non-cancelled orders for that month.
+            * Ad Spend is stored/tracked in USD. Pairs Sold = sum of item quantity in all non-cancelled orders for that month.
             * Cost/Pair = Ad Spend ÷ Pairs Sold. ROAS = Revenue ÷ Ad Spend.
           </p>
         </CardContent>
