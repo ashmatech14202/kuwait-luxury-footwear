@@ -140,7 +140,7 @@ export default function MarketingCostPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Month</TableHead>
-                <TableHead>Ad Spend (KWD)</TableHead>
+                <TableHead>Ad Spend (USD)</TableHead>
                 <TableHead>Pairs Sold</TableHead>
                 <TableHead>Orders</TableHead>
                 <TableHead>Revenue</TableHead>
