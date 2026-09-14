@@ -101,8 +101,8 @@ const Dashboard = () => {
     return s + items.reduce((q, it) => q + (Number(it?.quantity) || 0), 0);
   }, 0);
   const lifetimeOrders = allOrders.filter(o => o.status !== 'cancelled').length;
-  const costPerPair = lifetimePairs > 0 ? lifetimeMarketingSpend / lifetimePairs : 0;
-  const costPerOrder = lifetimeOrders > 0 ? lifetimeMarketingSpend / lifetimeOrders : 0;
+  const costPerPair = lifetimePairs > 0 ? promotionCostUsd / lifetimePairs : 0;
+  const costPerOrder = lifetimeOrders > 0 ? promotionCostUsd / lifetimeOrders : 0;
 
 
   // ===== Profit calculations (based on supplier_price vs selling price) =====
