@@ -101,7 +101,7 @@ export default function MarketingCostPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-heading">Marketing Cost per Pair</h1>
-        <p className="text-muted-foreground">Track monthly ad spend and per-pair / per-order cost.</p>
+        <p className="text-muted-foreground">Track monthly ad spend (USD) and per-pair / per-order cost.</p>
       </div>
 
       <Card>
