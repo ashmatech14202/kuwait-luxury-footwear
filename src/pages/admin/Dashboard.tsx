@@ -108,6 +108,16 @@ const Dashboard = () => {
   // Lifetime (all-time) delivered orders — used for promotion cost per delivered order average
   const lifetimeDeliveredOrders = allOrders.filter(o => o.status === 'delivered').length;
 
+  // Lifetime pairs sold & non-cancelled orders (all-time) — for marketing cost per pair / per order
+  const lifetimePairs = allOrders.reduce((s, o) => {
+    if (o.status === 'cancelled') return s;
+    const items = Array.isArray(o.items) ? (o.items as any[]) : [];
+    return s + items.reduce((q, it) => q + (Number(it?.quantity) || 0), 0);
+  }, 0);
+  const lifetimeOrders = allOrders.filter(o => o.status !== 'cancelled').length;
+  const costPerPair = lifetimePairs > 0 ? lifetimeMarketingSpend / lifetimePairs : 0;
+  const costPerOrder = lifetimeOrders > 0 ? lifetimeMarketingSpend / lifetimeOrders : 0;
+
 
   // ===== Profit calculations (based on supplier_price vs selling price) =====
   const productMap = new Map(products.map(p => [p.id, p]));
