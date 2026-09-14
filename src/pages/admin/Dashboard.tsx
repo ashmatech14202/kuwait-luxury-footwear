@@ -200,14 +200,14 @@ const Dashboard = () => {
       label: 'Marketing Cost / Pair',
       value: `$${costPerPair.toFixed(3)}`,
       icon: Megaphone,
-      change: `$${lifetimeMarketingSpend.toFixed(3)} spend ÷ ${lifetimePairs} pairs (all-time)`,
+      change: `$${promotionCostUsd.toFixed(3)} spend ÷ ${lifetimePairs} pairs (all-time)`,
       tone: 'cost' as const,
     },
     {
       label: 'Marketing Cost / Order',
       value: `$${costPerOrder.toFixed(3)}`,
       icon: Megaphone,
-      change: `$${lifetimeMarketingSpend.toFixed(3)} spend ÷ ${lifetimeOrders} orders (all-time)`,
+      change: `$${promotionCostUsd.toFixed(3)} spend ÷ ${lifetimeOrders} orders (all-time)`,
       tone: 'cost' as const,
     },
 
