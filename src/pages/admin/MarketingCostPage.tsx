@@ -174,7 +174,7 @@ export default function MarketingCostPage() {
             </TableBody>
           </Table>
           <p className="text-xs text-muted-foreground mt-3">
-            * Pairs Sold = sum of item quantity in all non-cancelled orders for that month.
+            * Ad Spend is stored/tracked in USD. Pairs Sold = sum of item quantity in all non-cancelled orders for that month.
             * Cost/Pair = Ad Spend ÷ Pairs Sold. ROAS = Revenue ÷ Ad Spend.
           </p>
         </CardContent>
