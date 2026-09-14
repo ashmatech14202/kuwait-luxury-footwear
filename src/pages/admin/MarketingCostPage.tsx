@@ -119,7 +119,7 @@ export default function MarketingCostPage() {
               </select>
             </div>
             <div>
-              <Label>Total Ad Spend (KWD)</Label>
+              <Label>Total Ad Spend (USD)</Label>
               <Input type="number" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} placeholder="e.g. 250" />
             </div>
             <div className="md:col-span-1">
