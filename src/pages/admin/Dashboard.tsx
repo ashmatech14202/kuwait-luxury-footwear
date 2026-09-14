@@ -5,8 +5,11 @@ import { useAllVariationsForProducts } from '@/hooks/useProductVariations';
 import { Package, ShoppingCart, DollarSign, Clock, AlertTriangle, TrendingUp, Wallet, Truck, Megaphone, Calendar, Boxes, Tag } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 
+import { getOrderCharges } from '@/lib/order-charges';
+
 const LOW_STOCK_THRESHOLD = 5;
 const DRIVER_COST_PER_DELIVERED_ORDER = 1; // KWD paid to driver per delivered order
+const BASE_DELIVERY_CHARGE = 1; // KWD base delivery cost; anything above this is extra profit
 
 type RangePreset = 'today' | '7d' | '30d' | '90d' | 'all' | 'custom';
 
