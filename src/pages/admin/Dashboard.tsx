@@ -104,6 +104,21 @@ const Dashboard = () => {
   const costPerPair = lifetimePairs > 0 ? promotionCostUsd / lifetimePairs : 0;
   const costPerOrder = lifetimeOrders > 0 ? promotionCostUsd / lifetimeOrders : 0;
 
+  // ===== Extra delivery charge profit (anything above the 1 KWD base delivery cost) =====
+  const extraDelivery = (o: typeof allOrders[number]) =>
+    Math.max(0, +(getOrderCharges(o as any).deliveryCharge - BASE_DELIVERY_CHARGE).toFixed(3));
+
+  const lifetimeExtraEarned = allOrders
+    .filter(o => o.status === 'delivered')
+    .reduce((s, o) => s + extraDelivery(o), 0);
+  const lifetimeExtraPending = allOrders
+    .filter(o => o.status !== 'delivered' && o.status !== 'cancelled')
+    .reduce((s, o) => s + extraDelivery(o), 0);
+  const rangeExtraEarned = orders
+    .filter(o => o.status === 'delivered')
+    .reduce((s, o) => s + extraDelivery(o), 0);
+
+
 
   // ===== Profit calculations (based on supplier_price vs selling price) =====
   const productMap = new Map(products.map(p => [p.id, p]));
