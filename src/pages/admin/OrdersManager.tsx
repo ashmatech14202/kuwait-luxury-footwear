@@ -14,6 +14,7 @@ import { callAssignRole } from '@/lib/assign-role';
 import { logActivity } from '@/lib/activity-log';
 import CheckoutLeadsManager from './CheckoutLeadsManager';
 import { useCheckoutLeads } from '@/hooks/useCheckoutLeads';
+import { formatDistanceToNow } from 'date-fns';
 const statusColors: Record<string, string> = {
   pending: 'bg-yellow-100 text-yellow-700',
   confirmed: 'bg-blue-100 text-blue-700',
@@ -520,7 +521,9 @@ const OrdersManager = () => {
                       );
                     })()}
                   </div>
-                  <p className="font-body text-sm text-muted-foreground mt-1">{new Date(order.created_at).toLocaleDateString()}</p>
+                  <p className="font-body text-sm text-muted-foreground mt-1" title={new Date(order.created_at).toLocaleString()}>
+                    {formatDistanceToNow(new Date(order.created_at), { addSuffix: true })}
+                  </p>
                   {!driverOnly && (order as any).status_updated_by_email && (
                     <p className="font-body text-xs text-muted-foreground mt-1">
                       Status changed by <span className="font-semibold text-foreground">{(order as any).status_updated_by_email}</span>
