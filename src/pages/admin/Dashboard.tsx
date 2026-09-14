@@ -5,8 +5,11 @@ import { useAllVariationsForProducts } from '@/hooks/useProductVariations';
 import { Package, ShoppingCart, DollarSign, Clock, AlertTriangle, TrendingUp, Wallet, Truck, Megaphone, Calendar, Boxes, Tag } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 
+import { getOrderCharges } from '@/lib/order-charges';
+
 const LOW_STOCK_THRESHOLD = 5;
 const DRIVER_COST_PER_DELIVERED_ORDER = 1; // KWD paid to driver per delivered order
+const BASE_DELIVERY_CHARGE = 1; // KWD base delivery cost; anything above this is extra profit
 
 type RangePreset = 'today' | '7d' | '30d' | '90d' | 'all' | 'custom';
 
@@ -103,6 +106,21 @@ const Dashboard = () => {
   const lifetimeOrders = allOrders.filter(o => o.status !== 'cancelled').length;
   const costPerPair = lifetimePairs > 0 ? promotionCostUsd / lifetimePairs : 0;
   const costPerOrder = lifetimeOrders > 0 ? promotionCostUsd / lifetimeOrders : 0;
+
+  // ===== Extra delivery charge profit (anything above the 1 KWD base delivery cost) =====
+  const extraDelivery = (o: typeof allOrders[number]) =>
+    Math.max(0, +(getOrderCharges(o as any).deliveryCharge - BASE_DELIVERY_CHARGE).toFixed(3));
+
+  const lifetimeExtraEarned = allOrders
+    .filter(o => o.status === 'delivered')
+    .reduce((s, o) => s + extraDelivery(o), 0);
+  const lifetimeExtraPending = allOrders
+    .filter(o => o.status !== 'delivered' && o.status !== 'cancelled')
+    .reduce((s, o) => s + extraDelivery(o), 0);
+  const rangeExtraEarned = orders
+    .filter(o => o.status === 'delivered')
+    .reduce((s, o) => s + extraDelivery(o), 0);
+
 
 
   // ===== Profit calculations (based on supplier_price vs selling price) =====
@@ -210,6 +228,14 @@ const Dashboard = () => {
       change: `$${promotionCostUsd.toFixed(3)} spend ÷ ${lifetimeOrders} orders (all-time)`,
       tone: 'cost' as const,
     },
+    {
+      label: 'Extra Delivery Profit',
+      value: `${lifetimeExtraEarned.toFixed(3)} KWD`,
+      icon: Truck,
+      change: `+${lifetimeExtraPending.toFixed(3)} KWD pending • ${rangeExtraEarned.toFixed(3)} in range`,
+      tone: 'profit' as const,
+    },
+
 
     { label: 'Total Orders', value: orders.length, icon: ShoppingCart, change: `${pendingOrders} pending`, tone: 'primary' as const },
     { label: 'Products', value: products.length, icon: Package, change: `${products.filter(p => p.is_active).length} active`, tone: 'primary' as const },
