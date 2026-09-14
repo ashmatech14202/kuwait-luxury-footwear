@@ -228,6 +228,14 @@ const Dashboard = () => {
       change: `$${promotionCostUsd.toFixed(3)} spend ÷ ${lifetimeOrders} orders (all-time)`,
       tone: 'cost' as const,
     },
+    {
+      label: 'Extra Delivery Profit',
+      value: `${lifetimeExtraEarned.toFixed(3)} KWD`,
+      icon: Truck,
+      change: `+${lifetimeExtraPending.toFixed(3)} KWD pending • ${rangeExtraEarned.toFixed(3)} in range`,
+      tone: 'profit' as const,
+    },
+
 
     { label: 'Total Orders', value: orders.length, icon: ShoppingCart, change: `${pendingOrders} pending`, tone: 'primary' as const },
     { label: 'Products', value: products.length, icon: Package, change: `${products.filter(p => p.is_active).length} active`, tone: 'primary' as const },
