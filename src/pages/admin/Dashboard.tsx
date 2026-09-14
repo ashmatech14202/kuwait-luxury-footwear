@@ -19,7 +19,7 @@ const Dashboard = () => {
   const { data: allVariations = [] } = useAllVariationsForProducts(products.map(p => p.id));
   const promotionCostUsd = Number((settings as any)?.promotion_cost_usd) || 0;
 
-  // All-time marketing spend (KWD) from monthly_marketing_costs
+  // All-time marketing spend (USD) from monthly_marketing_costs
   const { data: marketingCosts = [] } = useQuery({
     queryKey: ['marketing-costs-total'],
     queryFn: async () => {
