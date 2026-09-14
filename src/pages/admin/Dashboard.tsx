@@ -17,18 +17,6 @@ const Dashboard = () => {
   const { data: allVariations = [] } = useAllVariationsForProducts(products.map(p => p.id));
   const promotionCostUsd = Number((settings as any)?.promotion_cost_usd) || 0;
 
-  // All-time marketing spend (USD) from monthly_marketing_costs
-  const { data: marketingCosts = [] } = useQuery({
-    queryKey: ['marketing-costs-total'],
-    queryFn: async () => {
-      const { data, error } = await supabase.from('monthly_marketing_costs').select('amount');
-      if (error) throw error;
-      return data as Array<{ amount: number }>;
-    },
-    staleTime: 60_000,
-  });
-  const lifetimeMarketingSpend = marketingCosts.reduce((s, c) => s + (Number(c.amount) || 0), 0);
-
   // ===== Date range filter =====
   const today = new Date();
   const toISODate = (d: Date) => d.toISOString().slice(0, 10);
