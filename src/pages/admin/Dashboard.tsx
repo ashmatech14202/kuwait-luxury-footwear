@@ -210,6 +210,20 @@ const Dashboard = () => {
         : 'Set in Settings',
       tone: 'cost' as const,
     },
+    {
+      label: 'Marketing Cost / Pair',
+      value: `${costPerPair.toFixed(3)} KWD`,
+      icon: Megaphone,
+      change: `${lifetimeMarketingSpend.toFixed(3)} KWD spend ÷ ${lifetimePairs} pairs (all-time)`,
+      tone: 'cost' as const,
+    },
+    {
+      label: 'Marketing Cost / Order',
+      value: `${costPerOrder.toFixed(3)} KWD`,
+      icon: Megaphone,
+      change: `${lifetimeMarketingSpend.toFixed(3)} KWD spend ÷ ${lifetimeOrders} orders (all-time)`,
+      tone: 'cost' as const,
+    },
 
     { label: 'Total Orders', value: orders.length, icon: ShoppingCart, change: `${pendingOrders} pending`, tone: 'primary' as const },
     { label: 'Products', value: products.length, icon: Package, change: `${products.filter(p => p.is_active).length} active`, tone: 'primary' as const },
