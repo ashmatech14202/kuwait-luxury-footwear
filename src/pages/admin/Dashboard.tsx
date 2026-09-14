@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 import { useOrders, useProducts, useSettings } from '@/hooks/useDatabase';
 import { useAllVariationsForProducts } from '@/hooks/useProductVariations';
 import { Package, ShoppingCart, DollarSign, Clock, AlertTriangle, TrendingUp, Wallet, Truck, Megaphone, Calendar, Boxes, Tag } from 'lucide-react';
@@ -16,6 +18,18 @@ const Dashboard = () => {
   const { data: settings } = useSettings();
   const { data: allVariations = [] } = useAllVariationsForProducts(products.map(p => p.id));
   const promotionCostUsd = Number((settings as any)?.promotion_cost_usd) || 0;
+
+  // All-time marketing spend (KWD) from monthly_marketing_costs
+  const { data: marketingCosts = [] } = useQuery({
+    queryKey: ['marketing-costs-total'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('monthly_marketing_costs').select('amount');
+      if (error) throw error;
+      return data as Array<{ amount: number }>;
+    },
+    staleTime: 60_000,
+  });
+  const lifetimeMarketingSpend = marketingCosts.reduce((s, c) => s + (Number(c.amount) || 0), 0);
 
   // ===== Date range filter =====
   const today = new Date();
@@ -93,6 +107,16 @@ const Dashboard = () => {
   const deliveredOrders = orders.filter(o => o.status === 'delivered').length;
   // Lifetime (all-time) delivered orders — used for promotion cost per delivered order average
   const lifetimeDeliveredOrders = allOrders.filter(o => o.status === 'delivered').length;
+
+  // Lifetime pairs sold & non-cancelled orders (all-time) — for marketing cost per pair / per order
+  const lifetimePairs = allOrders.reduce((s, o) => {
+    if (o.status === 'cancelled') return s;
+    const items = Array.isArray(o.items) ? (o.items as any[]) : [];
+    return s + items.reduce((q, it) => q + (Number(it?.quantity) || 0), 0);
+  }, 0);
+  const lifetimeOrders = allOrders.filter(o => o.status !== 'cancelled').length;
+  const costPerPair = lifetimePairs > 0 ? lifetimeMarketingSpend / lifetimePairs : 0;
+  const costPerOrder = lifetimeOrders > 0 ? lifetimeMarketingSpend / lifetimeOrders : 0;
 
 
   // ===== Profit calculations (based on supplier_price vs selling price) =====
@@ -184,6 +208,20 @@ const Dashboard = () => {
       change: lifetimeDeliveredOrders > 0
         ? `$${(promotionCostUsd / lifetimeDeliveredOrders).toFixed(2)} / delivered order (lifetime avg)`
         : 'Set in Settings',
+      tone: 'cost' as const,
+    },
+    {
+      label: 'Marketing Cost / Pair',
+      value: `${costPerPair.toFixed(3)} KWD`,
+      icon: Megaphone,
+      change: `${lifetimeMarketingSpend.toFixed(3)} KWD spend ÷ ${lifetimePairs} pairs (all-time)`,
+      tone: 'cost' as const,
+    },
+    {
+      label: 'Marketing Cost / Order',
+      value: `${costPerOrder.toFixed(3)} KWD`,
+      icon: Megaphone,
+      change: `${lifetimeMarketingSpend.toFixed(3)} KWD spend ÷ ${lifetimeOrders} orders (all-time)`,
       tone: 'cost' as const,
     },
 
