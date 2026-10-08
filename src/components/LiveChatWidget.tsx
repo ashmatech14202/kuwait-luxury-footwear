@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { MessagesSquare, X, Send, Loader2 } from 'lucide-react';
+import { MessagesSquare, X, Send, Loader2, ImagePlus } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { getAttribution } from '@/lib/attribution';
 
-type Msg = { id: string; direction: 'inbound' | 'outbound'; body: string | null; created_at: string };
+type Msg = { id: string; direction: 'inbound' | 'outbound'; body: string | null; created_at: string; image_url?: string | null };
 const TOKEN_KEY = 'srk_web_chat_token';
 
 const LiveChatWidget = () => {
@@ -20,6 +20,7 @@ const LiveChatWidget = () => {
   const [unread, setUnread] = useState(0);
   const seenRef = useRef(0);
   const endRef = useRef<HTMLDivElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const isAdmin = location.pathname.startsWith('/admin');
 
@@ -75,6 +76,36 @@ const LiveChatWidget = () => {
     load(token);
   };
 
+  const compress = (file: File) => new Promise<string>((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const max = 1280;
+      const r = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+      c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', 0.8));
+    };
+    img.onerror = () => reject(new Error('bad image'));
+    img.src = url;
+  });
+
+  const sendImage = async (file: File) => {
+    if (!token) return;
+    setError('');
+    if (!file.type.startsWith('image/')) { setError('Please choose an image'); return; }
+    setBusy(true);
+    try {
+      const dataUrl = await compress(file);
+      const { error } = await supabase.functions.invoke('web-chat', { body: { action: 'send', token, text: text.trim(), imageDataUrl: dataUrl } });
+      if (error) setError('Photo failed to send. Please try again.'); else setText('');
+    } catch { setError('Could not read this photo.'); }
+    setBusy(false);
+    load(token);
+  };
+
   return (
     <>
       <button
@@ -116,6 +147,7 @@ const LiveChatWidget = () => {
                   <div key={m.id} className={`flex ${m.direction === 'inbound' ? 'justify-end' : 'justify-start'}`}>
                     <div className={`max-w-[80%] px-3 py-2 rounded-lg text-sm whitespace-pre-wrap break-words ${
                       m.direction === 'inbound' ? 'bg-primary text-primary-foreground' : 'bg-card text-card-foreground border border-border'}`}>
+                      {m.image_url && <a href={m.image_url} target="_blank" rel="noreferrer"><img src={m.image_url} alt="Shared photo" className="rounded-md mb-1 max-h-48 w-auto" /></a>}
                       {m.body}
                       <div className="text-[10px] opacity-70 mt-0.5 text-right">
                         {new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -127,6 +159,12 @@ const LiveChatWidget = () => {
               </div>
               {error && <p className="text-xs text-destructive px-3 pt-1">{error}</p>}
               <div className="p-2 border-t border-border flex gap-2">
+                <input ref={fileRef} type="file" accept="image/*" hidden
+                  onChange={e => { const f = e.target.files?.[0]; if (f) sendImage(f); e.target.value = ''; }} />
+                <button onClick={() => fileRef.current?.click()} disabled={busy} aria-label="Send photo"
+                  className="w-10 h-10 rounded-md border border-border text-foreground flex items-center justify-center disabled:opacity-50">
+                  {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImagePlus className="w-4 h-4" />}
+                </button>
                 <input value={text} onChange={e => setText(e.target.value)} onKeyDown={e => e.key === 'Enter' && send()}
                   placeholder="Type a message…" maxLength={2000}
                   className="flex-1 px-3 py-2 border border-border rounded-md bg-background text-sm text-foreground focus:outline-none focus:border-primary" />
