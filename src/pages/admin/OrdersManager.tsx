@@ -49,28 +49,17 @@ const OrdersManager = () => {
   const clearSelection = () => setSelectedIds(new Set());
 
   useEffect(() => {
-    if (!isAdmin) return;
+    if (driverOnly) return;
     let cancelled = false;
     (async () => {
       try {
-        const [{ data, error }, { data: profiles }] = await Promise.all([
-          callAssignRole({ action: 'list' }),
-          (await import('@/integrations/supabase/client')).supabase.from('driver_profiles' as any).select('email,name,phone'),
-        ]);
+        const { data, error } = await callAssignRole({ action: 'list_drivers' });
         if (cancelled || error) return;
-        const profileMap = new Map<string, { name: string; phone: string }>();
-        (profiles || []).forEach((p: any) => { profileMap.set((p.email || '').toLowerCase(), { name: p.name || '', phone: p.phone || '' }); });
-        const list = (data?.users || [])
-          .filter((u: any) => u.roles?.includes('driver'))
-          .map((u: any) => {
-            const p = profileMap.get((u.email || '').toLowerCase());
-            return { email: u.email, name: p?.name || '', phone: p?.phone || '' };
-          });
-        setDrivers(list);
+        setDrivers(data?.drivers || []);
       } catch { /* silently ignore — drivers list is optional */ }
     })();
     return () => { cancelled = true; };
-  }, [isAdmin]);
+  }, [driverOnly]);
 
   const filtered = useMemo(() => {
     if (driverOnly) {

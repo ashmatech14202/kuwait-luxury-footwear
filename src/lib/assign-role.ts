@@ -1,7 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 
 type AssignRoleBody = {
-  action: 'list' | 'assign' | 'remove' | 'set_permissions';
+  action: 'list' | 'list_drivers' | 'assign' | 'remove' | 'set_permissions';
   email?: string;
   password?: string;
   role?: 'admin' | 'driver' | 'moderator' | 'user' | 'staff' | string;
