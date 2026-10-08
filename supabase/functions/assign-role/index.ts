@@ -82,21 +82,54 @@ Deno.serve(async (req) => {
     const admin = createClient(supabaseUrl, serviceKey);
     const { data: adminRow } = await admin
       .from("user_roles").select("role").eq("user_id", userId).eq("role", "admin").maybeSingle();
-    if (!adminRow) {
+    const body = await req.json();
+
+    // Staff with the "orders" permission may fetch the driver list (to assign drivers) — nothing else.
+    if (!adminRow && body?.action === "list_drivers") {
+      const { data: perm } = await admin
+        .from("staff_permissions").select("permissions").eq("user_id", userId).maybeSingle();
+      if (!((perm?.permissions as string[] | undefined) || []).includes("orders")) {
+        return new Response(JSON.stringify({ error: "Forbidden" }), {
+          status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    } else if (!adminRow) {
       return new Response(JSON.stringify({ error: "Admin only" }), {
         status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    const body = await req.json();
     const { action, email, password, role, user_id, permissions } = body as {
-      action: "list" | "assign" | "remove" | "set_permissions";
+      action: "list" | "list_drivers" | "assign" | "remove" | "set_permissions";
       email?: string;
       password?: string;
       role?: "admin" | "driver" | "moderator" | "user" | "staff";
       user_id?: string;
       permissions?: string[];
     };
+
+    if (action === "list_drivers") {
+      const [{ data: roles }, { data: profs }] = await Promise.all([
+        admin.from("user_roles").select("user_id").eq("role", "driver"),
+        admin.from("driver_profiles").select("email, name, phone"),
+      ]);
+      const ids = new Set((roles || []).map((r: any) => r.user_id));
+      const emails: string[] = [];
+      for (let page = 1; page <= 20; page++) {
+        const { data: pl } = await admin.auth.admin.listUsers({ page, perPage: 200 });
+        const u = pl?.users || [];
+        u.forEach((x: any) => { if (ids.has(x.id) && x.email) emails.push(x.email); });
+        if (u.length < 200) break;
+      }
+      const pm = new Map((profs || []).map((p: any) => [(p.email || "").toLowerCase(), p]));
+      const drivers = emails.map((e) => {
+        const p: any = pm.get(e.toLowerCase());
+        return { email: e, name: p?.name || "", phone: p?.phone || "" };
+      });
+      return new Response(JSON.stringify({ drivers }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     if (action === "list") {
       const [{ data: roles }, { data: staffPerms }] = await Promise.all([
