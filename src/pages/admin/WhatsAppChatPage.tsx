@@ -45,6 +45,8 @@ type Conversation = {
   fbclid: string | null;
   auto_reply_disabled?: boolean | null;
   label?: string | null;
+  channel?: string | null;
+  contact_phone?: string | null;
 };
 
 type Message = {
@@ -215,7 +217,7 @@ const WhatsAppChatPage = () => {
       rows = await fetchAllRows<Conversation>((from, to) =>
         supabase
           .from('whatsapp_conversations')
-          .select('id, phone, customer_name, last_message_at, last_message_preview, last_direction, unread_count, source, utm_source, utm_medium, utm_campaign, fbclid, auto_reply_disabled, label')
+          .select('id, phone, customer_name, last_message_at, last_message_preview, last_direction, unread_count, source, utm_source, utm_medium, utm_campaign, fbclid, auto_reply_disabled, label, channel, contact_phone')
           .eq('archived', false)
           .order('last_message_at', { ascending: false })
           .range(from, to)
@@ -385,6 +387,24 @@ const WhatsAppChatPage = () => {
   const send = async () => {
     if (!active || !text.trim()) return;
     setSending(true);
+    if (active.channel === 'web') {
+      const body = text.trim();
+      const { data: u } = await supabase.auth.getUser();
+      const now = new Date().toISOString();
+      const { error } = await supabase.from('whatsapp_messages').insert({
+        conversation_id: active.id, phone: active.phone, direction: 'outbound',
+        message_type: 'text', body, status: 'sent', sent_by: u.user?.id ?? null,
+      });
+      if (!error) {
+        await supabase.from('whatsapp_conversations').update({
+          last_message_at: now, last_message_preview: body.slice(0, 120), last_direction: 'outbound',
+        }).eq('id', active.id);
+      }
+      setSending(false);
+      if (error) { toast.error(error.message); return; }
+      setText('');
+      return;
+    }
     const res = await sendViaCloudAPI({
       phone: active.phone, text: text.trim(), customerName: active.customer_name || undefined,
     });
@@ -443,6 +463,7 @@ const WhatsAppChatPage = () => {
 
   const sendMedia = async (file: File, type: 'image' | 'audio' | 'video' | 'document' | 'voice', captionOverride?: string | null): Promise<boolean> => {
     if (!active) return false;
+    if (active.channel === 'web') { toast.error('Website chat-e shudhu text pathano jabe'); return false; }
     return await new Promise<boolean>((resolve) => {
       const reader = new FileReader();
       reader.onload = async () => {
@@ -734,9 +755,12 @@ const WhatsAppChatPage = () => {
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <span className={`font-body text-base truncate ${hasUnread ? 'font-extrabold text-foreground' : 'font-bold text-foreground'}`}>
-                    {c.customer_name || `+${c.phone}`}
+                    {c.customer_name || (c.channel === 'web' ? `+${c.contact_phone || ''}` : `+${c.phone}`)}
                   </span>
-                  {c.source && (
+                  {c.channel === 'web' && (
+                    <span className="inline-flex items-center rounded bg-primary/10 text-primary text-[10px] font-bold px-1.5 py-0.5 shrink-0">🌐 Web</span>
+                  )}
+                  {c.source && c.channel !== 'web' && (
                     <span className="inline-flex items-center rounded bg-blue-100 text-blue-700 text-[10px] font-bold px-1.5 py-0.5 shrink-0">
                       {c.source}
                     </span>
@@ -798,7 +822,9 @@ const WhatsAppChatPage = () => {
                   )}
                 </div>
                 <p className="font-body text-xs text-muted-foreground truncate">
-                  +{active.phone}
+                  {active.channel === 'web' ? (
+                    <>🌐 Website chat{active.contact_phone ? ` · +${active.contact_phone}` : ''}</>
+                  ) : <>+{active.phone}</>}
                   {(() => {
                     const lastOut = [...messages].reverse().find(m => m.direction === 'outbound' && m.sent_by);
                     const handler = lastOut?.sent_by ? adminNames[lastOut.sent_by] : null;

@@ -1520,6 +1520,8 @@ export type Database = {
         Row: {
           archived: boolean
           auto_reply_disabled: boolean
+          channel: string
+          contact_phone: string | null
           created_at: string
           customer_name: string | null
           fbclid: string | null
@@ -1536,10 +1538,13 @@ export type Database = {
           utm_campaign: string | null
           utm_medium: string | null
           utm_source: string | null
+          web_token: string | null
         }
         Insert: {
           archived?: boolean
           auto_reply_disabled?: boolean
+          channel?: string
+          contact_phone?: string | null
           created_at?: string
           customer_name?: string | null
           fbclid?: string | null
@@ -1556,10 +1561,13 @@ export type Database = {
           utm_campaign?: string | null
           utm_medium?: string | null
           utm_source?: string | null
+          web_token?: string | null
         }
         Update: {
           archived?: boolean
           auto_reply_disabled?: boolean
+          channel?: string
+          contact_phone?: string | null
           created_at?: string
           customer_name?: string | null
           fbclid?: string | null
@@ -1576,6 +1584,7 @@ export type Database = {
           utm_campaign?: string | null
           utm_medium?: string | null
           utm_source?: string | null
+          web_token?: string | null
         }
         Relationships: []
       }
