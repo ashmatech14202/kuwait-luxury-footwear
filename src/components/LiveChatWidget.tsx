@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { MessagesSquare, X, Send, Loader2, ImagePlus } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { getAttribution } from '@/lib/attribution';
+import { playChatSound } from '@/lib/chat-sound';
 
 type Msg = { id: string; direction: 'inbound' | 'outbound'; body: string | null; created_at: string; image_url?: string | null };
 const TOKEN_KEY = 'srk_web_chat_token';
@@ -19,6 +20,7 @@ const LiveChatWidget = () => {
   const [error, setError] = useState('');
   const [unread, setUnread] = useState(0);
   const seenRef = useRef(0);
+  const prevOutRef = useRef<number | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -35,6 +37,8 @@ const LiveChatWidget = () => {
     const list: Msg[] = data.messages || [];
     setMsgs(list);
     const outCount = list.filter(m => m.direction === 'outbound').length;
+    if (prevOutRef.current !== null && outCount > prevOutRef.current) playChatSound('incoming');
+    prevOutRef.current = outCount;
     if (open) seenRef.current = outCount;
     else setUnread(Math.max(0, outCount - seenRef.current));
   };
@@ -70,6 +74,7 @@ const LiveChatWidget = () => {
     if (!token || !text.trim()) return;
     const body = text.trim();
     setText('');
+    playChatSound('sent');
     setMsgs(prev => [...prev, { id: `tmp-${Date.now()}`, direction: 'inbound', body, created_at: new Date().toISOString() }]);
     const { error } = await supabase.functions.invoke('web-chat', { body: { action: 'send', token, text: body } });
     if (error) setError('Message failed. Please try again.');
