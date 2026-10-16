@@ -28,12 +28,11 @@ const LiveChatWidget = () => {
 
   const load = async (t: string) => {
     const { data, error } = await supabase.functions.invoke('web-chat', { body: { action: 'list', token: t } });
-    if (error || data?.error) {
-      if ((error as any)?.context?.status === 404 || data?.error === 'Chat not found') {
-        localStorage.removeItem(TOKEN_KEY); setToken(null);
-      }
+    if (data?.notFound || (error as any)?.context?.status === 404) {
+      localStorage.removeItem(TOKEN_KEY); setToken(null); setMsgs([]); prevOutRef.current = null;
       return;
     }
+    if (error || data?.error) return;
     const list: Msg[] = data.messages || [];
     setMsgs(list);
     const outCount = list.filter(m => m.direction === 'outbound').length;
@@ -76,7 +75,8 @@ const LiveChatWidget = () => {
     setText('');
     playChatSound('sent');
     setMsgs(prev => [...prev, { id: `tmp-${Date.now()}`, direction: 'inbound', body, created_at: new Date().toISOString() }]);
-    const { error } = await supabase.functions.invoke('web-chat', { body: { action: 'send', token, text: body } });
+    const { data, error } = await supabase.functions.invoke('web-chat', { body: { action: 'send', token, text: body } });
+    if (data?.notFound) { localStorage.removeItem(TOKEN_KEY); setToken(null); setMsgs([]); setError('Chat expired. Please start again.'); return; }
     if (error) setError('Message failed. Please try again.');
     load(token);
   };
