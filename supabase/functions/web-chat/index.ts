@@ -46,7 +46,7 @@ Deno.serve(async (req) => {
 
     const { data: convo } = await sb.from("whatsapp_conversations")
       .select("id, phone, unread_count, customer_name").eq("web_token", b.token).maybeSingle();
-    if (!convo) return json({ error: "Chat not found" }, 404);
+    if (!convo) return json({ error: "Chat not found", notFound: true });
 
     if (b.action === "send") {
       const now = new Date().toISOString();
