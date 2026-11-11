@@ -27,7 +27,7 @@ const emptyForm = {
   image: '', images: [] as string[], sku: '',
   sizes: '', colors: '', description: '', stock: 50,
   product_type_id: '' as string,
-  is_active: true, is_trending: false, is_new: false,
+  is_active: true, is_trending: false, is_new: false, is_china: false,
 };
 
 const ProductsManager = () => {
@@ -205,6 +205,7 @@ const ProductsManager = () => {
       sizes: (p.sizes || []).join(', '), colors: (p.colors || []).join(', '),
       description: p.description || '', stock: p.stock || 50,
       product_type_id: (p as any).product_type_id || '',
+      is_china: p.is_china ?? false,
       is_active: p.is_active ?? true, is_trending: p.is_trending ?? false, is_new: p.is_new ?? false,
     });
     setShowForm(true);
@@ -304,6 +305,7 @@ const ProductsManager = () => {
       colors: typeHasColors ? form.colors.split(',').map(c => c.trim()).filter(Boolean) : [],
       description: form.description, stock: form.stock,
       product_type_id: form.product_type_id || null,
+      is_china: form.is_china,
       is_active: form.is_active, is_trending: form.is_trending, is_new: form.is_new,
     };
 
@@ -582,6 +584,10 @@ const ProductsManager = () => {
                   </div>
                 </div>
                 {/* Multi-category assignment */}
+                <div className="flex items-center gap-3">
+                  <Switch id="product-china" checked={form.is_china} onCheckedChange={v => setForm({ ...form, is_china: v })} />
+                  <label htmlFor="product-china" className="font-body text-sm text-foreground">China Product</label>
+                </div>
                 {categoryList.length > 0 && (
                   <div>
                     <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-2">
