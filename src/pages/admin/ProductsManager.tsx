@@ -13,6 +13,7 @@ import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
+import { matchesChinaFilter } from '@/lib/product-classification';
 
 interface VariationRow {
   size: string;
@@ -46,6 +47,7 @@ const ProductsManager = () => {
   const [filterCategory, setFilterCategory] = useState('all');
   const [filterBrand, setFilterBrand] = useState('all');
   const [filterType, setFilterType] = useState('all');
+  const [chinaOnly, setChinaOnly] = useState(false);
   const [form, setForm] = useState({ ...emptyForm });
   const [variations, setVariations] = useState<VariationRow[]>([]);
   const [extraCategoryIds, setExtraCategoryIds] = useState<string[]>([]);
@@ -176,7 +178,7 @@ const ProductsManager = () => {
     const matchesBrand = filterBrand === 'all' || p.brand === filterBrand;
     const matchesType = filterType === 'all'
       || (filterType === 'none' ? !(p as any).product_type_id : (p as any).product_type_id === filterType);
-    return matchesSearch && matchesCategory && matchesBrand && matchesType;
+    return matchesSearch && matchesCategory && matchesBrand && matchesType && matchesChinaFilter(p, chinaOnly);
   });
 
   // Item type of the product currently being edited/added — drives which fields are shown
@@ -420,7 +422,7 @@ const ProductsManager = () => {
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_auto_auto] gap-3 mb-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_auto_auto_auto_auto] gap-3 mb-6">
         <div className="relative">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <input type="text" placeholder="Search by name, brand, or SKU..." value={search} onChange={e => setSearch(e.target.value)}
@@ -448,6 +450,10 @@ const ProductsManager = () => {
           ))}
           <option value="none">No item type</option>
         </select>
+        <label className="flex items-center gap-2 px-4 py-3 border border-border bg-card rounded-md font-body text-sm text-foreground cursor-pointer">
+          <Checkbox checked={chinaOnly} onCheckedChange={value => setChinaOnly(value === true)} />
+          China products only
+        </label>
       </div>
 
       {isLoading ? (
