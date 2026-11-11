@@ -1,0 +1,2 @@
+ALTER TABLE public.products ADD COLUMN is_china boolean NOT NULL DEFAULT false;
+COMMENT ON COLUMN public.products.is_china IS 'Admin-selected China product classification; false preserves existing authenticity badges.';
