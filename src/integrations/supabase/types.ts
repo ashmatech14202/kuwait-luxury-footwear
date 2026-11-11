@@ -764,6 +764,7 @@ export type Database = {
           image: string
           images: string[] | null
           is_active: boolean | null
+          is_china: boolean
           is_new: boolean | null
           is_trending: boolean | null
           name: string
@@ -788,6 +789,7 @@ export type Database = {
           image?: string
           images?: string[] | null
           is_active?: boolean | null
+          is_china?: boolean
           is_new?: boolean | null
           is_trending?: boolean | null
           name: string
@@ -812,6 +814,7 @@ export type Database = {
           image?: string
           images?: string[] | null
           is_active?: boolean | null
+          is_china?: boolean
           is_new?: boolean | null
           is_trending?: boolean | null
           name?: string

@@ -1,6 +1,7 @@
 import { Star, ThumbsUp, CheckCircle, Users } from 'lucide-react';
 import { useProductReviews } from '@/hooks/useReviews';
 import { motion } from 'framer-motion';
+import { useLanguage } from '@/context/LanguageContext';
 
 const staticReviews = [
   { id: 'static-1', reviewer_name: 'أحمد ك.', rating: 5, review_text: 'جودة ممتازة! تماماً كما في الوصف. توصيل سريع أيضاً. بالتأكيد سأطلب مرة أخرى.', reviewer_image: '' },
@@ -11,10 +12,11 @@ const staticReviews = [
   { id: 'static-6', reviewer_name: 'نور س.', rating: 4, review_text: 'أحب الجودة! وصل أسرع من المتوقع. سأكون زبون دائم بالتأكيد.', reviewer_image: '' },
 ];
 
-const ProductReviews = ({ productId }: { productId: string }) => {
+const ProductReviews = ({ productId, isChina = false }: { productId: string; isChina?: boolean }) => {
+  const { language } = useLanguage();
   const { data: dbReviews = [] } = useProductReviews(productId);
 
-  const allReviews = [...dbReviews, ...staticReviews.filter(sr => !dbReviews.some(r => r.id === sr.id))];
+  const allReviews = [...dbReviews, ...(isChina ? [] : staticReviews.filter(sr => !dbReviews.some(r => r.id === sr.id)))];
 
   return (
     <section className="mt-16 pt-10 border-t border-border">
@@ -45,7 +47,9 @@ const ProductReviews = ({ productId }: { productId: string }) => {
         {/* Trust Badges */}
         <div className="grid grid-cols-3 gap-4 mt-6 pt-6 border-t border-border">
           {[
-            { icon: CheckCircle, label: '100% Same Authentic', value: 'Guaranteed' },
+            { icon: CheckCircle,
+              label: isChina ? (language === 'ar' ? 'الصين' : 'China') : '100% Same Authentic',
+              value: isChina ? (language === 'ar' ? 'سعر اقتصادي' : 'Affordable Price') : 'Guaranteed' },
             { icon: ThumbsUp, label: '98% Satisfaction', value: 'Rate' },
             { icon: Users, label: '5,000+', value: 'Happy Customers' },
           ].map((badge, i) => (

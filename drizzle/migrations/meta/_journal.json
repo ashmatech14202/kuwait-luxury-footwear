@@ -8,6 +8,13 @@
       "when": 1791430792973,
       "tag": "0000_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1794368511805,
+      "tag": "0001_add_product_china_classification",
+      "breakpoints": true
     }
   ]
 }

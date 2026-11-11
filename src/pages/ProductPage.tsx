@@ -17,6 +17,7 @@ import ImageZoomDialog from '@/components/ImageZoomDialog';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { useSeo, SITE_URL } from '@/lib/seo';
+import { isChinaProduct } from '@/lib/product-classification';
 
 
 const ProductPage = () => {
@@ -25,7 +26,7 @@ const ProductPage = () => {
   const { data: variations = [] } = useProductVariations(id || '');
   const { addToCart, toggleWishlist, isInWishlist } = useCart();
   const { fbTrackViewContent, fbTrackAddToCart } = useFacebookTracking();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { data: settings } = useSettings();
   const navigate = useNavigate();
   const [selectedSize, setSelectedSize] = useState<number | null>(null);
@@ -41,6 +42,7 @@ const ProductPage = () => {
     images: p.images || [p.image], sizes: p.sizes || [], colors: p.colors || [],
     description: p.description || '', rating: Number(p.rating) || 4.5,
     reviews: p.reviews || 0, isTrending: p.is_trending || false, isNew: p.is_new || false,
+    is_china: p.is_china,
   })), [dbProducts]);
 
   const product = allProducts.find(p => p.id === id);
@@ -359,7 +361,9 @@ const ProductPage = () => {
 
               <div className="space-y-3 border-t border-border pt-6">
                 {[
-                  { icon: Shield, text: (settings as any)?.badge_authentic || t('product.authentic') },
+                  { icon: Shield, text: isChinaProduct(product)
+                    ? (language === 'ar' ? 'الصين · سعر اقتصادي' : 'China · Affordable Price')
+                    : (settings as any)?.badge_authentic || t('product.authentic') },
                   { icon: Truck, text: (settings as any)?.badge_free_delivery || t('product.free_delivery') },
                   { icon: RefreshCw, text: (settings as any)?.badge_return_policy || t('product.return_policy') },
                   { icon: Zap, text: (settings as any)?.badge_cod || t('product.cod') },
@@ -372,7 +376,7 @@ const ProductPage = () => {
             </motion.div>
           </div>
 
-          <ProductReviews productId={product.id} />
+          <ProductReviews productId={product.id} isChina={isChinaProduct(product)} />
 
           {related.length > 0 && (
             <section className="mt-20 pt-10 border-t border-border">
