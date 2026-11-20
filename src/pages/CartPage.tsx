@@ -5,6 +5,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { motion } from 'framer-motion';
+import { SneakerMotion } from '@/components/SneakerMotion';
 
 const CartPage = () => {
   const { items, removeFromCart, updateQuantity, cartTotal } = useCart();
@@ -81,6 +82,10 @@ const CartPage = () => {
               </Link>
               <p className="text-center font-body text-xs text-muted-foreground">{t('cart.cod_available')}</p>
             </div>
+          </div>
+          <div className="mt-10 grid grid-cols-2 gap-4 border-t border-border pt-6 md:max-w-2xl">
+            <SneakerMotion scene="sneaker" />
+            <SneakerMotion scene="laces" />
           </div>
         </div>
       </div>

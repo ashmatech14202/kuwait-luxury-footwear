@@ -12,6 +12,7 @@ import Footer from '@/components/Footer';
 import heroImage from '@/assets/hero-banner.png';
 import { useState, useEffect, useCallback } from 'react';
 import { useSeo } from '@/lib/seo';
+import SneakerRituals from '@/components/SneakerMotion';
 
 
 const reviews = [
@@ -211,6 +212,8 @@ const Index = () => {
           </Link>
         </div>
       </section>
+
+      <SneakerRituals />
 
       {/* Trending Products */}
       <section className="py-20 bg-card">

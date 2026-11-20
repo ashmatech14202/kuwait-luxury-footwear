@@ -18,6 +18,7 @@ import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { useSeo, SITE_URL } from '@/lib/seo';
 import { isChinaProduct } from '@/lib/product-classification';
+import { SneakerMotion } from '@/components/SneakerMotion';
 
 
 const ProductPage = () => {
@@ -375,6 +376,13 @@ const ProductPage = () => {
               </div>
             </motion.div>
           </div>
+
+          {/shoe|sneaker|running|basketball|lifestyle/i.test(product.category) && (
+            <section className="mt-12 grid grid-cols-2 gap-4 border-y border-border py-6 md:gap-6">
+              <SneakerMotion scene="laces" />
+              <SneakerMotion scene="care" />
+            </section>
+          )}
 
           <ProductReviews productId={product.id} isChina={isChinaProduct(product)} />
 

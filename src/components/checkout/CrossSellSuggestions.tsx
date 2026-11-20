@@ -7,6 +7,10 @@ import { useAllProductCategories } from '@/hooks/useProductCategories';
 import { useActiveProductTypes } from '@/hooks/useProductTypes';
 import { useLanguage } from '@/context/LanguageContext';
 import type { Product } from '@/data/products';
+import { isSockProduct, selectCrossSellProducts } from '@/lib/cross-sell';
+import { SneakerMotion } from '@/components/SneakerMotion';
+import { Button } from '@/components/ui/button';
+import { Link } from 'react-router-dom';
 
 interface Props {
   purchasedProductIds: string[];
@@ -24,16 +28,6 @@ const CrossSellSuggestions = ({ purchasedProductIds, limit = 6 }: Props) => {
   const suggestions = useMemo(() => {
     if (dbProducts.length === 0) return [] as (Product & { categoryName?: string })[];
 
-    const purchased = new Set(purchasedProductIds);
-
-    // Categories of the purchased products (link table + legacy category slug)
-    const purchasedCategoryIds = new Set(
-      links.filter(l => purchased.has(l.product_id)).map(l => l.category_id)
-    );
-    const purchasedLegacy = new Set(
-      dbProducts.filter(p => purchased.has(p.id)).map(p => p.category).filter(Boolean)
-    );
-
     const catsByProduct = new Map<string, string[]>();
     links.forEach(l => {
       const arr = catsByProduct.get(l.product_id) || [];
@@ -42,48 +36,7 @@ const CrossSellSuggestions = ({ purchasedProductIds, limit = 6 }: Props) => {
     });
     const categoryName = new Map(categories.map(c => [c.id, c.name]));
 
-    // Product types of the purchased items
-    const typeById = new Map(productTypes.map(t => [t.id, t] as const));
-    const purchasedTypeIds = new Set(
-      dbProducts.filter(p => purchased.has(p.id)).map(p => (p as any).product_type_id).filter(Boolean)
-    );
-    const isApparelType = (id?: string | null) => {
-      const t = id ? typeById.get(id) : undefined;
-      const key = `${t?.slug || ''} ${t?.name || ''}`.toLowerCase();
-      return /t-?shirt|tshirt|shirt|apparel|cloth/.test(key);
-    };
-
-    const candidates = dbProducts.filter(p => !purchased.has(p.id));
-
-    const score = (p: any) => {
-      const typeId = p.product_type_id as string | undefined;
-      const differentType = !!typeId && !purchasedTypeIds.has(typeId);
-      const cats = catsByProduct.get(p.id) || [];
-      const differentCat = !cats.some(c => purchasedCategoryIds.has(c)) && !purchasedLegacy.has(p.category);
-      if (differentType && isApparelType(typeId)) return 0; // T-shirts / apparel first
-      if (differentType) return 1;
-      if (differentCat) return 2;
-      return 3;
-    };
-
-    const ranked = [...candidates].sort((a, b) => score(a) - score(b));
-
-    // One product per different category first, then fill up
-    const picked: typeof candidates = [];
-    const usedCats = new Set<string>();
-    for (const p of ranked) {
-      const key = (catsByProduct.get(p.id) || [])[0] || p.category || 'other';
-      if (usedCats.has(key)) continue;
-      usedCats.add(key);
-      picked.push(p);
-      if (picked.length >= limit) break;
-    }
-    for (const p of ranked) {
-      if (picked.length >= limit) break;
-      if (!picked.includes(p)) picked.push(p);
-    }
-
-
+    const picked = selectCrossSellProducts(dbProducts, purchasedProductIds, productTypes, categories, links, limit);
     return picked.map(p => ({
       id: p.id, name: p.name, brand: p.brand, price: Number(p.price),
       originalPrice: p.original_price ? Number(p.original_price) : undefined,
@@ -92,14 +45,37 @@ const CrossSellSuggestions = ({ purchasedProductIds, limit = 6 }: Props) => {
       sizes: (p.sizes as any) || [], colors: p.colors || [], description: p.description || '',
       rating: Number(p.rating) || 4.5, reviews: p.reviews || 0,
       isTrending: p.is_trending || false, isNew: p.is_new || false,
+      isSock: isSockProduct(p, productTypes, categories, links),
       categoryName: categoryName.get((catsByProduct.get(p.id) || [])[0] || '') || undefined,
     }));
   }, [dbProducts, links, categories, productTypes, purchasedProductIds, limit]);
 
   if (suggestions.length === 0) return null;
+  const sockSuggestions = suggestions.filter(p => 'isSock' in p && p.isSock);
+  const otherSuggestions = suggestions.filter(p => !('isSock' in p && p.isSock));
 
   return (
     <section className="mt-14 max-w-6xl mx-auto text-left">
+      {sockSuggestions.length > 0 && (
+        <div className="mb-10 border-y border-border py-8">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-heading text-2xl font-bold uppercase text-foreground">
+                {language === 'ar' ? 'أكمل راحتك بالجوارب' : 'Complete your fit with socks'}
+              </h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {language === 'ar' ? 'راحة لكل خطوة' : 'A little extra comfort for every step.'}
+              </p>
+            </div>
+            <Button asChild variant="outline"><Link to="/shop?type=socks">{language === 'ar' ? 'تسوق الجوارب' : 'Shop socks'}</Link></Button>
+          </div>
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:gap-6">
+            <div className="col-span-2 self-center md:col-span-1"><SneakerMotion scene="socks" caption={false} /></div>
+            {sockSuggestions.map(p => <ProductCard key={p.id} product={p} />)}
+          </div>
+        </div>
+      )}
+      {otherSuggestions.length > 0 && <>
       <div className="flex items-center gap-2 justify-center mb-6">
         <Sparkles className="w-5 h-5 text-primary" />
         <h2 className="font-heading text-xl md:text-2xl font-bold uppercase text-foreground">
@@ -112,8 +88,9 @@ const CrossSellSuggestions = ({ purchasedProductIds, limit = 6 }: Props) => {
           : 'Hand-picked products from other categories'}
       </p>
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6">
-        {suggestions.map(p => <ProductCard key={p.id} product={p} />)}
+        {otherSuggestions.map(p => <ProductCard key={p.id} product={p} />)}
       </div>
+      </>}
     </section>
   );
 };
