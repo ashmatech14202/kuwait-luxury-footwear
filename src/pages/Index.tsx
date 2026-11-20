@@ -12,7 +12,7 @@ import Footer from '@/components/Footer';
 import heroImage from '@/assets/hero-banner.png';
 import { useState, useEffect, useCallback } from 'react';
 import { useSeo } from '@/lib/seo';
-import SneakerRituals from '@/components/SneakerMotion';
+import SneakerRituals, { StorePromises } from '@/components/SneakerMotion';
 
 
 const reviews = [
@@ -158,6 +158,8 @@ const Index = () => {
           </div>
         </section>
       )}
+
+      <StorePromises />
 
       {/* Promo Banners */}
       {promoBanners.length > 0 && (

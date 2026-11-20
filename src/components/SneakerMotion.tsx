@@ -11,12 +11,18 @@ import laces from '@/assets/store-motion/laces-tied.mp4.asset.json';
 import lacesPoster from '@/assets/store-motion/laces-tied.webp.asset.json';
 import care from '@/assets/store-motion/shoe-care.mp4.asset.json';
 import carePoster from '@/assets/store-motion/shoe-care.webp.asset.json';
+import delivery from '@/assets/store-motion/cash-on-delivery.mp4.asset.json';
+import deliveryPoster from '@/assets/store-motion/cash-on-delivery.webp.asset.json';
+import importer from '@/assets/store-motion/direct-importer.mp4.asset.json';
+import importerPoster from '@/assets/store-motion/direct-importer.webp.asset.json';
 
 const scenes = {
   sneaker: { video: sneaker.url, poster: sneakerPoster.url, en: 'Step into your day', ar: 'ابدأ يومك بخطوة' },
   socks: { video: socks.url, poster: socksPoster.url, en: 'Comfort starts here', ar: 'الراحة تبدأ هنا' },
   laces: { video: laces.url, poster: lacesPoster.url, en: 'Lace up. Go.', ar: 'اربط حذاءك وانطلق' },
   care: { video: care.url, poster: carePoster.url, en: 'Keep them fresh', ar: 'حافظ على أناقتها' },
+  delivery: { video: delivery.url, poster: deliveryPoster.url, en: 'Cash on delivery', ar: 'الدفع عند الاستلام' },
+  importer: { video: importer.url, poster: importerPoster.url, en: 'We import directly', ar: 'نستورد مباشرة' },
 };
 export type SneakerScene = keyof typeof scenes;
 
@@ -73,7 +79,25 @@ export default function SneakerRituals() {
           {language === 'ar' ? 'كل خطوة مهمة' : 'Every step counts'}
         </h2>
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-6">
-          {(Object.keys(scenes) as SneakerScene[]).map(scene => <SneakerMotion key={scene} scene={scene} />)}
+          {(['sneaker', 'socks', 'laces', 'care'] as const).map(scene => <SneakerMotion key={scene} scene={scene} />)}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function StorePromises() {
+  const { language } = useLanguage();
+  return (
+    <section className="border-b border-border bg-background py-8 md:py-12" aria-label={language === 'ar' ? 'تسوق مع SRK' : 'Shop with SRK'}>
+      <div className="container mx-auto grid grid-cols-1 gap-7 px-4 sm:grid-cols-2 md:gap-8 lg:px-8">
+        <div className="min-w-0">
+          <SneakerMotion scene="delivery" />
+          <p className="mt-1 text-sm text-muted-foreground">{language === 'ar' ? 'استلم طلبك وادفع عند بابك.' : 'Receive your order. Pay at your door.'}</p>
+        </div>
+        <div className="min-w-0">
+          <SneakerMotion scene="importer" />
+          <p className="mt-1 text-sm text-muted-foreground">{language === 'ar' ? 'من شحناتنا إلى مجموعتك.' : 'From our shipments to your collection.'}</p>
         </div>
       </div>
     </section>
