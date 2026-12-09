@@ -3,3 +3,4 @@
 - Store per-product China classification in `products.is_china`, defaulting to false; use `isChinaProduct` for storefront badge decisions so unselected and legacy products retain their existing presentation.
 - Keep post-order recommendation ranking in the tested `cross-sell` helper, using live product types/categories and stock so all order categories follow the same selection rules.
 - Use the shared `SneakerMotion` component for storefront video scenes; lazy-load and pause offscreen/hidden videos, and show static posters for reduced motion to avoid unnecessary downloads and motion.
+- Keep Capacitor sandbox live reload opt-in so App Store builds use bundled `dist` assets instead of depending on the preview.
