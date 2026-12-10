@@ -7,5 +7,6 @@
 - [x] Verify both scenes on desktop/mobile, including playback and reduced motion (local asset proxy missing; actual preview CDN responses relayed for browser checks).
 
 ## iOS App Store setup
-- [ ] Add Capacitor dependencies and configuration with sandbox live reload opt-in.
-- [ ] Verify the local-web build setup and provide Mac/Xcode publishing steps.
+- [x] Add Capacitor dependencies and configuration with sandbox live reload opt-in.
+- [x] Verify App Store builds use bundled web files while preview live reload remains opt-in.
+- [ ] Create, sign, and submit the iOS build (requires a Mac with Xcode and an Apple Developer account).
