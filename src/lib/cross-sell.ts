@@ -23,6 +23,17 @@ export function isSockProduct(
   );
 }
 
+export function selectCartSockProducts<T extends RecommendationProduct>(
+  products: T[], cartIds: string[], types: Taxonomy[], categories: Taxonomy[],
+  links: CategoryLink[], limit = products.length,
+): T[] {
+  if (limit <= 0) return [];
+  const inCart = new Set(cartIds);
+  return products
+    .filter(p => !inCart.has(p.id) && (p.stock == null || p.stock > 0) && isSockProduct(p, types, categories, links))
+    .slice(0, limit);
+}
+
 export function selectCrossSellProducts<T extends RecommendationProduct>(
   products: T[], purchasedIds: string[], types: Taxonomy[], categories: Taxonomy[],
   links: CategoryLink[], limit = 6,

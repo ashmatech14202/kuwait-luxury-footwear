@@ -6,6 +6,7 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { motion } from 'framer-motion';
 import { SneakerMotion } from '@/components/SneakerMotion';
+import CartSockSuggestions from '@/components/cart/CartSockSuggestions';
 
 const CartPage = () => {
   const { items, removeFromCart, updateQuantity, cartTotal } = useCart();
@@ -66,6 +67,7 @@ const CartPage = () => {
                   </div>
                 </motion.div>
               ))}
+              <CartSockSuggestions />
             </div>
 
             <div className="bg-card p-8 border border-border rounded-lg h-fit">

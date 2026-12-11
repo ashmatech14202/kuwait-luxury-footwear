@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isSockProduct, selectCrossSellProducts } from './cross-sell';
+import { isSockProduct, selectCartSockProducts, selectCrossSellProducts } from './cross-sell';
 
 const types = [{ id: 'sock-type', name: 'Socks', slug: 'socks' }];
 const shoe = { id: 'shoe', name: 'Runner', category: 'shoes', stock: 5 };
@@ -32,5 +32,20 @@ describe('post-order sock recommendations', () => {
   it('respects the display limit', () => {
     expect(recommend([shoe, shirt], [], 1)).toHaveLength(1);
     expect(recommend([shoe], [], 0)).toEqual([]);
+  });
+});
+
+describe('cart sock suggestions', () => {
+  it('suggests available socks without repeating products already in the cart', () => {
+    const other = { ...socks, id: 'other-sock' };
+    expect(selectCartSockProducts([shoe, socks, other], ['shoe', 'sock'], types, [], []).map(p => p.id)).toEqual(['other-sock']);
+  });
+
+  it('does not suggest sold-out socks or non-sock products', () => {
+    expect(selectCartSockProducts([shoe, { ...socks, stock: 0 }], ['shoe'], types, [], [])).toEqual([]);
+  });
+
+  it('returns no suggestions when every sock is already in the cart', () => {
+    expect(selectCartSockProducts([shoe, socks], ['shoe', 'sock'], types, [], [])).toEqual([]);
   });
 });
