@@ -36,9 +36,9 @@ describe('post-order sock recommendations', () => {
 });
 
 describe('cart sock suggestions', () => {
-  it('suggests available socks without repeating products already in the cart', () => {
+  it('hides all suggestions once any socks are in the cart', () => {
     const other = { ...socks, id: 'other-sock' };
-    expect(selectCartSockProducts([shoe, socks, other], ['shoe', 'sock'], types, [], []).map(p => p.id)).toEqual(['other-sock']);
+    expect(selectCartSockProducts([shoe, socks, other], ['shoe', 'sock'], types, [], [])).toEqual([]);
   });
 
   it('does not suggest sold-out socks or non-sock products', () => {

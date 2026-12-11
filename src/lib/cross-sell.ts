@@ -29,6 +29,8 @@ export function selectCartSockProducts<T extends RecommendationProduct>(
 ): T[] {
   if (limit <= 0) return [];
   const inCart = new Set(cartIds);
+  const hasSocksInCart = products.some(p => inCart.has(p.id) && isSockProduct(p, types, categories, links));
+  if (hasSocksInCart) return [];
   return products
     .filter(p => !inCart.has(p.id) && (p.stock == null || p.stock > 0) && isSockProduct(p, types, categories, links))
     .slice(0, limit);

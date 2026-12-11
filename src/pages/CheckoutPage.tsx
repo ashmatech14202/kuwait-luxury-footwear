@@ -18,6 +18,7 @@ import StepContactInfo from '@/components/checkout/StepContactInfo';
 import StepShipping from '@/components/checkout/StepShipping';
 import OrderBagAnimation from '@/components/checkout/OrderBagAnimation';
 import CrossSellSuggestions from '@/components/checkout/CrossSellSuggestions';
+import CartSockSuggestions from '@/components/cart/CartSockSuggestions';
 import { PROMO_FORCE_KEY } from '@/components/PromoPopup';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
@@ -448,6 +449,8 @@ const CheckoutPage = () => {
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-6">
             {/* Left: Form */}
             <div className="space-y-6">
+              <CartSockSuggestions />
+
               {/* Contact & Address */}
               <section className="bg-card border border-border rounded-xl p-5 md:p-6 shadow-sm">
                 <h2 className="font-heading text-base font-bold uppercase tracking-wider text-foreground mb-4 flex items-center gap-2">
