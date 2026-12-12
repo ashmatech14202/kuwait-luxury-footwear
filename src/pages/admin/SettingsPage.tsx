@@ -60,7 +60,6 @@ const SettingsPage = () => {
     contact_email: '', contact_phone: '', contact_address: '',
     facebook_url: '', twitter_url: '', youtube_url: '', instagram_url: '',
     badge_authentic: '', badge_free_delivery: '', badge_return_policy: '', badge_cod: '',
-    promotion_cost_usd: 0,
     call_button_enabled: false, call_button_number: '',
     whatsapp_cloud_enabled: false,
     whatsapp_phone_number_id: '', whatsapp_access_token: '', whatsapp_business_account_id: '',
@@ -93,7 +92,6 @@ const SettingsPage = () => {
         badge_free_delivery: s.badge_free_delivery || '',
         badge_return_policy: s.badge_return_policy || '',
         badge_cod: s.badge_cod || '',
-        promotion_cost_usd: Number(s.promotion_cost_usd) || 0,
         call_button_enabled: !!s.call_button_enabled,
         call_button_number: s.call_button_number || '',
         whatsapp_cloud_enabled: !!s.whatsapp_cloud_enabled,
@@ -188,10 +186,6 @@ const SettingsPage = () => {
           <div className="grid grid-cols-2 gap-4">
             <Field form={form} setForm={setForm} label="Currency" field="currency" />
             <Field form={form} setForm={setForm} label="Free Shipping Min" field="free_shipping_threshold" type="number" />
-          </div>
-          <div>
-            <Field form={form} setForm={setForm} label="Total Promotion Cost (USD)" field="promotion_cost_usd" type="number" placeholder="0" />
-            <p className="font-body text-xs text-muted-foreground mt-1">Total ad/promotion spend in USD. Dashboard will show cost per delivered order.</p>
           </div>
           <div>
             <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">Website Language</label>

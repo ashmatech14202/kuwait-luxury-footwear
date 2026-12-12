@@ -60,6 +60,40 @@ export type Database = {
         }
         Relationships: []
       }
+      advertising_cost_entries: {
+        Row: {
+          amount_kwd: number | null
+          created_at: string
+          created_by: string | null
+          entry_date: string
+          id: string
+          kind: string
+          legacy_amount_usd: number | null
+          note: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount_kwd?: number | null
+          created_at?: string
+          created_by?: string | null
+          entry_date?: string
+          id?: string
+          kind?: string
+          legacy_amount_usd?: number | null
+          note?: string | null
+        }
+        Update: {
+          amount_kwd?: number | null
+          created_at?: string
+          created_by?: string | null
+          entry_date?: string
+          id?: string
+          kind?: string
+          legacy_amount_usd?: number | null
+          note?: string | null
+        }
+        Relationships: []
+      }
       banners: {
         Row: {
           created_at: string

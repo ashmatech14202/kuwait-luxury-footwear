@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import { useMemo, useState } from 'react';
-import { useOrders, useProducts, useSettings } from '@/hooks/useDatabase';
+import { useOrders, useProducts } from '@/hooks/useDatabase';
+import { useAdvertisingCosts } from '@/hooks/useAdvertisingCosts';
+import { advertisingSummary } from '@/lib/advertising-cost';
 import { useAllVariationsForProducts } from '@/hooks/useProductVariations';
 import { Package, ShoppingCart, DollarSign, Clock, AlertTriangle, TrendingUp, Wallet, Truck, Megaphone, Calendar, Boxes, Tag } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
@@ -16,9 +18,10 @@ type RangePreset = 'today' | '7d' | '30d' | '90d' | 'all' | 'custom';
 const Dashboard = () => {
   const { data: allOrders = [] } = useOrders();
   const { data: products = [] } = useProducts();
-  const { data: settings } = useSettings();
+  const { data: adEntries = [], isLoading: costsLoading, isError: costsError } = useAdvertisingCosts();
   const { data: allVariations = [] } = useAllVariationsForProducts(products.map(p => p.id));
-  const promotionCostUsd = Number((settings as any)?.promotion_cost_usd) || 0;
+  const adSummary = advertisingSummary(adEntries, allOrders);
+  const kdCost = (amount: number | null) => costsLoading ? 'Loading…' : costsError ? 'Unavailable' : amount === null ? 'Opening balance needed' : `${amount.toFixed(3)} KD`;
 
   // ===== Date range filter =====
   const today = new Date();
@@ -95,17 +98,11 @@ const Dashboard = () => {
   const pendingOrders = orders.filter(o => o.status === 'pending').length;
   const deliveredOrders = orders.filter(o => o.status === 'delivered').length;
   // Lifetime (all-time) delivered orders — used for promotion cost per delivered order average
-  const lifetimeDeliveredOrders = allOrders.filter(o => o.status === 'delivered').length;
+  const lifetimeDeliveredOrders = adSummary.delivered;
 
   // Lifetime pairs sold & non-cancelled orders (all-time) — for marketing cost per pair / per order
-  const lifetimePairs = allOrders.reduce((s, o) => {
-    if (o.status === 'cancelled') return s;
-    const items = Array.isArray(o.items) ? (o.items as any[]) : [];
-    return s + items.reduce((q, it) => q + (Number(it?.quantity) || 0), 0);
-  }, 0);
-  const lifetimeOrders = allOrders.filter(o => o.status !== 'cancelled').length;
-  const costPerPair = lifetimePairs > 0 ? promotionCostUsd / lifetimePairs : 0;
-  const costPerOrder = lifetimeOrders > 0 ? promotionCostUsd / lifetimeOrders : 0;
+  const lifetimePairs = adSummary.pairs;
+  const lifetimeOrders = adSummary.orders;
 
   // ===== Extra delivery charge profit (anything above the 1 KWD base delivery cost) =====
   const extraDelivery = (o: typeof allOrders[number]) =>
@@ -207,25 +204,25 @@ const Dashboard = () => {
     { label: 'Driver Cost', value: `${totalDriverCost.toFixed(3)} KWD`, icon: Truck, change: `${deliveredOrders} delivered (commissions)`, tone: 'cost' as const },
     {
       label: 'Promotion Cost',
-      value: `$${promotionCostUsd.toFixed(2)}`,
+      value: kdCost(adSummary.totalKd),
       icon: Megaphone,
       change: lifetimeDeliveredOrders > 0
-        ? `$${(promotionCostUsd / lifetimeDeliveredOrders).toFixed(2)} / delivered order (lifetime avg)`
-        : 'Set in Settings',
+        ? `${kdCost(adSummary.perDelivered)} / delivered order (lifetime avg)`
+        : 'Add in Ad Cost',
       tone: 'cost' as const,
     },
     {
       label: 'Marketing Cost / Pair',
-      value: `$${costPerPair.toFixed(3)}`,
+      value: kdCost(adSummary.perPair),
       icon: Megaphone,
-      change: `$${promotionCostUsd.toFixed(3)} spend ÷ ${lifetimePairs} pairs (all-time)`,
+      change: `${kdCost(adSummary.totalKd)} spend ÷ ${lifetimePairs} pairs (all-time)`,
       tone: 'cost' as const,
     },
     {
       label: 'Marketing Cost / Order',
-      value: `$${costPerOrder.toFixed(3)}`,
+      value: kdCost(adSummary.perOrder),
       icon: Megaphone,
-      change: `$${promotionCostUsd.toFixed(3)} spend ÷ ${lifetimeOrders} orders (all-time)`,
+      change: `${kdCost(adSummary.totalKd)} spend ÷ ${lifetimeOrders} orders (all-time)`,
       tone: 'cost' as const,
     },
     {

@@ -5,3 +5,4 @@
 - Use the shared `SneakerMotion` component for storefront video scenes; lazy-load and pause offscreen/hidden videos, and show static posters for reduced motion to avoid unnecessary downloads and motion.
 - Keep Capacitor sandbox live reload opt-in so App Store builds use bundled `dist` assets instead of depending on the preview.
 - Resolve admin order driver profiles and settlement cards against the refreshed active-driver list, not historical order snapshots; preserve stored order and financial history when a driver leaves.
+- Keep advertising spend in the append-only dated KD ledger with one separately confirmed legacy opening balance; use the shared summary for all lifetime order/pair averages and never add legacy monthly reports to the opening total.

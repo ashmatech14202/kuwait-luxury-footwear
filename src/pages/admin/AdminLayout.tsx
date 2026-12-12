@@ -39,7 +39,7 @@ const navItems: { path: string; label: string; icon: any; exact?: boolean; permi
   { path: '/admin/employees', label: 'Employees & Salary', icon: Wallet, permission: 'employees' },
   { path: '/admin/suppliers', label: 'Suppliers', icon: Briefcase, permission: 'settings' },
   { path: '/admin/supplier-order-ai', label: 'AI Supplier Order', icon: PackagePlus, permission: 'products' },
-  { path: '/admin/marketing-cost', label: 'Marketing Cost/Pair', icon: DollarSign, permission: 'analytics' },
+  { path: '/admin/marketing-cost', label: 'Ad Cost', icon: DollarSign, permission: 'analytics' },
   { path: '/admin/activity-logs', label: 'Activity Logs', icon: History, permission: 'activity_logs' },
   { path: '/admin/database-export', label: 'Database Export', icon: Database, permission: 'settings' },
   { path: '/admin/site-lock', label: 'Site Lock', icon: Lock, permission: 'site_lock' },
