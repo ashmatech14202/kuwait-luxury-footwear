@@ -11,7 +11,6 @@ import FacebookPixelProvider from "@/components/FacebookPixelProvider";
 import ProtectedAdminRoute from "@/components/ProtectedAdminRoute";
 import VisitorTracker from "@/components/VisitorTracker";
 import ScrollToTop from "@/components/ScrollToTop";
-import PromoPopup from "@/components/PromoPopup";
 import LiveChatWidget from "@/components/LiveChatWidget";
 import MobileBottomNav from "@/components/MobileBottomNav";
 import Index from "./pages/Index.tsx";
@@ -136,7 +135,6 @@ const App = () => (
             <VisitorTracker />
             <PushPrompt />
             <WhatsAppButton />
-            <PromoPopup />
             <LiveChatWidget />
             <MobileBottomNav />
             <FacebookPixelProvider />
