@@ -12,7 +12,7 @@
 - [ ] Create, sign, and submit the iOS build (requires a Mac with Xcode and an Apple Developer account).
 
 ## Advertising costs
-- [ ] Move cost entry out of Settings into Ad Cost with dated KD addition history.
-- [ ] Show KD advertising costs and preserve lifetime order/pair calculations.
-- [ ] Save the user-confirmed previous total of 2,323 KD.
-- [ ] Test the ledger and dashboard, including a saved entry read back from the page.
+- [x] Move cost entry out of Settings into Ad Cost with dated KD addition history.
+- [x] Show KD advertising costs and preserve lifetime order/pair calculations.
+- [x] Save the user-confirmed previous total of 2,323 KD.
+- [x] Test the ledger and dashboard, including a saved entry read back from the page (temporary addition removed).

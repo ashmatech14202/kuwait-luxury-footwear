@@ -16,12 +16,12 @@ const BASE_DELIVERY_CHARGE = 1; // KWD base delivery cost; anything above this i
 type RangePreset = 'today' | '7d' | '30d' | '90d' | 'all' | 'custom';
 
 const Dashboard = () => {
-  const { data: allOrders = [] } = useOrders();
+  const { data: allOrders = [], isLoading: ordersLoading } = useOrders();
   const { data: products = [] } = useProducts();
   const { data: adEntries = [], isLoading: costsLoading, isError: costsError } = useAdvertisingCosts();
   const { data: allVariations = [] } = useAllVariationsForProducts(products.map(p => p.id));
   const adSummary = advertisingSummary(adEntries, allOrders);
-  const kdCost = (amount: number | null) => costsLoading ? 'Loading…' : costsError ? 'Unavailable' : amount === null ? 'Opening balance needed' : `${amount.toFixed(3)} KD`;
+  const kdCost = (amount: number | null, needsOrders = false) => costsLoading || (needsOrders && ordersLoading) ? 'Loading…' : costsError ? 'Unavailable' : amount === null ? 'Opening balance needed' : `${amount.toFixed(3)} KD`;
 
   // ===== Date range filter =====
   const today = new Date();
@@ -207,22 +207,22 @@ const Dashboard = () => {
       value: kdCost(adSummary.totalKd),
       icon: Megaphone,
       change: lifetimeDeliveredOrders > 0
-        ? `${kdCost(adSummary.perDelivered)} / delivered order (lifetime avg)`
-        : 'Add in Ad Cost',
+        ? `${kdCost(adSummary.perDelivered, true)} / delivered order (lifetime avg)`
+        : ordersLoading ? 'Loading orders…' : 'Add in Ad Cost',
       tone: 'cost' as const,
     },
     {
       label: 'Marketing Cost / Pair',
-      value: kdCost(adSummary.perPair),
+      value: kdCost(adSummary.perPair, true),
       icon: Megaphone,
-      change: `${kdCost(adSummary.totalKd)} spend ÷ ${lifetimePairs} pairs (all-time)`,
+      change: ordersLoading ? 'Loading lifetime pairs…' : `${kdCost(adSummary.totalKd)} spend ÷ ${lifetimePairs} pairs (all-time)`,
       tone: 'cost' as const,
     },
     {
       label: 'Marketing Cost / Order',
-      value: kdCost(adSummary.perOrder),
+      value: kdCost(adSummary.perOrder, true),
       icon: Megaphone,
-      change: `${kdCost(adSummary.totalKd)} spend ÷ ${lifetimeOrders} orders (all-time)`,
+      change: ordersLoading ? 'Loading lifetime orders…' : `${kdCost(adSummary.totalKd)} spend ÷ ${lifetimeOrders} orders (all-time)`,
       tone: 'cost' as const,
     },
     {

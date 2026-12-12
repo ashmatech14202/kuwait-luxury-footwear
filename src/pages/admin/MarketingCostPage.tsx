@@ -17,7 +17,7 @@ export default function MarketingCostPage() {
   const qc = useQueryClient();
   const { user, isAdmin } = useAdminAuth();
   const { data: entries = [], isLoading, isError } = useAdvertisingCosts();
-  const { data: orders = [] } = useOrders();
+  const { data: orders = [], isLoading: ordersLoading } = useOrders();
   const [date, setDate] = useState(kuwaitToday);
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
@@ -28,7 +28,7 @@ export default function MarketingCostPage() {
   const totalPages = Math.max(1, Math.ceil(entries.length / 30));
   const currentPage = Math.min(page, totalPages);
   const visibleEntries = entries.slice((currentPage - 1) * 30, currentPage * 30);
-  const money = (value: number | null) => isLoading ? 'Loading…' : isError ? 'Unavailable' : value === null ? 'Opening balance needed' : `${value.toFixed(3)} KD`;
+  const money = (value: number | null, needsOrders = false) => isLoading || (needsOrders && ordersLoading) ? 'Loading…' : isError ? 'Unavailable' : value === null ? 'Opening balance needed' : `${value.toFixed(3)} KD`;
 
   const saved = () => qc.invalidateQueries({ queryKey: ['advertising-costs'] });
   const add = useMutation({
@@ -85,12 +85,12 @@ export default function MarketingCostPage() {
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {[
-          { label: 'Total Ad Cost', value: summary.totalKd, detail: summary.pendingOpening ? `${summary.recordedKd.toFixed(3)} KD new additions` : 'All-time spend' },
-          { label: 'Cost / Pair', value: summary.perPair, detail: `${summary.pairs} pairs · all-time, cancelled excluded` },
-          { label: 'Cost / Order', value: summary.perOrder, detail: `${summary.orders} orders · all-time, cancelled excluded` },
+          { label: 'Total Ad Cost', value: summary.totalKd, detail: summary.pendingOpening ? `${summary.recordedKd.toFixed(3)} KD new additions` : 'All-time spend', needsOrders: false },
+          { label: 'Cost / Pair', value: summary.perPair, detail: ordersLoading ? 'Loading lifetime pairs…' : `${summary.pairs} pairs · all-time, cancelled excluded`, needsOrders: true },
+          { label: 'Cost / Order', value: summary.perOrder, detail: ordersLoading ? 'Loading lifetime orders…' : `${summary.orders} orders · all-time, cancelled excluded`, needsOrders: true },
         ].map(stat => <div key={stat.label} className="border border-border bg-card rounded-md p-5 min-w-0">
           <div className="flex items-center gap-2 text-muted-foreground font-body text-xs uppercase"><Megaphone className="h-4 w-4 shrink-0" />{stat.label}</div>
-          <p className="font-heading text-2xl font-bold text-foreground mt-3 break-words">{money(stat.value)}</p>
+          <p className="font-heading text-2xl font-bold text-foreground mt-3 break-words">{money(stat.value, stat.needsOrders)}</p>
           <p className="font-body text-xs text-muted-foreground mt-2">{stat.detail}</p>
         </div>)}
       </div>
