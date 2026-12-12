@@ -8,11 +8,13 @@ import { callAssignRole } from '@/lib/assign-role';
 import { logActivity } from '@/lib/activity-log';
 import { supabase } from '@/integrations/supabase/client';
 import { PERMISSION_SECTIONS, ALL_PERMISSION_KEYS } from '@/lib/permissions';
+import { useQueryClient } from '@tanstack/react-query';
 
 type TeamUser = { id: string; email: string; created_at: string; roles: string[]; permissions?: string[] };
 type DriverProfile = { email: string; name: string; phone: string };
 
 const TeamManager = () => {
+  const queryClient = useQueryClient();
   const [users, setUsers] = useState<TeamUser[]>([]);
   const [profiles, setProfiles] = useState<Record<string, DriverProfile>>({});
   const [loading, setLoading] = useState(true);
@@ -77,6 +79,7 @@ const TeamManager = () => {
     }
 
     setBusy(false);
+    queryClient.invalidateQueries({ queryKey: ['active-drivers'] });
     toast.success(`${existing ? 'Assigned' : 'Created'} ${role}: ${email}`);
     logActivity({ action: existing ? 'team.assign_role' : 'team.create_user', entity_type: 'user', entity_id: email.trim(), description: `${existing ? 'Assigned' : 'Created'} ${role}: ${email.trim()}`, details: { role } });
     setEmail(''); setPassword(''); setDriverName(''); setDriverPhone(''); setNewStaffPerms([]);
@@ -91,6 +94,7 @@ const TeamManager = () => {
     } as any, { onConflict: 'email' });
     if (error) return toast.error(error.message);
     toast.success('Driver info saved');
+    queryClient.invalidateQueries({ queryKey: ['active-drivers'] });
     setEdits(prev => { const n = { ...prev }; delete n[emailKey]; return n; });
     loadProfiles();
   };
@@ -113,6 +117,7 @@ const TeamManager = () => {
     const { error, data } = await callAssignRole({ action: 'remove', user_id, role: r });
     if (error || data?.error) return toast.error(error?.message || data?.error);
     toast.success('Role removed');
+    queryClient.invalidateQueries({ queryKey: ['active-drivers'] });
     logActivity({ action: 'team.remove_role', entity_type: 'user', entity_id: user_id, description: `Removed role: ${r}`, details: { role: r } });
     load();
   };

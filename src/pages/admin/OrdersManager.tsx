@@ -11,6 +11,8 @@ import AddOrderDialog from '@/components/admin/AddOrderDialog';
 import SendWhatsAppDialog from '@/components/admin/SendWhatsAppDialog';
 import { useAdminAuth } from '@/hooks/useAdminAuth';
 import { callAssignRole } from '@/lib/assign-role';
+import { useQuery } from '@tanstack/react-query';
+import { findActiveDriver, type ActiveDriver } from '@/lib/active-drivers';
 import { logActivity } from '@/lib/activity-log';
 import CheckoutLeadsManager from './CheckoutLeadsManager';
 import { useCheckoutLeads } from '@/hooks/useCheckoutLeads';
@@ -43,23 +45,21 @@ const OrdersManager = () => {
   const [dateFilter, setDateFilter] = useState<'all' | 'today' | 'yesterday' | '7d' | '30d' | 'custom'>('all');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
-  const [drivers, setDrivers] = useState<{ email: string; name?: string; phone?: string }[]>([]);
+  const { data: drivers = [] } = useQuery<ActiveDriver[]>({
+    queryKey: ['active-drivers', user?.id],
+    enabled: !driverOnly && !!user,
+    queryFn: async () => {
+      const { data, error } = await callAssignRole({ action: 'list_drivers' });
+      if (error) throw error;
+      return data?.drivers || [];
+    },
+    staleTime: 0,
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: 'always',
+  });
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const toggleSelect = (id: string) => setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const clearSelection = () => setSelectedIds(new Set());
-
-  useEffect(() => {
-    if (driverOnly) return;
-    let cancelled = false;
-    (async () => {
-      try {
-        const { data, error } = await callAssignRole({ action: 'list_drivers' });
-        if (cancelled || error) return;
-        setDrivers(data?.drivers || []);
-      } catch { /* silently ignore — drivers list is optional */ }
-    })();
-    return () => { cancelled = true; };
-  }, [driverOnly]);
 
   const filtered = useMemo(() => {
     if (driverOnly) {
@@ -118,7 +118,7 @@ const OrdersManager = () => {
     const map = new Map<string, { email: string; pendingCash: number; pendingReturn: number; outstanding: number; orders: number; commissionDue: number; commissionPaid: number }>();
     for (const o of orders) {
       const email = ((o as any).assigned_driver_email || '').toLowerCase();
-      if (!email) continue;
+      if (!email || (!driverOnly && !findActiveDriver(drivers, email))) continue;
       const commission = Number((o as any).driver_commission ?? 1) || 0;
       const isDelivered = o.status === 'delivered';
       const cashCollected = !!(o as any).cash_collected;
@@ -139,7 +139,7 @@ const OrdersManager = () => {
       map.set(email, entry);
     }
     return Array.from(map.values()).sort((a, b) => b.pendingCash - a.pendingCash);
-  }, [orders]);
+  }, [orders, drivers, driverOnly]);
 
   const mySettlement = useMemo(() => {
     if (!driverOnly) return null;
@@ -478,6 +478,7 @@ const OrdersManager = () => {
         )}
         {paged.map(order => {
           const items = (order.items as any[]) || [];
+          const activeDriver = findActiveDriver(drivers, (order as any).assigned_driver_email);
           return (
             <div key={order.id} className="bg-card border border-border p-6 rounded-lg hover:border-primary/20 transition-colors">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
@@ -521,7 +522,7 @@ const OrdersManager = () => {
                       )}
                     </p>
                   )}
-                  {!driverOnly && (order as any).assigned_driver_email && (
+                  {!driverOnly && activeDriver && (
                     <div className="flex items-center gap-2 flex-wrap mt-0.5">
                       <p className="font-body text-xs text-muted-foreground">
                         Driver: <span className="font-semibold text-foreground">{(order as any).assigned_driver_email}</span>
@@ -604,7 +605,7 @@ const OrdersManager = () => {
                       />
                       <div className="flex items-center gap-1.5 border border-border rounded-md bg-background pr-2 flex-wrap">
                         <select
-                          value={(order as any).assigned_driver_email || ''}
+                          value={activeDriver?.email || ''}
                           onChange={e => handleAssignDriver(order.id, e.target.value, (order as any).driver_commission)}
                           className="px-3 py-2 bg-transparent rounded-md font-body text-sm text-foreground focus:outline-none border-0"
                           title="Assign driver"
@@ -616,7 +617,7 @@ const OrdersManager = () => {
                             </option>
                           ))}
                         </select>
-                        {(order as any).assigned_driver_email && (
+                        {activeDriver && (
                           <>
                             <span className="h-5 w-px bg-border hidden sm:block" />
                             <input

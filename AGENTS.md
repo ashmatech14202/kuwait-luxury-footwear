@@ -4,3 +4,4 @@
 - Keep post-order recommendation ranking in the tested `cross-sell` helper, using live product types/categories and stock so all order categories follow the same selection rules.
 - Use the shared `SneakerMotion` component for storefront video scenes; lazy-load and pause offscreen/hidden videos, and show static posters for reduced motion to avoid unnecessary downloads and motion.
 - Keep Capacitor sandbox live reload opt-in so App Store builds use bundled `dist` assets instead of depending on the preview.
+- Resolve admin order driver profiles and settlement cards against the refreshed active-driver list, not historical order snapshots; preserve stored order and financial history when a driver leaves.
