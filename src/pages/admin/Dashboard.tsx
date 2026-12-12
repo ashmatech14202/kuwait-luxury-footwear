@@ -8,6 +8,7 @@ import { Package, ShoppingCart, DollarSign, Clock, AlertTriangle, TrendingUp, Wa
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 
 import { getOrderCharges } from '@/lib/order-charges';
+import { deliveredRevenue } from '@/lib/revenue';
 
 const LOW_STOCK_THRESHOLD = 5;
 const DRIVER_COST_PER_DELIVERED_ORDER = 1; // KWD paid to driver per delivered order
@@ -94,7 +95,8 @@ const Dashboard = () => {
     }));
   const lowStockItems = [...lowStockVariations, ...lowStockProducts].sort((a, b) => a.stock - b.stock);
 
-  const totalRevenue = orders.reduce((s, o) => s + Number(o.total), 0);
+  // Total Revenue = delivered orders only; cancelled (and undelivered) amounts never count
+  const totalRevenue = deliveredRevenue(orders);
   const pendingOrders = orders.filter(o => o.status === 'pending').length;
   const deliveredOrders = orders.filter(o => o.status === 'delivered').length;
   // Lifetime (all-time) delivered orders — used for promotion cost per delivered order average
@@ -198,7 +200,7 @@ const Dashboard = () => {
   }
 
   const stats = [
-    { label: 'Total Revenue', value: `${totalRevenue.toFixed(3)} KWD`, icon: DollarSign, change: `${orders.length} orders`, tone: 'primary' as const },
+    { label: 'Total Revenue', value: `${totalRevenue.toFixed(3)} KWD`, icon: DollarSign, change: `${deliveredOrders} delivered orders`, tone: 'primary' as const },
     { label: 'Net Profit', value: `${netProfitAfterDriver.toFixed(3)} KWD`, icon: TrendingUp, change: `${profitMargin.toFixed(1)}% margin`, tone: 'profit' as const },
     { label: 'Total Cost', value: `${totalCost.toFixed(3)} KWD`, icon: Wallet, change: `${unitsSold} units sold`, tone: 'cost' as const },
     { label: 'Driver Cost', value: `${totalDriverCost.toFixed(3)} KWD`, icon: Truck, change: `${deliveredOrders} delivered (commissions)`, tone: 'cost' as const },

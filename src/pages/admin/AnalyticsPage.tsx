@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { useOrders } from '@/hooks/useDatabase';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
 import { Calendar } from 'lucide-react';
+import { deliveredOrderCount, deliveredRevenue, isDeliveredOrder } from '@/lib/revenue';
 
 const AnalyticsPage = () => {
   const { data: orders = [] } = useOrders();
@@ -37,13 +38,15 @@ const AnalyticsPage = () => {
     return list;
   }, [orders, quickFilter, startDate, endDate]);
 
-  const totalRevenue = filteredOrders.reduce((s, o) => s + Number(o.total), 0);
-  const avgOrderValue = filteredOrders.length > 0 ? totalRevenue / filteredOrders.length : 0;
+  // Total Revenue = delivered orders only; cancelled amounts are never included
+  const totalRevenue = deliveredRevenue(filteredOrders);
+  const deliveredCount = deliveredOrderCount(filteredOrders);
+  const avgOrderValue = deliveredCount > 0 ? totalRevenue / deliveredCount : 0;
 
   // Group orders by date
   const revenueData = useMemo(() => {
     const dateMap = new Map<string, { revenue: number; count: number }>();
-    filteredOrders.forEach(o => {
+    filteredOrders.filter(isDeliveredOrder).forEach(o => {
       const date = new Date(o.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
       const existing = dateMap.get(date) || { revenue: 0, count: 0 };
       existing.revenue += Number(o.total);

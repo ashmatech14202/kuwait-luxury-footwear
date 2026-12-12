@@ -16,3 +16,6 @@
 - [x] Show KD advertising costs and preserve lifetime order/pair calculations.
 - [x] Save the user-confirmed previous total of 2,323 KD.
 - [x] Test the ledger and dashboard, including a saved entry read back from the page (temporary addition removed).
+## Total Revenue
+- [x] Count only delivered order amounts in Total Revenue; exclude cancelled orders.
+- [x] Test the rule and verify the dashboard and analytics figures (delivered-only sums confirmed on both pages).
