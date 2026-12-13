@@ -1,5 +1,5 @@
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { Star, Heart, Minus, Plus, Truck, RefreshCw, Shield, Zap, MessageCircle, ArrowRight } from 'lucide-react';
 import { useActiveProducts, useSettings } from '@/hooks/useDatabase';
 import type { Product } from '@/data/products';
@@ -36,6 +36,7 @@ const ProductPage = () => {
   const [quantity, setQuantity] = useState(1);
   const [selectedImage, setSelectedImage] = useState(0);
   const [zoomOpen, setZoomOpen] = useState(false);
+  const orderBarRef = useRef<HTMLDivElement>(null);
 
   const allProducts = useMemo(() => dbProducts.map(p => ({
     id: p.id, name: p.name, brand: p.brand, price: Number(p.price),
@@ -48,6 +49,19 @@ const ProductPage = () => {
   })), [dbProducts]);
 
   const product = allProducts.find(p => p.id === id);
+
+  useEffect(() => {
+    const bar = orderBarRef.current;
+    if (!bar) return;
+    const updateHeight = () => document.body.style.setProperty('--product-order-bar-height', `${bar.getBoundingClientRect().height}px`);
+    const observer = new ResizeObserver(updateHeight);
+    observer.observe(bar);
+    updateHeight();
+    return () => {
+      observer.disconnect();
+      document.body.style.removeProperty('--product-order-bar-height');
+    };
+  }, [isLoading, product?.id]);
 
   useSeo({
     title: product
@@ -180,6 +194,28 @@ const ProductPage = () => {
   const hasSizes = sizeOptions.length > 0;
   const hasColors = colorOptions.length > 0;
 
+  const sizeSelector = hasSizes && (
+    <div role="group" aria-label={t('product.select_size')}>
+      <div className="mb-2 flex items-center justify-between gap-2 md:mb-3">
+        <h3 className="font-heading font-bold uppercase tracking-wider text-sm text-foreground">{t('product.select_size')}</h3>
+        {selectedSize && <span className="font-body text-xs font-semibold text-neon md:hidden">{selectedSize}</span>}
+      </div>
+      <div className="flex max-h-[25dvh] flex-wrap gap-2 overflow-y-auto md:max-h-none md:overflow-visible">
+        {sizeOptions.map(size => {
+          const sizeOut = variations.length > 0 && (stockBySize[String(size)] ?? 0) <= 0;
+          return (
+            <button key={size} onClick={() => !sizeOut && setSelectedSize(size)}
+              disabled={sizeOut} aria-pressed={selectedSize === size}
+              title={sizeOut ? 'Out of stock' : ''}
+              className={`relative min-w-11 h-11 px-2 border font-body text-sm font-semibold rounded-lg md:w-12 md:h-12 md:rounded-sm transition-all ${selectedSize === size ? 'border-neon bg-neon text-accent-foreground glow-neon' : 'border-border text-foreground hover:border-neon/50'} ${sizeOut ? 'opacity-40 cursor-not-allowed line-through' : ''}`}>
+              {size}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
 
   const validateSelection = () => {
     if (hasSizes && !selectedSize) { toast.error(t('product.select_size_error')); return false; }
@@ -231,7 +267,7 @@ const ProductPage = () => {
   );
 
   return (
-    <div className="min-h-screen bg-background pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-0">
+    <div className="min-h-screen bg-background pb-[calc(var(--product-order-bar-height,5.5rem)+1rem)] md:pb-0">
       <Navbar />
       <div className="pt-20 lg:pt-24">
         <div className="container mx-auto px-4 lg:px-8 py-8">
@@ -299,24 +335,7 @@ const ProductPage = () => {
               <p className="font-body text-muted-foreground leading-relaxed mb-8">{product.description}</p>
 
               {/* Sizes — only rendered for item types that use sizes */}
-              {hasSizes && (
-              <div className="mb-6">
-                <h3 className="font-heading font-bold uppercase tracking-wider text-sm mb-3 text-foreground">{t('product.select_size')}</h3>
-                <div className="flex flex-wrap gap-2">
-                  {sizeOptions.map(size => {
-                    const sizeOut = variations.length > 0 && (stockBySize[String(size)] ?? 0) <= 0;
-                    return (
-                      <button key={size} onClick={() => !sizeOut && setSelectedSize(size)}
-                        disabled={sizeOut}
-                        title={sizeOut ? 'Out of stock' : ''}
-                        className={`relative w-12 h-12 border font-body text-sm font-semibold rounded-sm transition-all ${selectedSize === size ? 'border-neon bg-neon text-accent-foreground glow-neon' : 'border-border text-foreground hover:border-neon/50'} ${sizeOut ? 'opacity-40 cursor-not-allowed line-through' : ''}`}>
-                        {size}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-              )}
+              <div className="hidden md:block mb-6">{sizeSelector}</div>
 
               {/* Colors — only rendered for item types that use colors */}
               {hasColors && (
@@ -402,8 +421,9 @@ const ProductPage = () => {
         alt={product.name}
       />
       <Footer />
-      <div aria-label="Product order options" data-testid="product-order-bar" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-2 gap-3 rounded-t-2xl border-t border-border bg-background px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_20px_hsl(var(--foreground)/0.08)] md:hidden">
-        {orderActions}
+      <div ref={orderBarRef} aria-label="Product order options" data-testid="product-order-bar" className="fixed inset-x-0 bottom-0 z-40 space-y-3 rounded-t-2xl border-t border-border bg-background px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_20px_hsl(var(--foreground)/0.08)] md:hidden">
+        {sizeSelector}
+        <div className="grid grid-cols-2 gap-3">{orderActions}</div>
       </div>
     </div>
   );

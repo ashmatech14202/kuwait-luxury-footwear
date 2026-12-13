@@ -96,7 +96,13 @@
 @layer components {
   @media (max-width: 767px) {
     body:has([data-testid="product-order-bar"]) [data-sonner-toaster][data-y-position="bottom"] {
-      bottom: calc(9rem + env(safe-area-inset-bottom)) !important;
+      bottom: calc(var(--product-order-bar-height, 5.5rem) + 3.5rem) !important;
+    }
+    body:has([data-testid="product-order-bar"]) button[aria-label="Chat with us"] {
+      bottom: calc(var(--product-order-bar-height, 5.5rem) + 1rem);
+    }
+    body:has([data-testid="product-order-bar"]) a[aria-label="Chat on WhatsApp"] {
+      display: none;
     }
   }
 

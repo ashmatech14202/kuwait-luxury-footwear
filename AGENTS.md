@@ -1,6 +1,7 @@
 # Architecture rules
 
 - Share product purchase actions between the inline desktop layout and the mobile safe-area bottom bar; omit the mobile navigation on product routes so it cannot cover purchase controls.
+- Share the size selector between desktop details and the fixed mobile order bar; measure bar height for page clearance and floating feedback so sizes remain accessible without page scrolling.
 - Keep mobile purchase notifications below the top navigation and product-page toast messages above the safe-area order bar so feedback never covers purchase actions.
 
 - Store per-product China classification in `products.is_china`, defaulting to false; use `isChinaProduct` for storefront badge decisions so unselected and legacy products retain their existing presentation.
