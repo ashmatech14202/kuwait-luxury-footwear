@@ -67,7 +67,7 @@ const SizeCheckPage = () => {
   const downloadSeparatePictures = async () => {
     if (currentPictures) {
       try { await saveSeparatePictureFiles(currentPictures); }
-      catch { toast.error('Could not save pictures. Try the individual Picture buttons.'); }
+      catch (error) { if (!isGalleryShareCancelled(error)) toast.error(error instanceof Error ? error.message : 'Could not save pictures. Try the individual Picture buttons.'); }
       return;
     }
     setPreparing('separate');
@@ -97,20 +97,21 @@ const SizeCheckPage = () => {
   };
 
   const saveReadyFile = () => {
-    if (currentFile) void savePictureFile(currentFile.blob, currentFile.filename).catch(() => toast.error('Could not save the file. Please try again.'));
+    if (currentFile) void savePictureFile(currentFile.blob, currentFile.filename).catch(error => { if (!isGalleryShareCancelled(error)) toast.error(error instanceof Error ? error.message : 'Could not save the file. Please try again.'); });
   };
 
   const saveToGallery = async () => {
     setGalleryBusy(true);
     try {
-      const pictures = currentPictures ?? await prepareSeparateProductPictures(
-        filteredRows,
-        done => setProgress(`Preparing ${done} / ${filteredRows.length} pictures...`),
-      );
-      if (!currentPictures) setReadyPictures({ files: pictures, key: filterKey });
-      const result = await savePicturesToGallery(pictures);
+      if (!currentPictures) {
+        const pictures = await prepareSeparateProductPictures(filteredRows, done => setProgress(`Preparing ${done} / ${filteredRows.length} pictures...`));
+        setReadyPictures({ files: pictures, key: filterKey });
+        toast.success('Pictures ready. Tap Save to Gallery again. On iPhone choose Save Images, not Save to Files.');
+        return;
+      }
+      const result = await savePicturesToGallery(currentPictures);
       toast.success(result.shared
-        ? (result.omitted ? `${result.count} pictures sent to the Gallery sheet — filter to fewer products to save the rest.` : 'Choose Photos or Gallery in the sheet to keep the pictures.')
+        ? (result.omitted ? `${result.count} pictures sent to the Gallery sheet — filter to fewer products to save the rest.` : 'On iPhone choose Save Image or Save Images, not Save to Files. On other phones choose Photos or Gallery.')
         : 'Pictures downloaded. This browser has no Gallery sheet.');
     } catch (error) {
       if (!isGalleryShareCancelled(error)) toast.error(error instanceof Error && error.message ? error.message : 'Could not open the Gallery sheet. Use Download images instead.');
@@ -172,7 +173,7 @@ const SizeCheckPage = () => {
             Save to Gallery
           </Button>
           <p className="w-full text-xs text-muted-foreground" role="status">
-            {progress || (currentPictures ? 'Ready — tap Download images to download directly. Save to Gallery opens your phone sheet so you can pick Photos or Gallery.' : currentFile ? 'Ready — tap Download to save your file.' : 'Prepare images — no ZIP saves separate pictures. Save to Gallery puts the pictures in your phone Gallery. Both options include only products shown by your filters.')}
+            {progress || (currentPictures ? 'Ready — tap Download images or Save to Gallery. On iPhone choose Save Image / Save Images, not Save to Files (up to 20 images per tap).' : currentFile ? 'Ready — tap Download. On iPhone choose Save Image to keep a picture in Photos; ZIPs remain files.' : 'Prepare pictures first, then tap again to save. On iPhone choose Save Image / Save Images to keep pictures in Photos, not Files. Only filtered products are included.')}
           </p>
         </div>
 

@@ -10,6 +10,52 @@ const rows = [
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 describe('product picture downloads', () => {
+  it('opens the iPhone Photos sheet for individual images and promotion JPEGs instead of downloading to Files', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { userAgent: 'iPhone', canShare: () => true, share });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    await savePictureFile(new Blob(['jpeg'], { type: 'image/jpeg' }), 'promotion.jpg');
+    expect(share.mock.calls[0][0].files[0].name).toBe('promotion.jpg');
+    expect(click).not.toHaveBeenCalled();
+  });
+
+  it('hands separate iPhone pictures together to Photos without file downloads', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { userAgent: 'iPhone', canShare: () => true, share });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    await saveSeparatePictureFiles(rows.map(row => ({ blob: new Blob(['png'], { type: 'image/png' }), filename: `${row.id}.png` })));
+    expect(share.mock.calls[0][0].files.map((file: File) => file.name)).toEqual(['one.png', 'two.png']);
+    expect(click).not.toHaveBeenCalled();
+  });
+
+  it('never falls back to Files when iPhone Photos sharing is unavailable or cancelled', async () => {
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    vi.stubGlobal('navigator', { userAgent: 'iPhone' });
+    const blob = new Blob(['jpeg'], { type: 'image/jpeg' });
+    await expect(savePictureFile(blob, 'one.jpg')).rejects.toThrow('Images have not been sent to Files');
+    vi.stubGlobal('navigator', { userAgent: 'iPhone', canShare: () => true, share: vi.fn().mockRejectedValue(new DOMException('Cancelled', 'AbortError')) });
+    await expect(savePictureFile(blob, 'one.jpg')).rejects.toMatchObject({ name: 'AbortError' });
+    expect(click).not.toHaveBeenCalled();
+  });
+
+  it('does not silently omit iPhone pictures beyond the per-tap limit', async () => {
+    const share = vi.fn();
+    vi.stubGlobal('navigator', { userAgent: 'iPhone', canShare: () => true, share });
+    await expect(saveSeparatePictureFiles(Array.from({ length: 21 }, () => ({ blob: new Blob(['jpeg'], { type: 'image/jpeg' }), filename: 'one.jpg' })))).rejects.toThrow('20 pictures or fewer');
+    expect(share).not.toHaveBeenCalled();
+  });
+
+  it('keeps ZIPs as direct downloads on iPhone', async () => {
+    vi.useFakeTimers();
+    const share = vi.fn();
+    vi.stubGlobal('navigator', { userAgent: 'iPhone', canShare: () => true, share });
+    vi.stubGlobal('URL', { createObjectURL: () => 'blob:zip', revokeObjectURL: vi.fn() });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    await savePictureFile(new Blob(['zip'], { type: 'application/zip' }), 'pictures.zip');
+    expect(click).toHaveBeenCalledOnce();
+    expect(share).not.toHaveBeenCalled();
+  });
+
   it('prepares separate original images only for filtered products without creating a ZIP', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, blob: async () => new NodeBlob(['picture'], { type: 'image/png' }) }));
     const pictures = await prepareSeparateProductPictures([rows[1]]);

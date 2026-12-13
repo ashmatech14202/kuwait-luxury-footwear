@@ -39,3 +39,4 @@
 ## Size Check Save to Gallery
 - [x] Add a separate Save to Gallery action for filtered product pictures and promotion JPEGs, capped at twenty per tap with a direct-download fallback.
 - [x] Test the helper and verify both buttons in the live admin page (twenty pictures and twenty JPEGs handed to the phone sheet with the expected messages; fifteen tests pass).
+- [x] Restore iPhone image Download actions to the Photos sheet, prevent fallback to Files, and prepare Gallery images before a fresh save click (20 tests pass; original image, Gallery two-tap flow and promotion JPEG verified with simulated iPhone sharing; actual iPhone Photos storage not checked).

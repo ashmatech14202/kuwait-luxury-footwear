@@ -36,11 +36,25 @@ export async function prepareProductPictures(rows: SizeCheckRow[], onProgress: (
 }
 
 export async function saveSeparatePictureFiles(pictures: Array<{ blob: Blob; filename: string }>) {
+  if (isAppleMobileDevice()) {
+    if (pictures.length > GALLERY_SHARE_LIMIT) throw new Error('On iPhone, filter to 20 pictures or fewer, or save each picture separately. Choose Save Images in the sheet, not Save to Files.');
+    await savePicturesToGallery(pictures);
+    return;
+  }
   for (const picture of pictures) downloadPictureBlob(picture.blob, picture.filename);
 }
 
 export async function savePictureFile(blob: Blob, filename: string) {
+  if (isAppleMobileDevice() && blob.type.startsWith('image/')) {
+    await savePicturesToGallery([{ blob, filename }]);
+    return;
+  }
   downloadPictureBlob(blob, filename);
+}
+
+export function isAppleMobileDevice(): boolean {
+  return typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/i.test(navigator.userAgent || '')
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 }
 
 function downloadPictureBlob(blob: Blob, filename: string) {
@@ -93,6 +107,7 @@ export async function savePicturesToGallery(pictures: GalleryPicture[]): Promise
     await navigator.share({ files, title: 'SRK Collection pictures' });
     return { shared: true, count: batch.length, omitted: pictures.length - batch.length };
   }
+  if (isAppleMobileDevice()) throw new Error('Photos saving is unavailable here. Open this page in Safari and tap again. Images have not been sent to Files.');
   for (const picture of pictures) downloadPictureBlob(picture.blob, picture.filename);
   return { shared: false, count: pictures.length, omitted: 0 };
 }

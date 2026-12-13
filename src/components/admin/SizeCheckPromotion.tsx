@@ -33,7 +33,7 @@ export default function SizeCheckPromotion({ products, filterKey }: { products: 
     finally { setBusy(false); setProgress(''); }
   }
   function download(file: Picture) {
-    void savePictureFile(file.blob, file.filename).catch(() => toast.error('Could not save JPEG. Please try again.'));
+    void savePictureFile(file.blob, file.filename).catch(error => { if (!isGalleryShareCancelled(error)) toast.error(error instanceof Error ? error.message : 'Could not save JPEG. Please try again.'); });
   }
 
   async function saveToGallery() {
@@ -41,10 +41,10 @@ export default function SizeCheckPromotion({ products, filterKey }: { products: 
     try {
       const result = await savePicturesToGallery(currentFiles);
       toast.success(result.shared
-        ? (result.omitted ? `${result.count} JPEGs sent to the Gallery sheet — create fewer JPEGs to save the rest.` : 'Choose Photos or Gallery in the sheet to keep the JPEGs.')
+        ? (result.omitted ? `${result.count} JPEGs sent to the Gallery sheet — create fewer JPEGs to save the rest.` : 'On iPhone choose Save Image or Save Images, not Save to Files. On other phones choose Photos or Gallery.')
         : 'JPEGs downloaded. This browser has no Gallery sheet.');
     } catch (error) {
-      if (!isGalleryShareCancelled(error)) toast.error('Could not open the Gallery sheet. Use Download all JPEGs instead.');
+      if (!isGalleryShareCancelled(error)) toast.error(error instanceof Error ? error.message : 'Could not open the Gallery sheet. Please try again.');
     } finally { setBusy(false); }
   }
 
@@ -81,13 +81,13 @@ export default function SizeCheckPromotion({ products, filterKey }: { products: 
           {currentFiles.length > 0 && (
             <>
               <div className="flex flex-wrap items-center gap-3">
-                <Button onClick={() => void saveSeparatePictureFiles(currentFiles).catch(() => toast.error('Could not save all JPEGs. Use the individual download buttons.'))}>
+                <Button onClick={() => void saveSeparatePictureFiles(currentFiles).catch(error => { if (!isGalleryShareCancelled(error)) toast.error(error instanceof Error ? error.message : 'Could not save all JPEGs. Use the individual download buttons.'); })}>
                   <Download className="mr-2 h-4 w-4" />Download all JPEGs ({currentFiles.length})
                 </Button>
                 <Button variant="outline" onClick={() => void saveToGallery()}>
                   <ImagePlus className="mr-2 h-4 w-4" />Save JPEGs to Gallery
                 </Button>
-                <p className="text-xs text-muted-foreground">Downloads directly — no ZIP or share menu. Save JPEGs to Gallery opens your phone's sheet so you can pick Photos or Gallery.</p>
+                <p className="text-xs text-muted-foreground">On iPhone, Download and Save JPEGs to Gallery open the sheet: choose Save Image / Save Images, not Save to Files (up to 20 per tap). Other devices download directly.</p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {currentFiles.map((file, index) => (

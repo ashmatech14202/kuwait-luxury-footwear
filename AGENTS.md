@@ -3,7 +3,7 @@
 - Share product autocomplete through ProductSearchInput and the tested name-ranking helper; pass each page's existing catalog so customer suggestions never expose inactive admin products.
 
 - Build Size Check picture exports from the displayed filtered rows, using unique product-based filenames and an explicit ready-to-download click to preserve mobile browser activation.
-- Reuse original-image preparation for ZIP and separate Size Check downloads; download prepared blobs directly without invoking file sharing, and explain browser multi-download permission.
+- Reuse original-image preparation for ZIP and separate Size Check downloads; iOS image downloads use the Photos share sheet from a ready-file click, while other devices and ZIPs download directly.
 - Render Size Check promotion JPEGs from filtered catalog data with the canvas helper, paginate without dropping products, and invalidate previews when filters, prices, sizes or design options change; preserve exact catalog text and explicit download clicks.
 
 - Share product purchase actions between the inline desktop layout and the mobile safe-area bottom bar; omit the mobile navigation on product routes so it cannot cover purchase controls.
@@ -16,4 +16,4 @@
 - Keep Capacitor sandbox live reload opt-in so App Store builds use bundled `dist` assets instead of depending on the preview.
 - Resolve admin order driver profiles and settlement cards against the refreshed active-driver list, not historical order snapshots; preserve stored order and financial history when a driver leaves.
 - Keep advertising spend in the append-only dated KD ledger with one separately confirmed legacy opening balance; use the shared summary for all lifetime order/pair averages and never add legacy monthly reports to the opening total.
-- Keep Gallery saving in the tested `savePicturesToGallery` helper: share prepared pictures to the phone's Photos/Gallery sheet in batches capped at `GALLERY_SHARE_LIMIT`, fall back to direct downloads when the browser cannot share, and leave the plain Download buttons share-free.
+- Keep Gallery saving in the tested `savePicturesToGallery` helper with `GALLERY_SHARE_LIMIT`; do not fall back to Files on iOS when sharing is unavailable, and prepare images before a separate save click to preserve Safari user activation.
