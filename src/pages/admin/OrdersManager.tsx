@@ -706,7 +706,7 @@ const OrdersManager = () => {
                       if (!digits) return null;
                       const wa = digits.length === 8 ? `965${digits}` : digits;
                       const msg = encodeURIComponent(
-                        `Hello ${order.customer_name || ''}, this is your delivery driver from SRK Collection regarding order #${(order.order_number || order.id?.slice(0, 8) || '').toString()}. I'm on the way with your order.`
+                        `Hello ${order.customer_name || ''}, this is ${activeDriver?.name || 'your delivery driver'} from SRK Collection regarding order #${(order.order_number || order.id?.slice(0, 8) || '').toString()}. I'm on the way with your order.\n\n📍 *Please send your location.*\nYou can share your WhatsApp location or a Google Maps link so I can reach you easily.`
                       );
                       return (
                         <a
