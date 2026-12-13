@@ -6,6 +6,7 @@
 - [x] Verify customer English/Arabic and mobile touch selection, plus Size Check, Products and Supplier Order AI. Best Sellers, Product Views, category product picker and order picker were not exercised in the running app because the current account lacks their section access; shared selection logic is tested.
 
 ## Size Check downloads
+- [x] Show product prices in KWD and verify filtered separate-image downloads without ZIP (six original images saved; mobile three-column layout and stale-filter invalidation checked; nine tests pass).
 - [x] Show three product cards per row with compact sizes (desktop and mobile verified).
 - [x] Download individual pictures and a ZIP containing only current filtered products.
 - [x] Test filter-scoped exports and verify downloads in the running admin page (filtered ZIP with six pictures and individual original image saved; seven tests pass).

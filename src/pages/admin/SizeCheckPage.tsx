@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { Download, Loader2, Package, Ruler, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { prepareProductPicture, prepareProductPictures, savePictureFile } from '@/lib/product-picture-download';
+import { prepareProductPicture, prepareProductPictures, prepareSeparateProductPictures, saveSeparatePictureFiles, savePictureFile } from '@/lib/product-picture-download';
 import type { SizeCheckRow } from '@/lib/size-check';
 import { useProducts } from '@/hooks/useDatabase';
 import { useAllVariationsForProducts } from '@/hooks/useProductVariations';
@@ -18,6 +18,7 @@ const SizeCheckPage = () => {
   const [preparing, setPreparing] = useState<string | null>(null);
   const [progress, setProgress] = useState('');
   const [readyFile, setReadyFile] = useState<{ blob: Blob; filename: string; scope: string; key: string } | null>(null);
+  const [readyPictures, setReadyPictures] = useState<{ files: Array<{ blob: Blob; filename: string }>; key: string } | null>(null);
   const { data: categories = [] } = useCategories();
   const { data: productCategoryLinks = [] } = useAllProductCategories();
   const { data: products = [], isLoading: productsLoading } = useProducts();
@@ -58,6 +59,25 @@ const SizeCheckPage = () => {
   const isLoading = productsLoading || (productIds.length > 0 && variationsLoading);
   const filterKey = JSON.stringify([search, categoryFilter, sizeFilter, filteredRows.map(row => [row.id, row.image])]);
   const currentFile = readyFile?.key === filterKey ? readyFile : null;
+  const currentPictures = readyPictures?.key === filterKey ? readyPictures.files : null;
+  const prices = useMemo(() => new Map(products.map(product => [product.id, Number(product.price)])), [products]);
+
+  const downloadSeparatePictures = async () => {
+    if (currentPictures) {
+      try { await saveSeparatePictureFiles(currentPictures); }
+      catch { toast.error('Could not save pictures. Try the individual Picture buttons.'); }
+      return;
+    }
+    setPreparing('separate');
+    setReadyPictures(null);
+    try {
+      const files = await prepareSeparateProductPictures(filteredRows, done => setProgress(`Preparing ${done} / ${filteredRows.length} pictures...`));
+      setReadyPictures({ files, key: filterKey });
+      toast.success('Pictures ready. Tap Download images to save without ZIP.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not prepare pictures.');
+    } finally { setPreparing(null); setProgress(''); }
+  };
 
   const prepareDownload = async (row?: SizeCheckRow) => {
     setPreparing(row?.id || 'all');
@@ -85,7 +105,7 @@ const SizeCheckPage = () => {
           <Ruler className="w-7 h-7 text-primary" /> Size Check
         </h1>
         <p className="font-body text-sm text-muted-foreground mt-1">
-          Product pictures, names and sizes currently in stock
+          Product pictures, names, prices and sizes currently in stock
         </p>
       </div>
 
@@ -122,8 +142,12 @@ const SizeCheckPage = () => {
             {preparing === 'all' ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Download className="h-4 w-4 mr-2" />}
             {currentFile?.scope === 'all' ? 'Download ZIP' : `Prepare pictures (${filteredRows.length})`}
           </Button>
+          <Button variant="outline" disabled={isLoading || !filteredRows.length || !!preparing} onClick={() => void downloadSeparatePictures()}>
+            {preparing === 'separate' ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Download className="h-4 w-4 mr-2" />}
+            {currentPictures ? `Download images (${currentPictures.length})` : `Prepare images — no ZIP (${filteredRows.length})`}
+          </Button>
           <p className="w-full text-xs text-muted-foreground" role="status">
-            {progress || (currentFile ? 'Ready — tap Download to save your file.' : 'Prepare pictures, then download. ZIP includes only the products shown by your filters.')}
+            {progress || (currentPictures ? 'Ready — tap Download images. Allow multiple downloads if your browser asks; on supported phones, choose Save to Files from the share menu.' : currentFile ? 'Ready — tap Download to save your file.' : 'Prepare images — no ZIP saves separate pictures. Both options include only products shown by your filters.')}
           </p>
         </div>
 
@@ -156,6 +180,9 @@ const SizeCheckPage = () => {
                   </div>
                   <div className="mt-2 font-body text-[11px] sm:text-sm font-semibold text-foreground break-words">
                     {row.name}
+                  </div>
+                  <div className="mt-1 font-body text-xs sm:text-sm font-bold text-primary" aria-label={`Price for ${row.name}`}>
+                    {prices.get(row.id)?.toFixed(3)} KWD
                   </div>
                   <div className="mt-2 mb-3">
                     <div className="flex flex-wrap gap-1" aria-label={`Available sizes for ${row.name}`}>

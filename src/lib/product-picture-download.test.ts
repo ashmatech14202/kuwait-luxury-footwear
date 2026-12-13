@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Blob as NodeBlob } from 'node:buffer';
 import JSZip from 'jszip';
-import { prepareProductPicture, prepareProductPictures } from './product-picture-download';
+import { prepareProductPicture, prepareProductPictures, prepareSeparateProductPictures, saveSeparatePictureFiles } from './product-picture-download';
 
 const rows = [
   { id: 'one', name: 'Same shoe', image: 'https://pictures.test/one.png', availableSizes: ['38'] },
@@ -10,6 +10,22 @@ const rows = [
 afterEach(() => vi.unstubAllGlobals());
 
 describe('product picture downloads', () => {
+  it('prepares separate original images only for filtered products without creating a ZIP', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, blob: async () => new NodeBlob(['picture'], { type: 'image/png' }) }));
+    const pictures = await prepareSeparateProductPictures([rows[1]]);
+    expect(pictures.map(picture => picture.filename)).toEqual(['Same-shoe-two.png']);
+    expect(pictures[0].blob.type).toBe('image/png');
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(rows[1].image);
+  });
+
+  it('offers all separate pictures together on phones supporting file sharing', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    vi.stubGlobal('navigator', { canShare: () => true, share });
+    await saveSeparatePictureFiles(rows.map(row => ({ blob: new Blob(['picture'], { type: 'image/png' }), filename: `${row.id}.png` })));
+    expect(share).toHaveBeenCalledOnce();
+    expect(share.mock.calls[0][0].files.map((file: File) => file.name)).toEqual(['one.png', 'two.png']);
+  });
   it('fetches only the filtered rows and keeps same-name products as separate pictures', async () => {
     vi.stubGlobal('Blob', NodeBlob);
     const fetchMock = vi.fn().mockImplementation(async () => new Response(new Uint8Array([1, 2, 3]), { headers: { 'Content-Type': 'image/png' } }));
