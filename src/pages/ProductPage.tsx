@@ -196,18 +196,18 @@ const ProductPage = () => {
 
   const sizeSelector = hasSizes && (
     <div role="group" aria-label={t('product.select_size')}>
-      <div className="mb-2 flex items-center justify-between gap-2 md:mb-3">
-        <h3 className="font-heading font-bold uppercase tracking-wider text-sm text-foreground">{t('product.select_size')}</h3>
+      <div className="mb-1.5 flex items-center justify-between gap-2 md:mb-3">
+        <h3 className="font-heading font-bold uppercase tracking-wider text-xs md:text-sm text-foreground">{t('product.select_size')}</h3>
         {selectedSize && <span className="font-body text-xs font-semibold text-neon md:hidden">{selectedSize}</span>}
       </div>
-      <div className="flex max-h-[25dvh] flex-wrap gap-2 overflow-y-auto md:max-h-none md:overflow-visible">
+      <div className="grid grid-cols-7 max-h-[20dvh] gap-1.5 overflow-y-auto md:flex md:flex-wrap md:gap-2 md:max-h-none md:overflow-visible">
         {sizeOptions.map(size => {
           const sizeOut = variations.length > 0 && (stockBySize[String(size)] ?? 0) <= 0;
           return (
             <button key={size} onClick={() => !sizeOut && setSelectedSize(size)}
               disabled={sizeOut} aria-pressed={selectedSize === size}
               title={sizeOut ? 'Out of stock' : ''}
-              className={`relative min-w-11 h-11 px-2 border font-body text-sm font-semibold rounded-lg md:w-12 md:h-12 md:rounded-sm transition-all ${selectedSize === size ? 'border-neon bg-neon text-accent-foreground glow-neon' : 'border-border text-foreground hover:border-neon/50'} ${sizeOut ? 'opacity-40 cursor-not-allowed line-through' : ''}`}>
+              className={`relative min-w-0 h-9 px-1 border font-body text-xs md:text-sm font-semibold rounded-md md:w-12 md:h-12 md:rounded-sm transition-all ${selectedSize === size ? 'border-neon bg-neon text-accent-foreground glow-neon' : 'border-border text-foreground hover:border-neon/50'} ${sizeOut ? 'opacity-40 cursor-not-allowed line-through' : ''}`}>
               {size}
             </button>
           );
@@ -250,12 +250,12 @@ const ProductPage = () => {
     <>
       <Button onClick={handleBuyNow}
         disabled={variationStock !== null && variationStock <= 0}
-        className="h-14 min-w-0 w-full gap-2 rounded-xl bg-neon px-3 font-body text-sm font-bold text-accent-foreground hover:bg-neon-glow whitespace-normal md:h-12 md:rounded-sm md:bg-primary md:text-primary-foreground md:hover:bg-primary/90">
+        className="h-11 min-w-0 w-full gap-2 rounded-lg bg-neon px-3 font-body text-sm font-bold text-accent-foreground hover:bg-neon-glow whitespace-normal md:h-12 md:rounded-sm md:bg-primary md:text-primary-foreground md:hover:bg-primary/90">
         {t('product.buy_now')}
         <ArrowRight className="rtl:rotate-180" />
       </Button>
       <Button asChild variant="whatsapp"
-        className="h-14 min-w-0 w-full gap-2 rounded-xl px-3 font-body text-xs font-bold whitespace-normal md:h-12 md:rounded-sm md:text-sm">
+        className="h-11 min-w-0 w-full gap-2 rounded-lg px-2 font-body text-xs font-bold whitespace-normal md:h-12 md:rounded-sm md:text-sm">
         <a
           href={`https://wa.me/${((settings as any)?.whatsapp_number || '96590993896').replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hi! I'd like to order:\n\nProduct: ${product.name}\nBrand: ${product.brand}\nSize: ${selectedSize || 'Not selected'}\nColor: ${selectedColor || 'Not selected'}\nQuantity: ${quantity}\nPrice: ${displayPrice} KWD\n\nPlease confirm my order. Thank you!`)}`}
           target="_blank" rel="noopener noreferrer">
@@ -269,20 +269,22 @@ const ProductPage = () => {
   return (
     <div className="min-h-screen bg-background pb-[calc(var(--product-order-bar-height,5.5rem)+1rem)] md:pb-0">
       <Navbar />
-      <div className="pt-20 lg:pt-24">
-        <div className="container mx-auto px-4 lg:px-8 py-8">
-          <div className="flex items-center gap-2 font-body text-sm text-muted-foreground mb-8">
+      <div className="pt-16 md:pt-20 lg:pt-24">
+        <div className="container mx-auto px-4 lg:px-8 py-3 md:py-8">
+          <div className="flex items-center gap-2 font-body text-xs md:text-sm text-muted-foreground mb-3 md:mb-8">
             <Link to="/" className="hover:text-foreground transition-colors">{t('nav.home')}</Link><span>/</span>
             <Link to="/shop" className="hover:text-foreground transition-colors">{t('nav.shop')}</Link><span>/</span>
-            <span className="text-foreground">{product.name}</span>
+            <span className="hidden md:inline text-foreground">{product.name}</span>
           </div>
 
-          <div className="grid lg:grid-cols-2 gap-12 lg:gap-16">
+          <h1 className="heading-display text-xl leading-tight font-bold mb-3 text-foreground md:hidden">{product.name}</h1>
+          <div className="grid lg:grid-cols-2 gap-4 md:gap-12 lg:gap-16">
             <div>
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
                 onClick={() => setZoomOpen(true)}
-                className="relative aspect-square bg-card overflow-hidden rounded-lg border border-border mb-4 cursor-zoom-in group">
-                <img src={galleryImages[selectedImage]} alt={product.name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                data-testid="product-main-image"
+                className="relative h-[min(34dvh,20rem)] md:h-auto md:aspect-square bg-card overflow-hidden rounded-lg border border-border mb-2 md:mb-4 cursor-zoom-in group">
+                <img src={galleryImages[selectedImage]} alt={product.name} className="w-full h-full object-contain md:object-cover transition-transform duration-500 md:group-hover:scale-105" />
                 <div className="absolute top-3 right-3 bg-background/90 backdrop-blur-sm border border-border rounded-full w-9 h-9 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                   <svg className="w-4 h-4 text-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6m-3-3h6"/></svg>
                 </div>
@@ -291,7 +293,7 @@ const ProductPage = () => {
                 <div className="flex gap-2 overflow-x-auto pb-2">
                   {galleryImages.map((img, i) => (
                     <button key={i} onClick={() => setSelectedImage(i)}
-                      className={`w-20 h-20 shrink-0 rounded-md overflow-hidden border-2 transition-all ${selectedImage === i ? 'border-primary ring-2 ring-primary/20' : 'border-border hover:border-primary/50'}`}>
+                      className={`w-10 h-10 md:w-20 md:h-20 shrink-0 rounded-md overflow-hidden border-2 transition-all ${selectedImage === i ? 'border-primary ring-2 ring-primary/20' : 'border-border hover:border-primary/50'}`}>
                       <img src={img} alt="" className="w-full h-full object-cover" />
                     </button>
                   ))}
@@ -301,7 +303,7 @@ const ProductPage = () => {
 
             <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 }}>
               
-              <h1 className="heading-display text-3xl md:text-5xl font-bold mt-1 mb-4 text-foreground">{product.name}</h1>
+              <h1 className="hidden md:block heading-display text-3xl md:text-5xl font-bold mt-1 mb-4 text-foreground">{product.name}</h1>
 
               <div className="flex items-center gap-3 mb-6">
                 <div className="flex gap-0.5">
@@ -421,7 +423,7 @@ const ProductPage = () => {
         alt={product.name}
       />
       <Footer />
-      <div ref={orderBarRef} aria-label="Product order options" data-testid="product-order-bar" className="fixed inset-x-0 bottom-0 z-40 space-y-3 rounded-t-2xl border-t border-border bg-background px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_20px_hsl(var(--foreground)/0.08)] md:hidden">
+      <div ref={orderBarRef} aria-label="Product order options" data-testid="product-order-bar" className="fixed inset-x-0 bottom-0 z-40 space-y-2 rounded-t-xl border-t border-border bg-background px-4 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-4px_20px_hsl(var(--foreground)/0.08)] md:hidden">
         {sizeSelector}
         <div className="grid grid-cols-2 gap-3">{orderActions}</div>
       </div>
