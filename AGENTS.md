@@ -16,3 +16,4 @@
 - Keep Capacitor sandbox live reload opt-in so App Store builds use bundled `dist` assets instead of depending on the preview.
 - Resolve admin order driver profiles and settlement cards against the refreshed active-driver list, not historical order snapshots; preserve stored order and financial history when a driver leaves.
 - Keep advertising spend in the append-only dated KD ledger with one separately confirmed legacy opening balance; use the shared summary for all lifetime order/pair averages and never add legacy monthly reports to the opening total.
+- Keep Gallery saving in the tested `savePicturesToGallery` helper: share prepared pictures to the phone's Photos/Gallery sheet in batches capped at `GALLERY_SHARE_LIMIT`, fall back to direct downloads when the browser cannot share, and leave the plain Download buttons share-free.

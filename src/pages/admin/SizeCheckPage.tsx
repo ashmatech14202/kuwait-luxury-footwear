@@ -1,10 +1,10 @@
 import ProductSearchInput from '@/components/ProductSearchInput';
 import SizeCheckPromotion from '@/components/admin/SizeCheckPromotion';
 import { useMemo, useState } from 'react';
-import { Download, Loader2, Package, Ruler, Search } from 'lucide-react';
+import { Download, ImagePlus, Loader2, Package, Ruler, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { prepareProductPicture, prepareProductPictures, prepareSeparateProductPictures, saveSeparatePictureFiles, savePictureFile } from '@/lib/product-picture-download';
+import { isGalleryShareCancelled, prepareProductPicture, prepareProductPictures, prepareSeparateProductPictures, savePicturesToGallery, saveSeparatePictureFiles, savePictureFile } from '@/lib/product-picture-download';
 import type { SizeCheckRow } from '@/lib/size-check';
 import { useProducts } from '@/hooks/useDatabase';
 import { useAllVariationsForProducts } from '@/hooks/useProductVariations';
@@ -20,6 +20,7 @@ const SizeCheckPage = () => {
   const [progress, setProgress] = useState('');
   const [readyFile, setReadyFile] = useState<{ blob: Blob; filename: string; scope: string; key: string } | null>(null);
   const [readyPictures, setReadyPictures] = useState<{ files: Array<{ blob: Blob; filename: string }>; key: string } | null>(null);
+  const [galleryBusy, setGalleryBusy] = useState(false);
   const { data: categories = [] } = useCategories();
   const { data: productCategoryLinks = [] } = useAllProductCategories();
   const { data: products = [], isLoading: productsLoading } = useProducts();
@@ -99,6 +100,23 @@ const SizeCheckPage = () => {
     if (currentFile) void savePictureFile(currentFile.blob, currentFile.filename).catch(() => toast.error('Could not save the file. Please try again.'));
   };
 
+  const saveToGallery = async () => {
+    setGalleryBusy(true);
+    try {
+      const pictures = currentPictures ?? await prepareSeparateProductPictures(
+        filteredRows,
+        done => setProgress(`Preparing ${done} / ${filteredRows.length} pictures...`),
+      );
+      if (!currentPictures) setReadyPictures({ files: pictures, key: filterKey });
+      const result = await savePicturesToGallery(pictures);
+      toast.success(result.shared
+        ? (result.omitted ? `${result.count} pictures sent to the Gallery sheet — filter to fewer products to save the rest.` : 'Choose Photos or Gallery in the sheet to keep the pictures.')
+        : 'Pictures downloaded. This browser has no Gallery sheet.');
+    } catch (error) {
+      if (!isGalleryShareCancelled(error)) toast.error(error instanceof Error && error.message ? error.message : 'Could not open the Gallery sheet. Use Download images instead.');
+    } finally { setGalleryBusy(false); setProgress(''); }
+  };
+
   return (
     <div>
       <div className="mb-6">
@@ -149,8 +167,12 @@ const SizeCheckPage = () => {
             {preparing === 'separate' ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Download className="h-4 w-4 mr-2" />}
             {currentPictures ? `Download images (${currentPictures.length})` : `Prepare images — no ZIP (${filteredRows.length})`}
           </Button>
+          <Button variant="outline" disabled={isLoading || !filteredRows.length || !!preparing || galleryBusy} onClick={() => void saveToGallery()}>
+            {galleryBusy ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <ImagePlus className="h-4 w-4 mr-2" />}
+            Save to Gallery
+          </Button>
           <p className="w-full text-xs text-muted-foreground" role="status">
-            {progress || (currentPictures ? 'Ready — tap Download images to download directly. Allow multiple downloads if your browser asks.' : currentFile ? 'Ready — tap Download to save your file.' : 'Prepare images — no ZIP saves separate pictures. Both options include only products shown by your filters.')}
+            {progress || (currentPictures ? 'Ready — tap Download images to download directly. Save to Gallery opens your phone sheet so you can pick Photos or Gallery.' : currentFile ? 'Ready — tap Download to save your file.' : 'Prepare images — no ZIP saves separate pictures. Save to Gallery puts the pictures in your phone Gallery. Both options include only products shown by your filters.')}
           </p>
         </div>
 

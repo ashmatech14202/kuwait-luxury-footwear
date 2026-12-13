@@ -3,7 +3,7 @@ import { ImagePlus, Download, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { preparePromotionJpegs, type PromotionProduct, type PromotionPageSize } from '@/lib/size-check-promotion';
-import { savePictureFile, saveSeparatePictureFiles } from '@/lib/product-picture-download';
+import { isGalleryShareCancelled, savePictureFile, savePicturesToGallery, saveSeparatePictureFiles } from '@/lib/product-picture-download';
 
 type Picture = { blob: Blob; filename: string };
 
@@ -34,6 +34,18 @@ export default function SizeCheckPromotion({ products, filterKey }: { products: 
   }
   function download(file: Picture) {
     void savePictureFile(file.blob, file.filename).catch(() => toast.error('Could not save JPEG. Please try again.'));
+  }
+
+  async function saveToGallery() {
+    setBusy(true);
+    try {
+      const result = await savePicturesToGallery(currentFiles);
+      toast.success(result.shared
+        ? (result.omitted ? `${result.count} JPEGs sent to the Gallery sheet — create fewer JPEGs to save the rest.` : 'Choose Photos or Gallery in the sheet to keep the JPEGs.')
+        : 'JPEGs downloaded. This browser has no Gallery sheet.');
+    } catch (error) {
+      if (!isGalleryShareCancelled(error)) toast.error('Could not open the Gallery sheet. Use Download all JPEGs instead.');
+    } finally { setBusy(false); }
   }
 
   return (
@@ -72,7 +84,10 @@ export default function SizeCheckPromotion({ products, filterKey }: { products: 
                 <Button onClick={() => void saveSeparatePictureFiles(currentFiles).catch(() => toast.error('Could not save all JPEGs. Use the individual download buttons.'))}>
                   <Download className="mr-2 h-4 w-4" />Download all JPEGs ({currentFiles.length})
                 </Button>
-                <p className="text-xs text-muted-foreground">Downloads directly — no ZIP or share menu. Allow multiple downloads if your browser asks.</p>
+                <Button variant="outline" onClick={() => void saveToGallery()}>
+                  <ImagePlus className="mr-2 h-4 w-4" />Save JPEGs to Gallery
+                </Button>
+                <p className="text-xs text-muted-foreground">Downloads directly — no ZIP or share menu. Save JPEGs to Gallery opens your phone's sheet so you can pick Photos or Gallery.</p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {currentFiles.map((file, index) => (

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Blob as NodeBlob } from 'node:buffer';
 import JSZip from 'jszip';
-import { prepareProductPicture, prepareProductPictures, prepareSeparateProductPictures, saveSeparatePictureFiles, savePictureFile } from './product-picture-download';
+import { canSaveToGallery, prepareProductPicture, prepareProductPictures, prepareSeparateProductPictures, savePicturesToGallery, saveSeparatePictureFiles, savePictureFile } from './product-picture-download';
 
 const rows = [
   { id: 'one', name: 'Same shoe', image: 'https://pictures.test/one.png', availableSizes: ['38'] },
@@ -70,5 +70,45 @@ describe('product picture downloads', () => {
   it('rejects unavailable images rather than silently producing an incomplete archive', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('missing', { status: 404 })));
     await expect(prepareProductPictures(rows)).rejects.toThrow('Could not download');
+  });
+
+  it('hands every prepared picture to the phone Gallery sheet when the browser supports it', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { canShare: (data: { files?: File[] }) => !!data.files?.length, share });
+    const result = await savePicturesToGallery([
+      { blob: new Blob(['one'], { type: 'image/png' }), filename: 'one.png' },
+      { blob: new Blob(['two'], { type: 'image/jpeg' }), filename: 'two.jpg' },
+    ]);
+    expect(result).toEqual({ shared: true, count: 2, omitted: 0 });
+    expect(share).toHaveBeenCalledOnce();
+    const [payload] = share.mock.calls[0] as [{ files: File[] }];
+    expect(payload.files.map(file => [file.name, file.type])).toEqual([['one.png', 'image/png'], ['two.jpg', 'image/jpeg']]);
+  });
+
+  it('sends at most twenty pictures to the Gallery sheet in one tap and reports the rest', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { canShare: (data: { files?: File[] }) => !!data.files?.length, share });
+    const pictures = Array.from({ length: 25 }, (_, index) => ({ blob: new Blob([`p${index}`], { type: 'image/jpeg' }), filename: `p${index}.jpg` }));
+    const result = await savePicturesToGallery(pictures);
+    expect(result).toEqual({ shared: true, count: 20, omitted: 5 });
+    const [payload] = share.mock.calls[0] as [{ files: File[] }];
+    expect(payload.files).toHaveLength(20);
+    expect(payload.files[19].name).toBe('p19.jpg');
+  });
+
+  it('downloads pictures directly when the browser has no Gallery sheet', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('navigator', {});
+    vi.stubGlobal('URL', { createObjectURL: vi.fn().mockReturnValue('blob:picture'), revokeObjectURL: vi.fn() });
+    const names: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () { names.push(this.download); });
+    const result = await savePicturesToGallery([{ blob: new Blob(['one'], { type: 'image/png' }), filename: 'one.png' }]);
+    expect(result).toEqual({ shared: false, count: 1, omitted: 0 });
+    expect(names).toEqual(['one.png']);
+  });
+
+  it('reports the Gallery sheet as unavailable when the browser cannot share files', () => {
+    vi.stubGlobal('navigator', {});
+    expect(canSaveToGallery()).toBe(false);
   });
 });

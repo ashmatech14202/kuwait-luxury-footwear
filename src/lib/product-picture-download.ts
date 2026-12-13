@@ -53,3 +53,50 @@ function downloadPictureBlob(blob: Blob, filename: string) {
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
+
+export type GalleryPicture = { blob: Blob; filename: string };
+
+function toGalleryFile(picture: GalleryPicture) {
+  return new File([picture.blob], picture.filename, { type: picture.blob.type || 'image/jpeg' });
+}
+
+function canShareFiles(files: File[]) {
+  return typeof navigator !== 'undefined'
+    && typeof navigator.share === 'function'
+    && typeof navigator.canShare === 'function'
+    && navigator.canShare({ files });
+}
+
+/** True when this browser can hand pictures to the phone's Photos/Gallery app. */
+export function canSaveToGallery(): boolean {
+  try {
+    return canShareFiles([new File([new Blob(['probe'], { type: 'image/png' })], 'probe.png', { type: 'image/png' })]);
+  } catch {
+    return false;
+  }
+}
+
+/** Phones reject share sheets carrying too many files at once, so one tap saves at most this many. */
+export const GALLERY_SHARE_LIMIT = 20;
+
+export type GallerySaveResult = { shared: boolean; count: number; omitted: number };
+
+/**
+ * Hands pictures to the phone so the customer can keep them in Photos/Gallery.
+ * Falls back to a plain download when the browser has no Gallery sheet.
+ */
+export async function savePicturesToGallery(pictures: GalleryPicture[]): Promise<GallerySaveResult> {
+  if (!pictures.length) throw new Error('No pictures to save.');
+  const batch = pictures.slice(0, GALLERY_SHARE_LIMIT);
+  const files = batch.map(toGalleryFile);
+  if (canShareFiles(files)) {
+    await navigator.share({ files, title: 'SRK Collection pictures' });
+    return { shared: true, count: batch.length, omitted: pictures.length - batch.length };
+  }
+  for (const picture of pictures) downloadPictureBlob(picture.blob, picture.filename);
+  return { shared: false, count: pictures.length, omitted: 0 };
+}
+
+export function isGalleryShareCancelled(error: unknown) {
+  return error instanceof Error && error.name === 'AbortError';
+}

@@ -35,3 +35,7 @@
 ## Total Revenue
 - [x] Count only delivered order amounts in Total Revenue; exclude cancelled orders.
 - [x] Test the rule and verify the dashboard and analytics figures (delivered-only sums confirmed on both pages).
+
+## Size Check Save to Gallery
+- [x] Add a separate Save to Gallery action for filtered product pictures and promotion JPEGs, capped at twenty per tap with a direct-download fallback.
+- [x] Test the helper and verify both buttons in the live admin page (twenty pictures and twenty JPEGs handed to the phone sheet with the expected messages; fifteen tests pass).
