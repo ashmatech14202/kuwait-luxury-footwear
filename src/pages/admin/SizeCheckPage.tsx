@@ -62,7 +62,7 @@ const SizeCheckPage = () => {
           </div>
         ) : (
           <div>
-            <div className="hidden md:grid md:grid-cols-[96px_minmax(0,1fr)_minmax(0,1.25fr)] border-b border-border bg-secondary/30">
+            <div className="hidden md:grid md:grid-cols-[208px_minmax(0,1fr)_minmax(0,1.25fr)] border-b border-border bg-secondary/30">
               <div className="p-4 font-heading text-xs uppercase tracking-wider text-muted-foreground">Picture</div>
               <div className="p-4 font-heading text-xs uppercase tracking-wider text-muted-foreground">Product Name</div>
               <div className="p-4 font-heading text-xs uppercase tracking-wider text-muted-foreground">Available Sizes</div>
@@ -72,13 +72,13 @@ const SizeCheckPage = () => {
                 <div
                   key={row.id}
                   data-testid="size-check-row"
-                  className="grid grid-cols-[64px_minmax(0,1fr)] md:grid-cols-[96px_minmax(0,1fr)_minmax(0,1.25fr)] gap-x-3 md:gap-x-0 border-b border-border last:border-0 hover:bg-secondary/30 transition-colors p-4 md:p-0"
+                  className="grid grid-cols-[120px_minmax(0,1fr)] md:grid-cols-[208px_minmax(0,1fr)_minmax(0,1.25fr)] gap-x-3 md:gap-x-0 border-b border-border last:border-0 hover:bg-secondary/30 transition-colors p-4 md:p-0"
                 >
                   <div className="md:p-4 self-center">
                     <img
                       src={row.image}
                       alt={row.name}
-                      className="w-16 h-16 rounded-md border border-border object-contain bg-secondary"
+                      className="w-[120px] h-[120px] md:w-44 md:h-44 rounded-lg border border-border object-contain bg-secondary"
                       loading="lazy"
                     />
                   </div>
