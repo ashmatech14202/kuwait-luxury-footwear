@@ -34,6 +34,7 @@ const buildTemplates = (order: DbOrder, siteName: string, whatsappNumber: string
     : `\n\n📲 *Save our number on WhatsApp* to get:\n✅ Instant updates on every order\n🆕 New collection alerts\n🔥 Exclusive discounts & offers\n— ${siteName}`;
   return {
     invoice,
+    driver_location: `Hello ${name}, 👋\n\nI'm ${driverName || '[Driver name]'}, your delivery driver from ${siteName}. I am on my way with your products for order ${num}. 🚚\n\nPlease send your WhatsApp location or a Google Maps location link so I can reach your delivery address easily. 📍${driverPhone ? `\n\nYou can contact me at ${driverPhone}.` : ''}\n\nThank you!`,
     pending: `Hi ${name},\n\nThank you for your order ${num} at ${siteName}!\nTotal: ${total}\n\nWe have received your order and will confirm it shortly.${saveNumberNote}`,
     confirmed: `Hi ${name},\n\nGreat news! Your order ${num} has been confirmed.\nTotal: ${total}\n\nWe will prepare it for shipping soon.${saveNumberNote}`,
     shipped: `Hi ${name},\n\nYour order ${num} has been shipped and is on the way! 🚚\nTotal: ${total}${hasDriver ? `\n\nYour delivery partner:\n👤 ${driverName || 'Driver'}${driverPhone ? `\n📞 ${driverPhone}` : ''}\n\nHe will contact you before delivery.` : '\n\nOur courier will contact you before delivery.'}${saveNumberNote}`,
@@ -66,6 +67,7 @@ const buildArabicTemplates = (order: DbOrder, siteName: string, whatsappNumber: 
     : `\n\n📲 *احفظ رقمنا على واتساب* لتصلك:\n✅ تحديثات فورية لكل طلب\n🆕 تنبيهات المجموعات الجديدة\n🔥 خصومات وعروض حصرية\n— ${siteName}`;
   return {
     invoice,
+    driver_location: `السلام عليكم ${name}، 👋\n\nأنا ${driverName || '[اسم المندوب]'}، مندوب التوصيل من ${siteName}. أنا في الطريق إليك ومعي منتجات طلبك ${num}. 🚚\n\nيرجى إرسال موقعك عبر واتساب أو رابط موقعك على خرائط Google حتى أتمكن من الوصول إلى عنوان التوصيل بسهولة. 📍${driverPhone ? `\n\nيمكنك التواصل معي على الرقم ${driverPhone}.` : ''}\n\nشكراً لك!`,
     pending: `مرحبا ${name}،\n\nشكراً لطلبك ${num} من ${siteName}!\nالإجمالي: ${total}\n\nلقد استلمنا طلبك وسنقوم بتأكيده قريباً.${saveNumberNote}`,
     confirmed: `مرحبا ${name}،\n\nأخبار رائعة! تم تأكيد طلبك ${num}.\nالإجمالي: ${total}\n\nسنقوم بتجهيزه للشحن قريباً.${saveNumberNote}`,
     shipped: `مرحبا ${name}،\n\nتم شحن طلبك ${num} وهو في الطريق إليك! 🚚\nالإجمالي: ${total}${hasDriver ? `\n\nمندوب التوصيل:\n👤 ${driverName || 'المندوب'}${driverPhone ? `\n📞 ${driverPhone}` : ''}\n\nسيتواصل معك قبل التوصيل.` : '\n\nسيتواصل معك المندوب قبل التوصيل.'}${saveNumberNote}`,
@@ -86,6 +88,7 @@ type TemplateKey = keyof ReturnType<typeof buildTemplates>;
 
 const templateLabels: Record<TemplateKey, { en: string; ar: string }> = {
   invoice: { en: '🧾 Invoice / Receipt', ar: '🧾 فاتورة' },
+  driver_location: { en: '📍 Driver: Request Location', ar: '📍 المندوب: طلب الموقع' },
   pending: { en: 'Order Received', ar: 'تم استلام الطلب' },
   confirmed: { en: 'Order Confirmed', ar: 'تم تأكيد الطلب' },
   shipped: { en: 'Order Shipped', ar: 'تم شحن الطلب' },
@@ -235,14 +238,22 @@ const SendWhatsAppDialog = ({ order, trigger }: Props) => {
           </div>
 
           <div>
-            <Label className="font-body text-xs">Message</Label>
+            <Label htmlFor={`order-whatsapp-message-${order.id}`} className="font-body text-xs">Message</Label>
             <Textarea
+              id={`order-whatsapp-message-${order.id}`}
               value={message}
               onChange={e => setMessage(e.target.value)}
               rows={10}
               className={`font-body text-sm ${lang === 'ar' ? 'text-right' : 'text-left'}`}
               dir={lang === 'ar' ? 'rtl' : 'ltr'}
             />
+            {templateKey === 'driver_location' && (
+              <p className="font-body text-xs text-muted-foreground mt-1">
+                {lang === 'ar'
+                  ? 'أرسل هذه الرسالة يدوياً عبر واتساب بعد تأكيد أن المندوب في الطريق. تحقق من اسم المندوب قبل الإرسال.'
+                  : 'Send this message manually through WhatsApp once the driver is on the way. Check the driver name before sending.'}
+              </p>
+            )}
             <p className="font-body text-xs text-muted-foreground mt-1">
               Opens WhatsApp with this message pre-filled. Tap "Send" inside WhatsApp to deliver.
             </p>
