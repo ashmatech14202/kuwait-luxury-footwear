@@ -24,6 +24,7 @@ import DatabaseExportPage from "./pages/admin/DatabaseExportPage.tsx";
 import AdminLoginPage from "./pages/admin/AdminLoginPage.tsx";
 import Dashboard from "./pages/admin/Dashboard.tsx";
 import ProductsManager from "./pages/admin/ProductsManager.tsx";
+import SizeCheckPage from "./pages/admin/SizeCheckPage.tsx";
 import OrdersManager from "./pages/admin/OrdersManager.tsx";
 import OrderDetailsPage from "./pages/admin/OrderDetailsPage.tsx";
 import CouponsManager from "./pages/admin/CouponsManager.tsx";
@@ -93,6 +94,7 @@ const App = () => (
               }>
                 <Route index element={<ProtectedAdminRoute permission="dashboard"><Dashboard /></ProtectedAdminRoute>} />
                 <Route path="products" element={<ProtectedAdminRoute permission="products"><ProductsManager /></ProtectedAdminRoute>} />
+                <Route path="size-check" element={<ProtectedAdminRoute permission="products"><SizeCheckPage /></ProtectedAdminRoute>} />
                 <Route path="orders" element={<ProtectedAdminRoute permission="orders"><OrdersManager /></ProtectedAdminRoute>} />
                 <Route path="orders/:id" element={<ProtectedAdminRoute permission="orders"><OrderDetailsPage /></ProtectedAdminRoute>} />
                 <Route path="categories" element={<ProtectedAdminRoute permission="categories"><CategoriesManager /></ProtectedAdminRoute>} />

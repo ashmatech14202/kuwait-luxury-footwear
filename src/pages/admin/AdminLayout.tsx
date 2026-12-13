@@ -1,5 +1,5 @@
 import { Link, Outlet, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Package, ShoppingCart, Tag, Image, Settings, Users, BarChart3, ChevronLeft, Menu, Megaphone, LogOut, FolderTree, UserSearch, Activity, Truck, MessageSquare, FileText, X, TrendingUp, Sparkles, UserCog, History, Send, Upload, Database, Rss, Eye, Wallet, MessagesSquare, Bell, DollarSign, Briefcase, CreditCard, PackagePlus, Shapes, Lock } from 'lucide-react';
+import { LayoutDashboard, Package, ShoppingCart, Tag, Image, Settings, Users, BarChart3, ChevronLeft, Menu, Megaphone, LogOut, FolderTree, UserSearch, Activity, Truck, MessageSquare, FileText, X, TrendingUp, Sparkles, UserCog, History, Send, Upload, Database, Rss, Eye, Wallet, MessagesSquare, Bell, DollarSign, Briefcase, CreditCard, PackagePlus, Shapes, Lock, Ruler } from 'lucide-react';
 import { useState } from 'react';
 import { useAdminAuth } from '@/hooks/useAdminAuth';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -9,6 +9,7 @@ import WhatsAppNotifier from '@/components/admin/WhatsAppNotifier';
 const navItems: { path: string; label: string; icon: any; exact?: boolean; permission?: string }[] = [
   { path: '/admin', label: 'Dashboard', icon: LayoutDashboard, exact: true, permission: 'dashboard' },
   { path: '/admin/products', label: 'Products', icon: Package, permission: 'products' },
+  { path: '/admin/size-check', label: 'Size Check', icon: Ruler, permission: 'products' },
   { path: '/admin/categories', label: 'Categories', icon: FolderTree, permission: 'categories' },
   { path: '/admin/item-types', label: 'Item Types', icon: Shapes, permission: 'product_types' },
   { path: '/admin/orders', label: 'Orders', icon: ShoppingCart, permission: 'orders' },
