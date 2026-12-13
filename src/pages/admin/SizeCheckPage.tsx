@@ -1,4 +1,5 @@
 import ProductSearchInput from '@/components/ProductSearchInput';
+import SizeCheckPromotion from '@/components/admin/SizeCheckPromotion';
 import { useMemo, useState } from 'react';
 import { Download, Loader2, Package, Ruler, Search } from 'lucide-react';
 import { toast } from 'sonner';
@@ -108,6 +109,8 @@ const SizeCheckPage = () => {
           Product pictures, names, prices and sizes currently in stock
         </p>
       </div>
+
+      <SizeCheckPromotion filterKey={filterKey} products={filteredRows.map(row => ({ ...row, price: prices.get(row.id) }))} />
 
       <div className="bg-card border border-border rounded-lg overflow-hidden">
         <div className="p-4 border-b border-border flex flex-col sm:flex-row sm:flex-wrap gap-3">

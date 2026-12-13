@@ -1,5 +1,10 @@
 # Requested storefront updates
 
+## Size Check promotion JPEGs
+- [x] Create branded promotion JPEGs from current filtered products with actual pictures, names, red KD prices and available sizes; default to nine products in three columns per page.
+- [x] Add editable heading, previews and individual/all JPEG download or supported phone sharing.
+- [x] Test page grouping and verify actual JPEG downloads, filter invalidation and mobile layout (10 tests pass; 18 filtered products exported as two nine-product JPEGs, mobile six-product JPEG saved; native phone share sheet not exercised).
+
 ## Product search suggestions
 - [x] Add shared type-ahead product-name suggestions with keyboard and touch selection (seven tests pass).
 - [x] Apply to all eight existing product search fields in the shop and admin, including Size Check and order creation; leave non-product searches unchanged.
