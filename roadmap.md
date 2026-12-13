@@ -1,5 +1,10 @@
 # Requested storefront updates
 
+## Size Check downloads
+- [x] Show three product cards per row with compact sizes (desktop and mobile verified).
+- [x] Download individual pictures and a ZIP containing only current filtered products.
+- [x] Test filter-scoped exports and verify downloads in the running admin page (filtered ZIP with six pictures and individual original image saved; seven tests pass).
+
 - [x] Add shoe, sock, lace-tying and shoe-care motion across the storefront, respecting reduced motion.
 - [x] Recommend available socks first after every website order; retain other recommendations.
 - [x] Test recommendation rules and verify desktop/mobile rendering (live-catalog recommendation view checked without placing a production order).

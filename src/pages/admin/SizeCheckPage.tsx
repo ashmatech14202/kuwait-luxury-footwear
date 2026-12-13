@@ -1,5 +1,9 @@
 import { useMemo, useState } from 'react';
-import { Loader2, Package, Ruler, Search } from 'lucide-react';
+import { Download, Loader2, Package, Ruler, Search } from 'lucide-react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { prepareProductPicture, prepareProductPictures, savePictureFile } from '@/lib/product-picture-download';
+import type { SizeCheckRow } from '@/lib/size-check';
 import { useProducts } from '@/hooks/useDatabase';
 import { useAllVariationsForProducts } from '@/hooks/useProductVariations';
 import { getInStockSizeRows } from '@/lib/size-check';
@@ -10,6 +14,9 @@ const SizeCheckPage = () => {
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [sizeFilter, setSizeFilter] = useState('all');
+  const [preparing, setPreparing] = useState<string | null>(null);
+  const [progress, setProgress] = useState('');
+  const [readyFile, setReadyFile] = useState<{ blob: Blob; filename: string; scope: string; key: string } | null>(null);
   const { data: categories = [] } = useCategories();
   const { data: productCategoryLinks = [] } = useAllProductCategories();
   const { data: products = [], isLoading: productsLoading } = useProducts();
@@ -48,6 +55,27 @@ const SizeCheckPage = () => {
   const selectClass = 'w-full sm:w-48 px-3 py-2 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary';
 
   const isLoading = productsLoading || (productIds.length > 0 && variationsLoading);
+  const filterKey = JSON.stringify([search, categoryFilter, sizeFilter, filteredRows.map(row => [row.id, row.image])]);
+  const currentFile = readyFile?.key === filterKey ? readyFile : null;
+
+  const prepareDownload = async (row?: SizeCheckRow) => {
+    setPreparing(row?.id || 'all');
+    setReadyFile(null);
+    setProgress('Preparing pictures...');
+    try {
+      const file = row ? await prepareProductPicture(row) : await prepareProductPictures(
+        filteredRows, done => setProgress(`Preparing ${done} / ${filteredRows.length} pictures...`),
+      );
+      setReadyFile({ ...file, scope: row?.id || 'all', key: filterKey });
+      toast.success('Picture download ready. Tap Download to save.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not prepare pictures. Please try again.');
+    } finally { setPreparing(null); setProgress(''); }
+  };
+
+  const saveReadyFile = () => {
+    if (currentFile) void savePictureFile(currentFile.blob, currentFile.filename).catch(() => toast.error('Could not save the file. Please try again.'));
+  };
 
   return (
     <div>
@@ -88,6 +116,13 @@ const SizeCheckPage = () => {
           {hasFilters && (
             <span className="self-center font-body text-xs text-muted-foreground">{filteredRows.length} products</span>
           )}
+          <Button className="sm:ml-auto" disabled={isLoading || !filteredRows.length || !!preparing} onClick={() => currentFile?.scope === 'all' ? saveReadyFile() : void prepareDownload()}>
+            {preparing === 'all' ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Download className="h-4 w-4 mr-2" />}
+            {currentFile?.scope === 'all' ? 'Download ZIP' : `Prepare pictures (${filteredRows.length})`}
+          </Button>
+          <p className="w-full text-xs text-muted-foreground" role="status">
+            {progress || (currentFile ? 'Ready — tap Download to save your file.' : 'Prepare pictures, then download. ZIP includes only the products shown by your filters.')}
+          </p>
         </div>
 
         {isLoading ? (
@@ -102,45 +137,42 @@ const SizeCheckPage = () => {
             </p>
           </div>
         ) : (
-          <div>
-            <div className="hidden md:grid md:grid-cols-[208px_minmax(0,1fr)_minmax(0,1.25fr)] border-b border-border bg-secondary/30">
-              <div className="p-4 font-heading text-xs uppercase tracking-wider text-muted-foreground">Picture</div>
-              <div className="p-4 font-heading text-xs uppercase tracking-wider text-muted-foreground">Product Name</div>
-              <div className="p-4 font-heading text-xs uppercase tracking-wider text-muted-foreground">Available Sizes</div>
-            </div>
-            <div>
+          <div className="grid grid-cols-3 gap-2 p-2 sm:gap-4 sm:p-4">
               {filteredRows.map(row => (
                 <div
                   key={row.id}
                   data-testid="size-check-row"
-                  className="grid grid-cols-[120px_minmax(0,1fr)] md:grid-cols-[208px_minmax(0,1fr)_minmax(0,1.25fr)] gap-x-3 md:gap-x-0 border-b border-border last:border-0 hover:bg-secondary/30 transition-colors p-4 md:p-0"
+                  className="min-w-0 flex flex-col rounded-lg border border-border bg-background p-2 sm:p-3"
                 >
-                  <div className="md:p-4 self-center">
+                  <div className="w-full">
                     <img
                       src={row.image}
                       alt={row.name}
-                      className="w-[120px] h-[120px] md:w-44 md:h-44 rounded-lg border border-border object-contain bg-secondary"
+                      className="w-full h-24 sm:h-40 rounded-md object-contain bg-secondary/30"
                       loading="lazy"
                     />
                   </div>
-                  <div className="md:p-4 self-center font-body text-sm font-medium text-foreground">
+                  <div className="mt-2 font-body text-[11px] sm:text-sm font-semibold text-foreground break-words">
                     {row.name}
                   </div>
-                  <div className="col-start-2 md:col-start-auto mt-3 md:mt-0 md:p-4 self-center">
-                    <div className="flex flex-wrap gap-2" aria-label={`Available sizes for ${row.name}`}>
+                  <div className="mt-2 mb-3">
+                    <div className="flex flex-wrap gap-1" aria-label={`Available sizes for ${row.name}`}>
                       {row.availableSizes.map(size => (
                         <span
                           key={size}
-                          className="inline-flex min-w-10 h-8 px-2.5 items-center justify-center rounded-md border border-primary/20 bg-primary/5 text-primary font-heading text-sm font-bold"
+                          className="inline-flex min-w-5 sm:min-w-7 h-6 px-1 items-center justify-center rounded border border-primary/20 bg-primary/5 text-primary font-heading text-[10px] sm:text-xs font-bold"
                         >
                           {size}
                         </span>
                       ))}
                     </div>
                   </div>
+                  <Button variant="outline" className="mt-auto w-full h-8 px-1 text-[10px] sm:text-xs" disabled={!!preparing} aria-label={`${currentFile?.scope === row.id ? 'Download' : 'Prepare'} picture for ${row.name}`} onClick={() => currentFile?.scope === row.id ? saveReadyFile() : void prepareDownload(row)}>
+                    {preparing === row.id ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : <Download className="h-3 w-3 mr-1" />}
+                    {currentFile?.scope === row.id ? 'Download' : 'Picture'}
+                  </Button>
                 </div>
               ))}
-            </div>
           </div>
         )}
       </div>
