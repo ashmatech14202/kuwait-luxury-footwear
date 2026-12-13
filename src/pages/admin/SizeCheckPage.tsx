@@ -181,7 +181,7 @@ const SizeCheckPage = () => {
                   <div className="mt-2 font-body text-[11px] sm:text-sm font-semibold text-foreground break-words">
                     {row.name}
                   </div>
-                  <div className="mt-1 font-body text-xs sm:text-sm font-bold text-primary" aria-label={`Price for ${row.name}`}>
+                  <div className="mt-1 font-body text-sm sm:text-base font-extrabold text-destructive" aria-label={`Price for ${row.name}`}>
                     {prices.get(row.id)?.toFixed(3)} KWD
                   </div>
                   <div className="mt-2 mb-3">
