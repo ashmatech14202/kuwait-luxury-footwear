@@ -36,20 +36,10 @@ export async function prepareProductPictures(rows: SizeCheckRow[], onProgress: (
 }
 
 export async function saveSeparatePictureFiles(pictures: Array<{ blob: Blob; filename: string }>) {
-  const files = pictures.map(picture => new File([picture.blob], picture.filename, { type: picture.blob.type }));
-  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files })) {
-    try { await navigator.share({ files, title: 'Product pictures' }); return; }
-    catch (error) { if ((error as DOMException).name === 'AbortError') return; }
-  }
   for (const picture of pictures) downloadPictureBlob(picture.blob, picture.filename);
 }
 
 export async function savePictureFile(blob: Blob, filename: string) {
-  const file = new File([blob], filename, { type: blob.type });
-  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: filename }); return; }
-    catch (error) { if ((error as DOMException).name === 'AbortError') return; }
-  }
   downloadPictureBlob(blob, filename);
 }
 

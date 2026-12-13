@@ -72,7 +72,7 @@ export default function SizeCheckPromotion({ products, filterKey }: { products: 
                 <Button onClick={() => void saveSeparatePictureFiles(currentFiles).catch(() => toast.error('Could not save all JPEGs. Use the individual download buttons.'))}>
                   <Download className="mr-2 h-4 w-4" />Download all JPEGs ({currentFiles.length})
                 </Button>
-                <p className="text-xs text-muted-foreground">No ZIP. Allow multiple downloads if asked. Supported phones offer sharing or Save to Files.</p>
+                <p className="text-xs text-muted-foreground">Downloads directly — no ZIP or share menu. Allow multiple downloads if your browser asks.</p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {currentFiles.map((file, index) => (

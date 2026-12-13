@@ -150,7 +150,7 @@ const SizeCheckPage = () => {
             {currentPictures ? `Download images (${currentPictures.length})` : `Prepare images — no ZIP (${filteredRows.length})`}
           </Button>
           <p className="w-full text-xs text-muted-foreground" role="status">
-            {progress || (currentPictures ? 'Ready — tap Download images. Allow multiple downloads if your browser asks; on supported phones, choose Save to Files from the share menu.' : currentFile ? 'Ready — tap Download to save your file.' : 'Prepare images — no ZIP saves separate pictures. Both options include only products shown by your filters.')}
+            {progress || (currentPictures ? 'Ready — tap Download images to download directly. Allow multiple downloads if your browser asks.' : currentFile ? 'Ready — tap Download to save your file.' : 'Prepare images — no ZIP saves separate pictures. Both options include only products shown by your filters.')}
           </p>
         </div>
 

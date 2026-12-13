@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Blob as NodeBlob } from 'node:buffer';
 import JSZip from 'jszip';
-import { prepareProductPicture, prepareProductPictures, prepareSeparateProductPictures, saveSeparatePictureFiles } from './product-picture-download';
+import { prepareProductPicture, prepareProductPictures, prepareSeparateProductPictures, saveSeparatePictureFiles, savePictureFile } from './product-picture-download';
 
 const rows = [
   { id: 'one', name: 'Same shoe', image: 'https://pictures.test/one.png', availableSizes: ['38'] },
   { id: 'two', name: 'Same shoe', image: 'https://pictures.test/two.png', availableSizes: ['40'] },
 ];
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 describe('product picture downloads', () => {
   it('prepares separate original images only for filtered products without creating a ZIP', async () => {
@@ -18,13 +18,32 @@ describe('product picture downloads', () => {
     expect(fetch).toHaveBeenCalledExactlyOnceWith(rows[1].image);
   });
 
-  it('offers all separate pictures together on phones supporting file sharing', async () => {
+  it('downloads every separate picture directly even on phones supporting sharing', async () => {
+    vi.useFakeTimers();
     const share = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
     vi.stubGlobal('navigator', { canShare: () => true, share });
+    vi.stubGlobal('URL', { createObjectURL: vi.fn().mockReturnValue('blob:picture'), revokeObjectURL: vi.fn() });
+    const names: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () { names.push(this.download); });
     await saveSeparatePictureFiles(rows.map(row => ({ blob: new Blob(['picture'], { type: 'image/png' }), filename: `${row.id}.png` })));
-    expect(share).toHaveBeenCalledOnce();
-    expect(share.mock.calls[0][0].files.map((file: File) => file.name)).toEqual(['one.png', 'two.png']);
+    expect(share).not.toHaveBeenCalled();
+    expect(names).toEqual(['one.png', 'two.png']);
+  });
+
+  it('downloads an individual picture or promotion JPEG without opening the share menu', async () => {
+    vi.useFakeTimers();
+    const share = vi.fn();
+    vi.stubGlobal('navigator', { canShare: () => true, share });
+    vi.stubGlobal('URL', { createObjectURL: vi.fn().mockReturnValue('blob:jpeg'), revokeObjectURL: vi.fn() });
+    const links: Array<{ name: string; href: string }> = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () { links.push({ name: this.download, href: this.href }); });
+    await savePictureFile(new Blob(['jpeg'], { type: 'image/jpeg' }), 'promotion.jpg');
+    expect(share).not.toHaveBeenCalled();
+    expect(links).toEqual([{ name: 'promotion.jpg', href: 'blob:jpeg' }]);
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(30_000);
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:jpeg');
   });
   it('fetches only the filtered rows and keeps same-name products as separate pictures', async () => {
     vi.stubGlobal('Blob', NodeBlob);
