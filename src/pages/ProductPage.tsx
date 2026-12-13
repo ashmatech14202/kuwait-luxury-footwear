@@ -19,6 +19,7 @@ import { toast } from 'sonner';
 import { useSeo, SITE_URL } from '@/lib/seo';
 import { isChinaProduct } from '@/lib/product-classification';
 import { SneakerMotion } from '@/components/SneakerMotion';
+import { Button } from '@/components/ui/button';
 
 
 const ProductPage = () => {
@@ -209,8 +210,36 @@ const ProductPage = () => {
     navigate('/checkout');
   };
 
+  const orderActions = (
+    <>
+      <Button onClick={handleBuyNow}
+        disabled={variationStock !== null && variationStock <= 0}
+        className="h-16 min-w-0 w-full rounded-sm px-2 font-body text-xs font-bold uppercase whitespace-normal md:h-12 md:text-sm">
+        {t('product.buy_now')}
+      </Button>
+      <Button asChild variant="whatsapp"
+        className="h-16 min-w-0 w-full flex-col gap-1 rounded-sm px-2 font-body text-xs font-bold uppercase whitespace-normal md:h-12 md:flex-row md:gap-2 md:text-sm">
+        <a
+          href={`https://wa.me/${((settings as any)?.whatsapp_number || '96590993896').replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hi! I'd like to order:\n\nProduct: ${product.name}\nBrand: ${product.brand}\nSize: ${selectedSize || 'Not selected'}\nColor: ${selectedColor || 'Not selected'}\nQuantity: ${quantity}\nPrice: ${displayPrice} KWD\n\nPlease confirm my order. Thank you!`)}`}
+          target="_blank" rel="noopener noreferrer">
+          <MessageCircle />
+          <span className="text-center leading-tight">Order on WhatsApp</span>
+        </a>
+      </Button>
+      {(settings as any)?.call_button_enabled && (settings as any)?.call_button_number && (
+        <Button asChild
+          className="h-16 min-w-0 w-full flex-col gap-1 rounded-sm px-2 font-body text-xs font-bold uppercase whitespace-normal md:h-12 md:flex-row md:gap-2 md:text-sm">
+          <a href={`tel:${String((settings as any).call_button_number).replace(/[^0-9+]/g, '')}`}>
+            <Phone />
+            <span className="text-center leading-tight">Call to Order</span>
+          </a>
+        </Button>
+      )}
+    </>
+  );
+
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-0">
       <Navbar />
       <div className="pt-20 lg:pt-24">
         <div className="container mx-auto px-4 lg:px-8 py-8">
@@ -334,31 +363,7 @@ const ProductPage = () => {
                 </button>
               </div>
 
-              <button onClick={handleBuyNow}
-                disabled={variationStock !== null && variationStock <= 0}
-                className="w-full h-12 bg-foreground text-background font-body text-sm font-bold tracking-wider uppercase hover:bg-foreground/90 transition-all duration-300 rounded-sm disabled:opacity-50 disabled:cursor-not-allowed mb-3">
-                {t('product.buy_now')}
-              </button>
-
-              <a
-                href={`https://wa.me/${((settings as any)?.whatsapp_number || '96590993896').replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hi! I'd like to order:\n\nProduct: ${product.name}\nBrand: ${product.brand}\nSize: ${selectedSize || 'Not selected'}\nColor: ${selectedColor || 'Not selected'}\nQuantity: ${quantity}\nPrice: ${displayPrice} KWD\n\nPlease confirm my order. Thank you!`)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full h-12 bg-[#25D366] text-white font-body text-sm font-bold tracking-wider uppercase hover:bg-[#20bd5a] transition-all duration-300 rounded-sm flex items-center justify-center gap-2 mb-8"
-              >
-                <MessageCircle className="w-5 h-5" />
-                Order on WhatsApp
-              </a>
-
-              {(settings as any)?.call_button_enabled && (settings as any)?.call_button_number && (
-                <a
-                  href={`tel:${String((settings as any).call_button_number).replace(/[^0-9+]/g, '')}`}
-                  className="w-full h-12 bg-primary text-primary-foreground font-body text-sm font-bold tracking-wider uppercase hover:bg-primary/90 transition-all duration-300 rounded-sm flex items-center justify-center gap-2 mb-8"
-                >
-                  <Phone className="w-5 h-5" />
-                  Call to Order
-                </a>
-              )}
+              <div className="hidden md:grid gap-3 mb-8">{orderActions}</div>
 
               <div className="space-y-3 border-t border-border pt-6">
                 {[
@@ -405,6 +410,9 @@ const ProductPage = () => {
         alt={product.name}
       />
       <Footer />
+      <div aria-label="Product order options" className="fixed inset-x-0 bottom-0 z-40 grid auto-cols-fr grid-flow-col gap-2 border-t border-border bg-background px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] md:hidden">
+        {orderActions}
+      </div>
     </div>
   );
 };

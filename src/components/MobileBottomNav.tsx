@@ -136,7 +136,7 @@ const MobileBottomNavInner = () => {
 
 const MobileBottomNav = () => {
   const { pathname } = useLocation();
-  if (pathname.startsWith('/admin')) return null;
+  if (pathname.startsWith('/admin') || pathname.startsWith('/product/')) return null;
   return <MobileBottomNavInner />;
 };
 
