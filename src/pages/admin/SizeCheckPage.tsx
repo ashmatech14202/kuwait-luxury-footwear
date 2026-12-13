@@ -3,9 +3,15 @@ import { Loader2, Package, Ruler, Search } from 'lucide-react';
 import { useProducts } from '@/hooks/useDatabase';
 import { useAllVariationsForProducts } from '@/hooks/useProductVariations';
 import { getInStockSizeRows } from '@/lib/size-check';
+import { useCategories } from '@/hooks/useCategories';
+import { useAllProductCategories } from '@/hooks/useProductCategories';
 
 const SizeCheckPage = () => {
   const [search, setSearch] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [sizeFilter, setSizeFilter] = useState('all');
+  const { data: categories = [] } = useCategories();
+  const { data: productCategoryLinks = [] } = useAllProductCategories();
   const { data: products = [], isLoading: productsLoading } = useProducts();
   const productIds = useMemo(() => products.map(product => product.id), [products]);
   const { data: variations = [], isLoading: variationsLoading } = useAllVariationsForProducts(productIds);
@@ -17,9 +23,29 @@ const SizeCheckPage = () => {
 
   const filteredRows = useMemo(() => {
     const query = search.trim().toLowerCase();
-    if (!query) return rows;
-    return rows.filter(row => row.name.toLowerCase().includes(query));
-  }, [rows, search]);
+    let categoryProductIds: Set<string> | null = null;
+    if (categoryFilter !== 'all') {
+      categoryProductIds = new Set(
+        productCategoryLinks.filter(link => link.category_id === categoryFilter).map(link => link.product_id),
+      );
+      for (const product of products as Array<{ id: string; category_id?: string | null }>) {
+        if (product.category_id === categoryFilter) categoryProductIds.add(product.id);
+      }
+    }
+    return rows.filter(row =>
+      (!query || row.name.toLowerCase().includes(query)) &&
+      (!categoryProductIds || categoryProductIds.has(row.id)) &&
+      (sizeFilter === 'all' || row.availableSizes.includes(sizeFilter)),
+    );
+  }, [rows, search, categoryFilter, sizeFilter, productCategoryLinks, products]);
+
+  const allSizes = useMemo(
+    () => Array.from(new Set(rows.flatMap(row => row.availableSizes)))
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })),
+    [rows],
+  );
+  const hasFilters = !!search || categoryFilter !== 'all' || sizeFilter !== 'all';
+  const selectClass = 'w-full sm:w-48 px-3 py-2 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary';
 
   const isLoading = productsLoading || (productIds.length > 0 && variationsLoading);
 
@@ -35,7 +61,7 @@ const SizeCheckPage = () => {
       </div>
 
       <div className="bg-card border border-border rounded-lg overflow-hidden">
-        <div className="p-4 border-b border-border">
+        <div className="p-4 border-b border-border flex flex-col sm:flex-row sm:flex-wrap gap-3">
           <div className="relative w-full sm:max-w-sm">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <input
@@ -47,6 +73,21 @@ const SizeCheckPage = () => {
               className="w-full pl-10 pr-4 py-2 border border-border bg-background rounded-md font-body text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
             />
           </div>
+          <select aria-label="Filter by category" value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)} className={selectClass}>
+            <option value="all">All categories</option>
+            {categories.map(category => (
+              <option key={category.id} value={category.id}>{category.name}</option>
+            ))}
+          </select>
+          <select aria-label="Filter by size" value={sizeFilter} onChange={e => setSizeFilter(e.target.value)} className={selectClass}>
+            <option value="all">All sizes</option>
+            {allSizes.map(size => (
+              <option key={size} value={size}>{size}</option>
+            ))}
+          </select>
+          {hasFilters && (
+            <span className="self-center font-body text-xs text-muted-foreground">{filteredRows.length} products</span>
+          )}
         </div>
 
         {isLoading ? (
@@ -57,7 +98,7 @@ const SizeCheckPage = () => {
           <div className="p-12 text-center">
             <Package className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
             <p className="font-body text-sm text-muted-foreground">
-              {search ? 'No in-stock product matches this search' : 'No products with available sizes found'}
+              {hasFilters ? 'No in-stock product matches these filters' : 'No products with available sizes found'}
             </p>
           </div>
         ) : (
