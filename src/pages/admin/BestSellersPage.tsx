@@ -1,3 +1,4 @@
+import ProductSearchInput from '@/components/ProductSearchInput';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -405,11 +406,12 @@ const BestSellersPage = () => {
       {/* Search */}
       <div className="relative mb-4">
         <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <input
+        <ProductSearchInput
+          products={products}
           type="text"
           placeholder="Search product or brand..."
           value={search}
-          onChange={e => setSearch(e.target.value)}
+          onValueChange={setSearch}
           className="w-full pl-11 pr-4 py-3 border border-border bg-card rounded-md font-body text-sm focus:outline-none focus:border-primary"
         />
       </div>

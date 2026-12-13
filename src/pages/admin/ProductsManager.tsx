@@ -1,3 +1,4 @@
+import ProductSearchInput from '@/components/ProductSearchInput';
 import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useProducts, useAddProduct, useUpdateProduct, useDeleteProduct, type DbProduct } from '@/hooks/useDatabase';
@@ -425,7 +426,7 @@ const ProductsManager = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_auto_auto_auto_auto] gap-3 mb-6">
         <div className="relative">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <input type="text" placeholder="Search by name, brand, or SKU..." value={search} onChange={e => setSearch(e.target.value)}
+          <ProductSearchInput products={products} type="text" placeholder="Search by name, brand, or SKU..." value={search} onValueChange={setSearch}
             className="w-full pl-11 pr-4 py-3 border border-border bg-card rounded-md font-body text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors" />
         </div>
         <select value={filterCategory} onChange={e => setFilterCategory(e.target.value)}

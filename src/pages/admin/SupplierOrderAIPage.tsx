@@ -1,3 +1,4 @@
+import ProductSearchInput from '@/components/ProductSearchInput';
 import { useMemo, useState } from 'react';
 import { Sparkles, Search, Loader2, Package, TrendingUp, AlertCircle, Check, FolderTree } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -166,7 +167,7 @@ const SupplierOrderAIPage = () => {
           </div>
           <div className="relative flex-1 min-w-[180px]">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input className="pl-8" placeholder="Search products…" value={search} onChange={e => setSearch(e.target.value)} />
+            <ProductSearchInput products={products} className="pl-8" placeholder="Search products…" value={search} onValueChange={setSearch} />
           </div>
           {categoryId !== 'all' && (
             <Button variant="default" size="sm" onClick={planFullCategory}>

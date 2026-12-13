@@ -1,3 +1,4 @@
+import ProductSearchInput from '@/components/ProductSearchInput';
 import { useMemo, useState } from 'react';
 import { Download, Loader2, Package, Ruler, Search } from 'lucide-react';
 import { toast } from 'sonner';
@@ -92,10 +93,11 @@ const SizeCheckPage = () => {
         <div className="p-4 border-b border-border flex flex-col sm:flex-row sm:flex-wrap gap-3">
           <div className="relative w-full sm:max-w-sm">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <input
+            <ProductSearchInput
+              products={rows}
               type="search"
               value={search}
-              onChange={event => setSearch(event.target.value)}
+              onValueChange={setSearch}
               placeholder="Search product name..."
               aria-label="Search product name"
               className="w-full pl-10 pr-4 py-2 border border-border bg-background rounded-md font-body text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"

@@ -1,3 +1,4 @@
+import ProductSearchInput from '@/components/ProductSearchInput';
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { useCategories, useAddCategory, useUpdateCategory, useDeleteCategory, type DbCategory } from '@/hooks/useCategories';
 import { useProducts } from '@/hooks/useDatabase';
@@ -541,9 +542,10 @@ const CategoriesManager = () => {
 
             <div className="relative mb-3">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input
+              <ProductSearchInput
+                products={allProducts}
                 value={productPickerSearch}
-                onChange={e => setProductPickerSearch(e.target.value)}
+                onValueChange={setProductPickerSearch}
                 placeholder="Search products to add..."
                 className="pl-9"
               />

@@ -1,3 +1,4 @@
+import ProductSearchInput from '@/components/ProductSearchInput';
 import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, SlidersHorizontal } from 'lucide-react';
@@ -249,7 +250,7 @@ const ShopPage = () => {
           <div className="flex flex-col md:flex-row gap-4 mb-8">
             <div className="relative flex-1">
               <Search className="absolute start-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <input type="text" placeholder={t('shop.search')} value={search} onChange={(e) => setSearch(e.target.value)}
+              <ProductSearchInput products={dbProducts} suggestionLabel={language === 'ar' ? 'اقتراحات المنتجات' : 'Product suggestions'} type="text" placeholder={t('shop.search')} value={search} onValueChange={setSearch}
                 className="w-full ps-11 pe-4 py-3 border border-border bg-background font-body text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-neon transition-colors rounded-sm" />
             </div>
             <button onClick={() => setShowFilters(!showFilters)}

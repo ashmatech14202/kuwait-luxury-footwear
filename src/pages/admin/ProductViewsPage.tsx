@@ -1,3 +1,4 @@
+import ProductSearchInput from '@/components/ProductSearchInput';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -159,11 +160,12 @@ const ProductViewsPage = () => {
             </div>
             <div className="relative w-full sm:w-52">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <input
+              <ProductSearchInput
+                products={products}
                 type="text"
                 placeholder="Search products..."
                 value={search}
-                onChange={e => setSearch(e.target.value)}
+                onValueChange={setSearch}
                 className="w-full pl-10 pr-4 py-2 border border-border bg-background rounded-md font-body text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
               />
             </div>

@@ -1,5 +1,10 @@
 # Requested storefront updates
 
+## Product search suggestions
+- [x] Add shared type-ahead product-name suggestions with keyboard and touch selection (seven tests pass).
+- [x] Apply to all eight existing product search fields in the shop and admin, including Size Check and order creation; leave non-product searches unchanged.
+- [x] Verify customer English/Arabic and mobile touch selection, plus Size Check, Products and Supplier Order AI. Best Sellers, Product Views, category product picker and order picker were not exercised in the running app because the current account lacks their section access; shared selection logic is tested.
+
 ## Size Check downloads
 - [x] Show three product cards per row with compact sizes (desktop and mobile verified).
 - [x] Download individual pictures and a ZIP containing only current filtered products.

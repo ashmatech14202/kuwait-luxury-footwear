@@ -1,5 +1,7 @@
 # Architecture rules
 
+- Share product autocomplete through ProductSearchInput and the tested name-ranking helper; pass each page's existing catalog so customer suggestions never expose inactive admin products.
+
 - Build Size Check picture exports from the displayed filtered rows, using unique product-based filenames and an explicit ready-to-download click to preserve mobile browser activation.
 
 - Share product purchase actions between the inline desktop layout and the mobile safe-area bottom bar; omit the mobile navigation on product routes so it cannot cover purchase controls.
