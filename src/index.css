@@ -94,6 +94,12 @@
 }
 
 @layer components {
+  @media (max-width: 767px) {
+    body:has([data-testid="product-order-bar"]) [data-sonner-toaster][data-y-position="bottom"] {
+      bottom: calc(9rem + env(safe-area-inset-bottom)) !important;
+    }
+  }
+
   .heading-display {
     font-family: var(--font-heading);
     @apply tracking-tight uppercase;

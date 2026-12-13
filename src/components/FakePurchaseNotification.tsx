@@ -41,7 +41,9 @@ const FakePurchaseNotification = ({ productNames }: { productNames: string[] }) 
           initial={{ x: -100, opacity: 0 }}
           animate={{ x: 0, opacity: 1 }}
           exit={{ x: -100, opacity: 0 }}
-          className="fixed bottom-4 left-4 z-50 max-w-xs bg-card border border-border rounded-lg shadow-lg p-3 flex items-start gap-3"
+          role="status"
+          aria-label="Recent purchase notification"
+          className="fixed top-20 inset-x-4 z-40 mx-auto max-w-xs bg-card border border-border rounded-lg shadow-lg p-3 flex items-start gap-3 md:top-auto md:bottom-4 md:inset-x-auto md:left-4 md:mx-0 md:z-50"
         >
           <div className="bg-neon/10 p-2 rounded-full shrink-0">
             <ShoppingBag className="w-4 h-4 text-neon" />
@@ -55,7 +57,7 @@ const FakePurchaseNotification = ({ productNames }: { productNames: string[] }) 
             </p>
             <p className="font-body text-[10px] text-muted-foreground mt-0.5">{notification.time}</p>
           </div>
-          <button onClick={() => setVisible(false)} className="shrink-0 text-muted-foreground hover:text-foreground">
+          <button aria-label="Dismiss purchase notification" onClick={() => setVisible(false)} className="shrink-0 text-muted-foreground hover:text-foreground">
             <X className="w-3 h-3" />
           </button>
         </motion.div>

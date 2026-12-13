@@ -1,6 +1,6 @@
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useState, useMemo, useEffect } from 'react';
-import { Star, Heart, Minus, Plus, Truck, RefreshCw, Shield, Zap, MessageCircle, Phone } from 'lucide-react';
+import { Star, Heart, Minus, Plus, Truck, RefreshCw, Shield, Zap, MessageCircle, ArrowRight } from 'lucide-react';
 import { useActiveProducts, useSettings } from '@/hooks/useDatabase';
 import type { Product } from '@/data/products';
 import { useProductVariations } from '@/hooks/useProductVariations';
@@ -214,11 +214,12 @@ const ProductPage = () => {
     <>
       <Button onClick={handleBuyNow}
         disabled={variationStock !== null && variationStock <= 0}
-        className="h-16 min-w-0 w-full rounded-sm px-2 font-body text-xs font-bold uppercase whitespace-normal md:h-12 md:text-sm">
+        className="h-14 min-w-0 w-full gap-2 rounded-xl bg-neon px-3 font-body text-sm font-bold text-accent-foreground hover:bg-neon-glow whitespace-normal md:h-12 md:rounded-sm md:bg-primary md:text-primary-foreground md:hover:bg-primary/90">
         {t('product.buy_now')}
+        <ArrowRight className="rtl:rotate-180" />
       </Button>
       <Button asChild variant="whatsapp"
-        className="h-16 min-w-0 w-full flex-col gap-1 rounded-sm px-2 font-body text-xs font-bold uppercase whitespace-normal md:h-12 md:flex-row md:gap-2 md:text-sm">
+        className="h-14 min-w-0 w-full gap-2 rounded-xl px-3 font-body text-xs font-bold whitespace-normal md:h-12 md:rounded-sm md:text-sm">
         <a
           href={`https://wa.me/${((settings as any)?.whatsapp_number || '96590993896').replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hi! I'd like to order:\n\nProduct: ${product.name}\nBrand: ${product.brand}\nSize: ${selectedSize || 'Not selected'}\nColor: ${selectedColor || 'Not selected'}\nQuantity: ${quantity}\nPrice: ${displayPrice} KWD\n\nPlease confirm my order. Thank you!`)}`}
           target="_blank" rel="noopener noreferrer">
@@ -226,15 +227,6 @@ const ProductPage = () => {
           <span className="text-center leading-tight">Order on WhatsApp</span>
         </a>
       </Button>
-      {(settings as any)?.call_button_enabled && (settings as any)?.call_button_number && (
-        <Button asChild
-          className="h-16 min-w-0 w-full flex-col gap-1 rounded-sm px-2 font-body text-xs font-bold uppercase whitespace-normal md:h-12 md:flex-row md:gap-2 md:text-sm">
-          <a href={`tel:${String((settings as any).call_button_number).replace(/[^0-9+]/g, '')}`}>
-            <Phone />
-            <span className="text-center leading-tight">Call to Order</span>
-          </a>
-        </Button>
-      )}
     </>
   );
 
@@ -410,7 +402,7 @@ const ProductPage = () => {
         alt={product.name}
       />
       <Footer />
-      <div aria-label="Product order options" className="fixed inset-x-0 bottom-0 z-40 grid auto-cols-fr grid-flow-col gap-2 border-t border-border bg-background px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] md:hidden">
+      <div aria-label="Product order options" data-testid="product-order-bar" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-2 gap-3 rounded-t-2xl border-t border-border bg-background px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_20px_hsl(var(--foreground)/0.08)] md:hidden">
         {orderActions}
       </div>
     </div>
