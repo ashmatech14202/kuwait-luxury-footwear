@@ -11,6 +11,8 @@
 - [x] Replaced the croocs ad text with a CROOKS-specific version (4.900 KD, COD) and added campaign tracking on 2026-12-18; language targeting (English + Filipino) left as the owner set it. Review after about a week.
 
 - [x] Make an English shoe Product showcase with generated scenes: approved storyboard and keyframes, three five-second clips with English overlays and a three-second Shop Now ending; final 720x1280 MP4 saved in the SRK Shoes collection. All scenes sampled at start/middle/end, cuts checked, and Chromium playback passed; audio not listened to, no Meta upload or launch.
+- [x] Created paused "Kuwait | Shoes Video | Website Purchase | $10 Daily" on 2026-12-18 (Kuwait 18-65+, Meta-found audience, Facebook + Instagram, Purchase goal, English shoes video linking to /shop with campaign tracking) and read it back.
+- [ ] Activate the shoes video campaign once the owner approves the preview and text.
 
 ## Size Check promotion JPEGs
 - [x] Create branded promotion JPEGs from current filtered products with actual pictures, names, red KD prices and available sizes; default to nine products in three columns per page.
