@@ -10,7 +10,7 @@
 - [x] Activated the men 35+ test campaign on 2026-12-18 with owner approval. Compare it with Nov 16 and the $50 campaign against the $4 per order target after about a week.
 - [x] Replaced the croocs ad text with a CROOKS-specific version (4.900 KD, COD) and added campaign tracking on 2026-12-18; language targeting (English + Filipino) left as the owner set it. Review after about a week.
 
-- [ ] Make an English shoe Product showcase with generated scenes: storyboard approved; three real-product portrait keyframes saved in the SRK Shoes collection; awaiting keyframe and filming approval (three 5-second 720p clips, 13.872 video credits) before generation and an 18-second finished cut.
+- [ ] Make an English shoe Product showcase with generated scenes: storyboard approved; three real-product portrait keyframes saved in the SRK Shoes collection; keyframes and 13.872-credit filming approved; generating three 5-second 720p clips, then adding English overlays and an end card for an 18-second finished cut.
 
 ## Size Check promotion JPEGs
 - [x] Create branded promotion JPEGs from current filtered products with actual pictures, names, red KD prices and available sizes; default to nine products in three columns per page.
