@@ -1,5 +1,9 @@
 # Requested storefront updates
 
+## Meta ads connection
+- [ ] Link Aiyan's Meta ads connection to this project (waiting for its owner to grant the project owner Can use access under connection Sharing).
+- [ ] Confirm the project's ad account and Page selection so ads can be prepared and managed here; do not launch ads or change spending without separate approval.
+
 ## Size Check promotion JPEGs
 - [x] Create branded promotion JPEGs from current filtered products with actual pictures, names, red KD prices and available sizes; default to nine products in three columns per page.
 - [x] Add editable heading, previews and individual/all JPEG download or supported phone sharing.
