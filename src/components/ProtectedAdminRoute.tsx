@@ -57,6 +57,7 @@ const ProtectedAdminRoute: React.FC<Props> = ({ children, permission }) => {
       imported_customers: '/admin/imported-customers',
       customer_lookup: '/admin/customer-lookup',
       marketing: '/admin/marketing',
+      ads: '/admin/ads',
       bulk_whatsapp: '/admin/bulk-whatsapp',
       shipping: '/admin/shipping',
       pages: '/admin/pages',

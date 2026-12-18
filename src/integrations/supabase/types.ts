@@ -60,6 +60,25 @@ export type Database = {
         }
         Relationships: []
       }
+      ads_report_cache: {
+        Row: {
+          cache_key: string
+          fetched_at: string
+          payload: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          cache_key: string
+          fetched_at?: string
+          payload: NonNullable<Json>
+        }
+        Update: {
+          cache_key?: string
+          fetched_at?: string
+          payload?: NonNullable<Json>
+        }
+        Relationships: []
+      }
       advertising_cost_entries: {
         Row: {
           amount_kwd: number | null

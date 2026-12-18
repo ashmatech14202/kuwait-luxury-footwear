@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import AddOrderDialog from '@/components/admin/AddOrderDialog';
 import SendWhatsAppDialog from '@/components/admin/SendWhatsAppDialog';
 import { useAdminAuth } from '@/hooks/useAdminAuth';
+import { fetchCampaignNames, orderCampaignLabel } from '@/lib/ads-report';
 import { callAssignRole } from '@/lib/assign-role';
 import { useQuery } from '@tanstack/react-query';
 import { findActiveDriver, type ActiveDriver } from '@/lib/active-drivers';
@@ -37,8 +38,15 @@ const OrdersManager = () => {
   const updateStatus = useUpdateOrderStatus();
   const updateOrder = useUpdateOrder();
   const deleteOrder = useDeleteOrder();
-  const { isDriver, isAdmin, user } = useAdminAuth();
+  const { isDriver, isAdmin, user, hasPermission } = useAdminAuth();
   const driverOnly = isDriver && !isAdmin;
+  const { data: campaignNames } = useQuery({
+    queryKey: ['ad-campaign-names'],
+    queryFn: fetchCampaignNames,
+    enabled: !driverOnly && (isAdmin || hasPermission('orders')),
+    staleTime: 15 * 60_000,
+    retry: false,
+  });
   const [view, setView] = useState<'orders' | 'leads'>('orders');
   const [statusFilter, setStatusFilter] = useState(driverOnly ? 'shipped' : 'all');
   const [phoneQuery, setPhoneQuery] = useState('');
@@ -507,6 +515,19 @@ const OrdersManager = () => {
                       return (
                         <span className={`px-2 py-1 text-[10px] font-body font-bold rounded-full uppercase border ${cls}`} title={JSON.stringify((order as any).source_details || {})}>
                           {src}
+                        </span>
+                      );
+                    })()}
+                    {(() => {
+                      if (driverOnly) return null;
+                      const campaign = orderCampaignLabel((order as any).source_details, campaignNames);
+                      if (!campaign) return null;
+                      return (
+                        <span
+                          className={`px-2 py-1 text-[10px] font-body font-bold rounded-full border max-w-full truncate ${campaign.known ? 'bg-blue-50 text-blue-800 border-blue-300' : 'bg-gray-50 text-gray-600 border-gray-300'}`}
+                          title={`Ad campaign: ${campaign.label}`}
+                        >
+                          📣 {campaign.label}
                         </span>
                       );
                     })()}

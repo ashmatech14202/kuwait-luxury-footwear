@@ -2,3 +2,5 @@ project_id = "fyenlfnccohbdiwypazm"
 
 [functions.assign-role]
 verify_jwt = false
+[functions.meta-ads-report]
+verify_jwt = false
