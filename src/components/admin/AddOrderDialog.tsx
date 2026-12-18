@@ -1,4 +1,3 @@
-import ProductSearchInput from '@/components/ProductSearchInput';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -80,11 +79,9 @@ const ProductPicker = ({ products, selectedId, onSelect }: ProductPickerProps) =
   const searchBox = (
     <div className="relative">
       <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-      <ProductSearchInput
-        products={products}
-        onSuggestionSelect={product => { if (product.id) { onSelect(product.id); closePicker(); } }}
+      <Input
         value={query}
-        onValueChange={setQuery}
+        onChange={event => setQuery(event.target.value)}
         placeholder="Search products..."
         className="pl-9 pr-8"
       />
