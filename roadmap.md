@@ -4,7 +4,7 @@
 - [x] Link Aiyan's Meta ads connection to this project (connection access verified and link completed).
 - [x] Confirm the project's ad account and Page selection so ads can be prepared and managed here; srk online kw new001, SRK online kw Page and Srk shop | Nov 16 pixel saved, with billing active and provider creation readiness verified. No ads launched or spending changed.
 - [x] Create paused campaign "Kuwait | All Products | Catalog Sales | $50 Daily" (campaign, ad set, catalog ad) and read back settings and previews.
-- [ ] Activate the campaign — waits on the owner's approval of the preview and a decision on the two existing active catalog campaigns.
+- [x] Activated the campaign on 2026-12-18 (ad in Meta review); the two older catalog campaigns were left running. Review results after about a week of learning.
 
 ## Size Check promotion JPEGs
 - [x] Create branded promotion JPEGs from current filtered products with actual pictures, names, red KD prices and available sizes; default to nine products in three columns per page.
