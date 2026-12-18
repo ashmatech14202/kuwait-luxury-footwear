@@ -5,6 +5,7 @@
 - [x] Confirm the project's ad account and Page selection so ads can be prepared and managed here; srk online kw new001, SRK online kw Page and Srk shop | Nov 16 pixel saved, with billing active and provider creation readiness verified. No ads launched or spending changed.
 - [x] Create paused campaign "Kuwait | All Products | Catalog Sales | $50 Daily" (campaign, ad set, catalog ad) and read back settings and previews.
 - [x] Activated the campaign on 2026-12-18 (ad in Meta review); the two older catalog campaigns were left running. Review results after about a week of learning.
+- [x] Paused "Srk Online kw | Dec 18| Catalog ads - 2" on 2026-12-18 with owner approval (exact copy of Nov 16 competing for the same audience). Compare Nov 16 and the $50 campaign against the $4 per order target after about a week.
 
 ## Size Check promotion JPEGs
 - [x] Create branded promotion JPEGs from current filtered products with actual pictures, names, red KD prices and available sizes; default to nine products in three columns per page.
