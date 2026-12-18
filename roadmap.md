@@ -7,7 +7,7 @@
 - [x] Activated the campaign on 2026-12-18 (ad in Meta review); the two older catalog campaigns were left running. Review results after about a week of learning.
 - [x] Paused "Srk Online kw | Dec 18| Catalog ads - 2" on 2026-12-18 with owner approval (exact copy of Nov 16 competing for the same audience). Compare Nov 16 and the $50 campaign against the $4 per order target after about a week.
 - [x] Created paused "Kuwait | Men 35+ | Catalog Sales | $20 Daily" (men 35-65+, Kuwait, automatic audience expansion off, same EN+AR all-products ad as the $50 campaign) and read it back.
-- [ ] Activate the men 35+ test campaign — waits on the owner's approval.
+- [x] Activated the men 35+ test campaign on 2026-12-18 with owner approval. Compare it with Nov 16 and the $50 campaign against the $4 per order target after about a week.
 - [x] Replaced the croocs ad text with a CROOKS-specific version (4.900 KD, COD) and added campaign tracking on 2026-12-18; language targeting (English + Filipino) left as the owner set it. Review after about a week.
 
 ## Size Check promotion JPEGs
