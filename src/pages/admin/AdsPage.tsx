@@ -142,7 +142,7 @@ export default function AdsPage() {
             </div>
           </div>
 
-          <div className="bg-card border border-border rounded-lg overflow-x-auto">
+          <div className="bg-card border border-border rounded-lg overflow-x-auto w-0 min-w-full">
             <Table>
               <TableHeader>
                 <TableRow>

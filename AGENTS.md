@@ -17,3 +17,4 @@
 - Resolve admin order driver profiles and settlement cards against the refreshed active-driver list, not historical order snapshots; preserve stored order and financial history when a driver leaves.
 - Keep advertising spend in the append-only dated KD ledger with one separately confirmed legacy opening balance; use the shared summary for all lifetime order/pair averages and never add legacy monthly reports to the opening total.
 - Keep Gallery saving in the tested `savePicturesToGallery` helper with `GALLERY_SHARE_LIMIT`; do not fall back to Files on iOS when sharing is unavailable, and prepare images before a separate save click to preserve Safari user activation.
+- Read Meta ads only through the `meta-ads-report` edge function (connector gateway, service-role cache table, 15-minute reuse); the browser never calls Meta, and orders map to campaigns by `source_details.utm_campaign` via `orderCampaignLabel`.

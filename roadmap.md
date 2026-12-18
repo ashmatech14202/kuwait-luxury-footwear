@@ -44,3 +44,9 @@
 - [x] Add a separate Save to Gallery action for filtered product pictures and promotion JPEGs, capped at twenty per tap with a direct-download fallback.
 - [x] Test the helper and verify both buttons in the live admin page (twenty pictures and twenty JPEGs handed to the phone sheet with the expected messages; fifteen tests pass).
 - [x] Restore iPhone image Download actions to the Photos sheet, prevent fallback to Files, and prepare Gallery images before a fresh save click (20 tests pass; original image, Gallery two-tap flow and promotion JPEG verified with simulated iPhone sharing; actual iPhone Photos storage not checked).
+
+## Admin Ads page
+- [x] Show every Meta campaign and its ads with spend, views, clicks, purchases and chats for a chosen period, read-only through the linked Meta connection (15-minute cache).
+- [x] Match website orders to campaigns by the campaign id saved on the order, and show the campaign name on each order in the Orders list.
+- [x] Test the matching rule (7 tests) and verify the Ads page and Orders pill in the running admin with a temporary admin test user.
+- [ ] Orders that arrive from Facebook/Instagram without a campaign in the ad link stay "Campaign not recorded" until those ads carry the campaign in their link (needs the owner's approval to change ads).
