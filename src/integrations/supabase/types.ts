@@ -150,6 +150,59 @@ export type Database = {
         }
         Relationships: []
       }
+      bi_reason_categories: {
+        Row: {
+          created_at: string
+          is_active: boolean
+          key: string
+          label: string
+          reason_group: string
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          is_active?: boolean
+          key: string
+          label: string
+          reason_group?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          is_active?: boolean
+          key?: string
+          label?: string
+          reason_group?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      bi_settings: {
+        Row: {
+          id: boolean
+          thresholds: NonNullable<Json>
+          updated_at: string
+          updated_by_email: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: boolean
+          thresholds?: NonNullable<Json>
+          updated_at?: string
+          updated_by_email?: string | null
+        }
+        Update: {
+          id?: boolean
+          thresholds?: NonNullable<Json>
+          updated_at?: string
+          updated_by_email?: string | null
+        }
+        Relationships: []
+      }
       categories: {
         Row: {
           created_at: string
@@ -478,6 +531,130 @@ export type Database = {
         }
         Relationships: []
       }
+      order_outcome_events: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          created_by_email: string | null
+          event_type: string
+          id: string
+          is_partial: boolean
+          items: NonNullable<Json>
+          notes: string | null
+          order_id: string
+          reason_group: string
+          reason_key: string
+          reason_label: string
+          refund_amount: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          created_by_email?: string | null
+          event_type: string
+          id?: string
+          is_partial?: boolean
+          items?: NonNullable<Json>
+          notes?: string | null
+          order_id: string
+          reason_group?: string
+          reason_key: string
+          reason_label: string
+          refund_amount?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          created_by_email?: string | null
+          event_type?: string
+          id?: string
+          is_partial?: boolean
+          items?: NonNullable<Json>
+          notes?: string | null
+          order_id?: string
+          reason_group?: string
+          reason_key?: string
+          reason_label?: string
+          refund_amount?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_outcome_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "bi_order_facts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_outcome_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "bi_order_item_facts"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "order_outcome_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_status_history: {
+        Row: {
+          changed_by: string | null
+          changed_by_email: string | null
+          created_at: string
+          from_status: string | null
+          id: string
+          order_id: string
+          to_status: string
+        }
+        ComputedFields: never
+        Insert: {
+          changed_by?: string | null
+          changed_by_email?: string | null
+          created_at?: string
+          from_status?: string | null
+          id?: string
+          order_id: string
+          to_status: string
+        }
+        Update: {
+          changed_by?: string | null
+          changed_by_email?: string | null
+          created_at?: string
+          from_status?: string | null
+          id?: string
+          order_id?: string
+          to_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_status_history_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "bi_order_facts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_status_history_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "bi_order_item_facts"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "order_status_history_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       orders: {
         Row: {
           assigned_at: string | null
@@ -514,6 +691,10 @@ export type Database = {
           status_updated_by_email: string | null
           total: number
           updated_at: string
+          verification_note: string | null
+          verification_status: string
+          verification_updated_at: string | null
+          verification_updated_by_email: string | null
         }
         ComputedFields: never
         Insert: {
@@ -551,6 +732,10 @@ export type Database = {
           status_updated_by_email?: string | null
           total?: number
           updated_at?: string
+          verification_note?: string | null
+          verification_status?: string
+          verification_updated_at?: string | null
+          verification_updated_by_email?: string | null
         }
         Update: {
           assigned_at?: string | null
@@ -587,6 +772,10 @@ export type Database = {
           status_updated_by_email?: string | null
           total?: number
           updated_at?: string
+          verification_note?: string | null
+          verification_status?: string
+          verification_updated_at?: string | null
+          verification_updated_by_email?: string | null
         }
         Relationships: []
       }
@@ -1743,6 +1932,62 @@ export type Database = {
       }
     }
     Views: {
+      bi_order_facts: {
+        Row: {
+          cancellation_note: string | null
+          created_at: string | null
+          customer_name: string | null
+          customer_phone: string | null
+          driver: string | null
+          id: string | null
+          items: Json | null
+          order_number: string | null
+          outcome: string | null
+          phone_norm: string | null
+          reason_group: string | null
+          reason_key: string | null
+          reason_label: string | null
+          reason_notes: string | null
+          refund_amount: number | null
+          shipping_address: string | null
+          source: string | null
+          status: string | null
+          total: number | null
+          verification_status: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      bi_order_item_facts: {
+        Row: {
+          cancellation_note: string | null
+          cancelled_qty: number | null
+          color: string | null
+          created_at: string | null
+          customer_name: string | null
+          delivered_qty: number | null
+          line_index: number | null
+          order_id: string | null
+          order_number: string | null
+          outcome: string | null
+          partial_returned: number | null
+          pending_qty: number | null
+          phone_norm: string | null
+          price: number | null
+          product_id: string | null
+          product_key: string | null
+          product_name: string | null
+          quantity: number | null
+          reason_group: string | null
+          reason_key: string | null
+          reason_label: string | null
+          returned_qty: number | null
+          size: string | null
+          status: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       public_site_settings: {
         Row: {
           about_short: string | null
@@ -1888,6 +2133,77 @@ export type Database = {
         Args: { _items: Json; _sign: number }
         Returns: undefined
       }
+      bi_customer_history: { Args: { _phone: string }; Returns: Json }
+      bi_customers: {
+        Args: {
+          _limit?: number
+          _min_cancelled?: number
+          _min_delivered?: number
+          _min_returned?: number
+          _offset?: number
+          _search?: string
+          _sort?: string
+        }
+        Returns: {
+          cancelled_orders: number
+          customer_name: string
+          customer_phone: string
+          delivered_orders: number
+          delivered_value: number
+          first_order_at: string
+          last_order_at: string
+          pending_orders: number
+          phone_norm: string
+          refund_total: number
+          returned_orders: number
+          total_count: number
+          total_orders: number
+        }[]
+      }
+      bi_inventory: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          category: string
+          delivered_30d: number
+          delivered_90d: number
+          image: string
+          is_active: boolean
+          last_delivered_at: string
+          open_qty: number
+          product_id: string
+          product_name: string
+          sku: string
+          stock: number
+        }[]
+      }
+      bi_num: { Args: { _t: string }; Returns: number }
+      bi_overview: { Args: { _from?: string; _to?: string }; Returns: Json }
+      bi_product_performance: {
+        Args: { _from?: string; _size?: string; _to?: string }
+        Returns: {
+          cancelled_qty: number
+          category: string
+          delivered_qty: number
+          delivered_revenue: number
+          image: string
+          in_catalog: boolean
+          is_active: boolean
+          last_delivered_at: string
+          order_count: number
+          ordered_qty: number
+          pending_qty: number
+          product_id: string
+          product_key: string
+          product_name: string
+          returned_after_delivery_value: number
+          returned_qty: number
+          sku: string
+          stock: number
+          top_cancel_reason: string
+          top_return_reason: string
+          unit_cost: number
+        }[]
+      }
       get_admin_display_names: {
         Args: { _ids: string[] }
         Returns: {
@@ -1921,6 +2237,65 @@ export type Database = {
       }
       increment_coupon_usage: { Args: { _id: string }; Returns: undefined }
       is_admin_or_staff: { Args: { _perm: string }; Returns: boolean }
+      normalize_customer_phone: { Args: { _p: string }; Returns: string }
+      record_order_outcome: {
+        Args: {
+          _event_type: string
+          _is_partial?: boolean
+          _items?: Json
+          _notes?: string
+          _order_id: string
+          _reason_key: string
+          _refund_amount?: number
+          _status: string
+        }
+        Returns: {
+          assigned_at: string | null
+          assigned_driver_email: string | null
+          cancellation_note: string | null
+          cancelled_at: string | null
+          cancelled_by_email: string | null
+          cash_collected: boolean
+          cash_collected_at: string | null
+          cash_collected_by_email: string | null
+          created_at: string
+          customer_email: string | null
+          customer_name: string
+          customer_phone: string
+          delivered_at: string | null
+          delivered_by_email: string | null
+          driver_commission: number
+          driver_name: string | null
+          driver_note: string | null
+          driver_phone: string | null
+          id: string
+          items: NonNullable<Json>
+          notes: string | null
+          order_number: string
+          payment_method: string
+          products_returned: boolean
+          products_returned_at: string | null
+          products_returned_by_email: string | null
+          receipt_url: string | null
+          shipping_address: string
+          source: string | null
+          source_details: Json | null
+          status: string
+          status_updated_by_email: string | null
+          total: number
+          updated_at: string
+          verification_note: string | null
+          verification_status: string
+          verification_updated_at: string | null
+          verification_updated_by_email: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       resolve_order_item_product_id: { Args: { _item: Json }; Returns: string }
     }
     Enums: {

@@ -29,6 +29,13 @@
       "when": 1797580243888,
       "tag": "0003_create_ads_report_cache",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797688421697,
+      "tag": "0004_business_intelligence_module",
+      "breakpoints": true
     }
   ]
 }
