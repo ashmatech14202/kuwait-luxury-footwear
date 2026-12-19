@@ -126,9 +126,9 @@ const ProductDetail = ({ product, range, rangeLabel, onClose }: { product: Produ
                     <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} allowDecimals={false} />
                     <Tooltip contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', color: 'hsl(var(--popover-foreground))' }} />
                     <Legend />
-                    <Bar dataKey="delivered" name="Delivered" stackId="a" fill={OUTCOME_COLOR.delivered} />
-                    <Bar dataKey="returned" name="Returned" stackId="a" fill={OUTCOME_COLOR.returned} />
-                    <Bar dataKey="cancelled" name="Cancelled" stackId="a" fill={OUTCOME_COLOR.cancelled} />
+                    <Bar isAnimationActive={false} dataKey="delivered" name="Delivered" stackId="a" fill={OUTCOME_COLOR.delivered} />
+                    <Bar isAnimationActive={false} dataKey="returned" name="Returned" stackId="a" fill={OUTCOME_COLOR.returned} />
+                    <Bar isAnimationActive={false} dataKey="cancelled" name="Cancelled" stackId="a" fill={OUTCOME_COLOR.cancelled} />
                   </BarChart>
                 </ResponsiveContainer>
               )}
@@ -147,7 +147,7 @@ const ProductDetail = ({ product, range, rangeLabel, onClose }: { product: Produ
             </div>
             <div>
               <h3 className="font-heading text-sm font-bold uppercase tracking-wider text-muted-foreground mb-2">By size / colour</h3>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto w-0 min-w-full">
                 <table className="w-full font-body text-xs">
                   <thead><tr className="text-left text-muted-foreground border-b border-border">
                     <th className="py-1.5 pr-3">Variant</th><th className="pr-3">Delivered</th><th className="pr-3">Returned</th><th className="pr-3">Cancelled</th><th className="pr-3">Pending</th><th>Success</th>
@@ -277,7 +277,7 @@ const BIProductsPage = () => {
             </div>
 
             {paged.length === 0 ? <EmptyState label="No products match these filters." /> : (
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto w-0 min-w-full">
                 <table className="w-full font-body text-xs min-w-[1100px]">
                   <thead>
                     <tr className="text-left text-muted-foreground border-b border-border uppercase tracking-wider text-[10px]">

@@ -9,6 +9,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import AddOrderDialog from '@/components/admin/AddOrderDialog';
 import SendWhatsAppDialog from '@/components/admin/SendWhatsAppDialog';
+import OutcomeReasonDialog, { type OutcomeAction } from '@/components/admin/bi/OutcomeReasonDialog';
+import CustomerHistoryCard from '@/components/admin/bi/CustomerHistoryCard';
+import OrderRecordsCard from '@/components/admin/bi/OrderRecordsCard';
+import VerificationControl from '@/components/admin/bi/VerificationControl';
 
 const driverNoteTemplates = [
   "Customer didn't pick up the phone",
@@ -37,6 +41,7 @@ const OrderDetailsPage = () => {
   const { id } = useParams<{ id: string }>();
   const { data: orders = [], isLoading } = useOrders();
   const updateStatus = useUpdateOrderStatus();
+  const [outcomeAction, setOutcomeAction] = useState<OutcomeAction | null>(null);
   const updateOrder = useUpdateOrder();
 
   const order = orders.find(o => o.id === id);
@@ -76,24 +81,12 @@ const OrderDetailsPage = () => {
   const handleStatusChange = async (status: string) => {
     if (!order) return;
     if (status === order.status) return;
+    // Cancelling always asks for a reason (saved with who and when).
+    if (status === 'cancelled') { setOutcomeAction('cancelled'); return; }
     const confirmed = window.confirm(`Are you sure you want to change status from "${order.status}" to "${status}"?`);
     if (!confirmed) return;
     try {
-      if (status === 'cancelled') {
-        const note = window.prompt('Why is this order being cancelled? (saved & searchable by customer phone)');
-        if (note === null) return;
-        const { data: { user } } = await supabase.auth.getUser();
-        await updateOrder.mutateAsync({
-          id: order.id,
-          status,
-          cancellation_note: note,
-          cancelled_at: new Date().toISOString(),
-          cancelled_by_email: user?.email ?? null,
-          status_updated_by_email: user?.email ?? null,
-        } as any);
-      } else {
-        await updateStatus.mutateAsync({ id: order.id, status });
-      }
+      await updateStatus.mutateAsync({ id: order.id, status });
       toast.success(`Order updated to ${status}`);
     } catch {
       toast.error('Failed to update');
@@ -310,7 +303,30 @@ const OrderDetailsPage = () => {
                 <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>
               ))}
             </select>
+            {order.status === 'delivered' && (
+              <Button variant="outline" size="sm" className="w-full mt-3" onClick={() => setOutcomeAction('partial_return')}>
+                Record a return
+              </Button>
+            )}
+            <div className="mt-4">
+              <p className="font-body text-xs uppercase tracking-wider text-muted-foreground mb-1.5">Customer verification</p>
+              <VerificationControl
+                orderId={order.id}
+                status={(order as any).verification_status}
+                note={(order as any).verification_note}
+                updatedBy={(order as any).verification_updated_by_email}
+                updatedAt={(order as any).verification_updated_at}
+              />
+              {(order as any).verification_note && <p className="font-body text-xs text-muted-foreground mt-1.5">{(order as any).verification_note}</p>}
+            </div>
           </div>
+
+          <CustomerHistoryCard
+            phone={order.customer_phone || ''}
+            excludeOrderId={order.id}
+            productIds={items.map(i => i.productId).filter(Boolean)}
+            referenceTime={order.created_at}
+          />
 
           {order.status === 'cancelled' && (order as any).cancellation_note && (
             <div className="bg-red-50 border border-red-200 rounded-lg p-6">
@@ -371,6 +387,8 @@ const OrderDetailsPage = () => {
             <p className="font-body text-sm font-semibold text-foreground uppercase">{order.payment_method}</p>
           </div>
 
+          <OrderRecordsCard orderId={order.id} />
+
           {/* Timestamps */}
           <div className="bg-card border border-border rounded-lg p-6">
             <div className="flex items-center gap-2 mb-4">
@@ -390,6 +408,7 @@ const OrderDetailsPage = () => {
           </div>
         </div>
       </div>
+      <OutcomeReasonDialog order={outcomeAction ? order : null} action={outcomeAction} onClose={() => setOutcomeAction(null)} />
     </div>
   );
 };

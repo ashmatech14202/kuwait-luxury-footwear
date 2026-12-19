@@ -1,5 +1,14 @@
 # Requested storefront updates
 
+## Business Intelligence module (requested 2026-12-19)
+- [x] Audit orders, customers, returns, stock and access rules; add non-destructive data for reasons, status history, verification and BI limits.
+- [x] Business Intelligence menu: Analytics Overview, Product Performance, Customer Intelligence, Return & Cancellation Analysis, Product Recommendations, Demand & Inventory, BI Settings, with CSV exports.
+- [x] Required reason when cancelling or marking undelivered (list, detail and driver paths), partial returns on delivered orders, status history, verification status in Orders.
+- [x] Customer history card with warnings and duplicate-order check in order details and manual order creation.
+- [x] 25 rule tests pass; all seven pages, the history card, the reason form (opened, not submitted) and the Orders verification badge checked in the running admin with real data.
+- [ ] Not exercised on live data: saving a cancellation/return reason, a partial return, a verification change, an admin note, BI limits and reason-list edits, and CSV file downloads (would change or need real orders). Waiting on the owner to try one.
+- [ ] Staff need "Business Intelligence" ticked in Team & Drivers by an admin; no one was granted it automatically.
+
 ## Meta ads connection
 - [x] Link Aiyan's Meta ads connection to this project (connection access verified and link completed).
 - [x] Confirm the project's ad account and Page selection so ads can be prepared and managed here; srk online kw new001, SRK online kw Page and Srk shop | Nov 16 pixel saved, with billing active and provider creation readiness verified. No ads launched or spending changed.

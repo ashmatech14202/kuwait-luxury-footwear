@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Plus, Trash2, PackagePlus, Search, ChevronDown, X } from 'lucide-react';
 import { useAddOrder, useUpdateOrder, useProducts, type DbOrder } from '@/hooks/useDatabase';
+import CustomerHistoryCard from '@/components/admin/bi/CustomerHistoryCard';
 import { useShippingMethods } from '@/hooks/useShippingMethods';
 import { useQueryClient } from '@tanstack/react-query';
 import { getStockAvailabilityIssues, orderItemsToStockItems } from '@/lib/stock';
@@ -371,6 +372,14 @@ const AddOrderDialog = ({ order, trigger, open: controlledOpen, onOpenChange }: 
                 <Input value={shippingAddress} onChange={e => setShippingAddress(e.target.value)} placeholder="Block, Street, Area" />
               </div>
             </div>
+            <div className="mt-3">
+              <CustomerHistoryCard
+                phone={customerPhone}
+                excludeOrderId={order?.id}
+                productIds={items.map(i => i.productId).filter(Boolean)}
+                referenceTime={order?.created_at}
+              />
+            </div>
           </div>
 
           {/* Special Note */}
@@ -398,7 +407,11 @@ const AddOrderDialog = ({ order, trigger, open: controlledOpen, onOpenChange }: 
                   onChange={e => setStatus(e.target.value)}
                   className="w-full px-3 py-2 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary"
                 >
-                  {statuses.map(s => <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>)}
+                  {statuses.map(s => {
+                    // Cancelling needs a reason, which is asked from the order's status menu.
+                    const locked = s === 'cancelled' && order?.status !== 'cancelled';
+                    return <option key={s} value={s} disabled={locked}>{s.charAt(0).toUpperCase() + s.slice(1)}{locked ? ' — use the status menu on the order' : ''}</option>;
+                  })}
                 </select>
               </div>
               <div>

@@ -96,10 +96,10 @@ const BIOverviewPage = () => {
                     <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} allowDecimals={false} />
                     <Tooltip contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', color: 'hsl(var(--popover-foreground))' }} />
                     <Legend />
-                    <Bar dataKey="delivered" name="Delivered" stackId="a" fill={OUTCOME_COLOR.delivered} />
-                    <Bar dataKey="returned" name="Returned" stackId="a" fill={OUTCOME_COLOR.returned} />
-                    <Bar dataKey="cancelled" name="Cancelled" stackId="a" fill={OUTCOME_COLOR.cancelled} />
-                    <Bar dataKey="pending" name="Pending" stackId="a" fill={OUTCOME_COLOR.pending} />
+                    <Bar isAnimationActive={false} dataKey="delivered" name="Delivered" stackId="a" fill={OUTCOME_COLOR.delivered} />
+                    <Bar isAnimationActive={false} dataKey="returned" name="Returned" stackId="a" fill={OUTCOME_COLOR.returned} />
+                    <Bar isAnimationActive={false} dataKey="cancelled" name="Cancelled" stackId="a" fill={OUTCOME_COLOR.cancelled} />
+                    <Bar isAnimationActive={false} dataKey="pending" name="Pending" stackId="a" fill={OUTCOME_COLOR.pending} />
                   </BarChart>
                 </ResponsiveContainer>
               )}
@@ -112,7 +112,7 @@ const BIOverviewPage = () => {
                     <XAxis dataKey="day" stroke="hsl(var(--muted-foreground))" fontSize={11} />
                     <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} />
                     <Tooltip contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', color: 'hsl(var(--popover-foreground))' }} />
-                    <Bar dataKey="revenue" name="Revenue (KWD)" fill="hsl(var(--primary))" />
+                    <Bar isAnimationActive={false} dataKey="revenue" name="Revenue (KWD)" fill="hsl(var(--primary))" />
                   </BarChart>
                 </ResponsiveContainer>
               )}
@@ -127,9 +127,9 @@ const BIOverviewPage = () => {
                   <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} unit="%" domain={[0, 100]} />
                   <Tooltip contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', color: 'hsl(var(--popover-foreground))' }} />
                   <Legend />
-                  <Line type="monotone" dataKey="successRate" name="Success %" stroke={OUTCOME_COLOR.delivered} connectNulls dot={false} strokeWidth={2} />
-                  <Line type="monotone" dataKey="returnRate" name="Return %" stroke={OUTCOME_COLOR.returned} connectNulls dot={false} strokeWidth={2} />
-                  <Line type="monotone" dataKey="cancelRate" name="Cancel %" stroke={OUTCOME_COLOR.cancelled} connectNulls dot={false} strokeWidth={2} />
+                  <Line isAnimationActive={false} type="monotone" dataKey="successRate" name="Success %" stroke={OUTCOME_COLOR.delivered} connectNulls dot={false} strokeWidth={2} />
+                  <Line isAnimationActive={false} type="monotone" dataKey="returnRate" name="Return %" stroke={OUTCOME_COLOR.returned} connectNulls dot={false} strokeWidth={2} />
+                  <Line isAnimationActive={false} type="monotone" dataKey="cancelRate" name="Cancel %" stroke={OUTCOME_COLOR.cancelled} connectNulls dot={false} strokeWidth={2} />
                 </LineChart>
               </ResponsiveContainer>
             )}

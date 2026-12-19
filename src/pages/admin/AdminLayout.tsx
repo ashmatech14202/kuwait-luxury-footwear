@@ -1,12 +1,24 @@
 import { Link, Outlet, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Package, ShoppingCart, Tag, Image, Settings, Users, BarChart3, ChevronLeft, Menu, Megaphone, LogOut, FolderTree, UserSearch, Activity, Truck, MessageSquare, FileText, X, TrendingUp, Sparkles, UserCog, History, Send, Upload, Database, Rss, Eye, Wallet, MessagesSquare, Bell, DollarSign, Briefcase, CreditCard, PackagePlus, Shapes, Lock, Ruler } from 'lucide-react';
+import { LayoutDashboard, Package, ShoppingCart, Tag, Image, Settings, Users, BarChart3, ChevronLeft, Menu, Megaphone, LogOut, FolderTree, UserSearch, Activity, Truck, MessageSquare, FileText, X, TrendingUp, Sparkles, UserCog, History, Send, Upload, Database, Rss, Eye, Wallet, MessagesSquare, Bell, DollarSign, Briefcase, CreditCard, PackagePlus, Shapes, Lock, Ruler, ChevronDown, LineChart, Boxes, Lightbulb, Undo2, SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
 import { useAdminAuth } from '@/hooks/useAdminAuth';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import WhatsAppNotifier from '@/components/admin/WhatsAppNotifier';
 
-const navItems: { path: string; label: string; icon: any; exact?: boolean; permission?: string }[] = [
+type NavItem = { path: string; label: string; icon: any; exact?: boolean; permission?: string; children?: NavItem[] };
+
+const biItems: NavItem[] = [
+  { path: '/admin/bi', label: 'Analytics Overview', icon: LineChart, exact: true, permission: 'business_intelligence' },
+  { path: '/admin/bi/products', label: 'Product Performance', icon: Package, permission: 'business_intelligence' },
+  { path: '/admin/bi/customers', label: 'Customer Intelligence', icon: Users, permission: 'business_intelligence' },
+  { path: '/admin/bi/returns', label: 'Return & Cancellation Analysis', icon: Undo2, permission: 'business_intelligence' },
+  { path: '/admin/bi/recommendations', label: 'Product Recommendations', icon: Lightbulb, permission: 'business_intelligence' },
+  { path: '/admin/bi/inventory', label: 'Demand & Inventory', icon: Boxes, permission: 'business_intelligence' },
+  { path: '/admin/bi/settings', label: 'BI Settings', icon: SlidersHorizontal, permission: 'business_intelligence' },
+];
+
+const navItems: NavItem[] = [
   { path: '/admin', label: 'Dashboard', icon: LayoutDashboard, exact: true, permission: 'dashboard' },
   { path: '/admin/products', label: 'Products', icon: Package, permission: 'products' },
   { path: '/admin/size-check', label: 'Size Check', icon: Ruler, permission: 'products' },
@@ -20,6 +32,7 @@ const navItems: { path: string; label: string; icon: any; exact?: boolean; permi
   { path: '/admin/reply-maker', label: 'AI Reply Maker', icon: Sparkles, permission: 'reply_maker' },
   { path: '/admin/analytics', label: 'Analytics', icon: BarChart3, permission: 'analytics' },
   { path: '/admin/best-sellers', label: 'Best Sellers', icon: TrendingUp, permission: 'best_sellers' },
+  { path: '/admin/bi', label: 'Business Intelligence', icon: BarChart3, permission: 'business_intelligence', children: biItems },
   { path: '/admin/visitor-analytics', label: 'Visitor Tracker', icon: Activity, permission: 'visitor_analytics' },
   { path: '/admin/product-views', label: 'Product Views', icon: Eye, permission: 'visitor_analytics' },
   { path: '/admin/customers', label: 'Customers', icon: Users, permission: 'customers' },
@@ -52,6 +65,7 @@ const AdminLayout = () => {
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [openGroup, setOpenGroup] = useState<string | null>(null);
   const { user, signOut, isDriver, isAdmin, isStaff, permissions } = useAdminAuth();
   const isMobile = useIsMobile();
   const visibleNav = isAdmin
@@ -77,20 +91,55 @@ const AdminLayout = () => {
       <nav className="flex-1 py-4 space-y-1 px-2 overflow-y-auto">
         {visibleNav.map(item => {
           const active = isActive(item.path, item.exact);
+          const showLabel = isMobile || !collapsed;
+          const linkClass = (on: boolean) => `flex items-center gap-3 px-3 py-2.5 rounded-md font-body text-sm transition-all ${
+            on
+              ? 'bg-sidebar-primary/15 text-sidebar-primary border-l-2 border-sidebar-primary'
+              : 'text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent'
+          }`;
+          if (item.children) {
+            const expanded = openGroup === item.path || (openGroup === null && active);
+            return (
+              <div key={item.path}>
+                <button
+                  type="button"
+                  aria-expanded={expanded}
+                  onClick={() => { setOpenGroup(expanded ? '' : item.path); if (!showLabel) setCollapsed(false); }}
+                  className={`${linkClass(active && !expanded)} w-full text-left`}
+                  title={!showLabel ? item.label : undefined}
+                >
+                  <item.icon className="w-5 h-5 shrink-0" />
+                  {showLabel && <span className="font-medium flex-1">{item.label}</span>}
+                  {showLabel && <ChevronDown className={`w-4 h-4 shrink-0 transition-transform ${expanded ? 'rotate-180' : ''}`} />}
+                </button>
+                {expanded && showLabel && (
+                  <div className="mt-1 ml-4 pl-2 border-l border-sidebar-border space-y-1">
+                    {item.children.map(child => (
+                      <Link
+                        key={child.path}
+                        to={child.path}
+                        onClick={() => isMobile && setMobileOpen(false)}
+                        className={linkClass(isActive(child.path, child.exact))}
+                      >
+                        <child.icon className="w-4 h-4 shrink-0" />
+                        <span className="font-medium text-[13px]">{child.label}</span>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          }
           return (
             <Link
               key={item.path}
               to={item.path}
               onClick={() => isMobile && setMobileOpen(false)}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-md font-body text-sm transition-all ${
-                active
-                  ? 'bg-sidebar-primary/15 text-sidebar-primary border-l-2 border-sidebar-primary'
-                  : 'text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent'
-              }`}
-              title={!isMobile && collapsed ? item.label : undefined}
+              className={linkClass(active)}
+              title={!showLabel ? item.label : undefined}
             >
               <item.icon className="w-5 h-5 shrink-0" />
-              {(isMobile || !collapsed) && <span className="font-medium">{item.label}</span>}
+              {showLabel && <span className="font-medium">{item.label}</span>}
             </Link>
           );
         })}

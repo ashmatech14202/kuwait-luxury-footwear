@@ -12,6 +12,7 @@ const TABLES = [
   'page_contents', 'page_views', 'product_categories', 'product_variations',
   'products', 'reviews', 'shipping_methods', 'site_settings',
   'staff_permissions', 'user_roles', 'visitor_sessions',
+  'order_outcome_events', 'order_status_history', 'bi_reason_categories', 'bi_settings',
 ] as const;
 
 type TableName = typeof TABLES[number];

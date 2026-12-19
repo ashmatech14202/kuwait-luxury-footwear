@@ -43,7 +43,8 @@ const OutcomeReasonDialog = ({ order, action, onClose, onDone }: Props) => {
     setReasonKey(''); setNotes(''); setRefund('');
     // Full cancel/return covers every line; a partial return starts empty.
     setQty(action === 'partial_return' ? {} : Object.fromEntries(items.map((i, idx) => [idx, Number(i.quantity) || 0])));
-  }, [order, action, items]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [order?.id, action]);
 
   if (!order || !action) return null;
   const partial = action === 'partial_return';

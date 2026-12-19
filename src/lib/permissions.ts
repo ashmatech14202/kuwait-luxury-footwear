@@ -12,6 +12,7 @@ export const PERMISSION_SECTIONS: { key: string; label: string }[] = [
   { key: 'reply_maker', label: 'AI Reply Maker' },
   { key: 'analytics', label: 'Analytics' },
   { key: 'best_sellers', label: 'Best Sellers' },
+  { key: 'business_intelligence', label: 'Business Intelligence' },
   { key: 'visitor_analytics', label: 'Visitor Tracker' },
   { key: 'customers', label: 'Customers' },
   { key: 'imported_customers', label: 'Imported Customers' },

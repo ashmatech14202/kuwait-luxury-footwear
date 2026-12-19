@@ -18,6 +18,8 @@ import { logActivity } from '@/lib/activity-log';
 import CheckoutLeadsManager from './CheckoutLeadsManager';
 import { useCheckoutLeads } from '@/hooks/useCheckoutLeads';
 import { formatDistanceToNow } from 'date-fns';
+import OutcomeReasonDialog, { type OutcomeAction } from '@/components/admin/bi/OutcomeReasonDialog';
+import VerificationControl from '@/components/admin/bi/VerificationControl';
 const statusColors: Record<string, string> = {
   pending: 'bg-yellow-100 text-yellow-700',
   confirmed: 'bg-blue-100 text-blue-700',
@@ -48,6 +50,7 @@ const OrdersManager = () => {
     retry: false,
   });
   const [view, setView] = useState<'orders' | 'leads'>('orders');
+  const [outcomeDialog, setOutcomeDialog] = useState<{ order: any; action: OutcomeAction } | null>(null);
   const [statusFilter, setStatusFilter] = useState(driverOnly ? 'shipped' : 'all');
   const [phoneQuery, setPhoneQuery] = useState('');
   const [dateFilter, setDateFilter] = useState<'all' | 'today' | 'yesterday' | '7d' | '30d' | 'custom'>('all');
@@ -217,25 +220,18 @@ const OrdersManager = () => {
   };
 
   const handleStatusChange = async (id: string, status: string) => {
-    const current = orders.find(o => o.id === id)?.status;
-    if (current === status) return;
+    const target = orders.find(o => o.id === id);
+    const current = target?.status;
+    if (!target || current === status) return;
+    // Cancelling or marking undelivered always asks for a reason (saved with who and when).
+    if (status === 'cancelled' || status === 'undelivered') {
+      setOutcomeDialog({ order: target, action: status });
+      return;
+    }
     const confirmed = window.confirm(`Are you sure you want to change status from "${current}" to "${status}"?`);
     if (!confirmed) return;
     try {
-      if (status === 'cancelled') {
-        const note = window.prompt('Why is this order being cancelled? (saved & searchable by customer phone)');
-        if (note === null) return;
-        await updateOrder.mutateAsync({
-          id,
-          status,
-          cancellation_note: note,
-          cancelled_at: new Date().toISOString(),
-          cancelled_by_email: user?.email ?? null,
-          status_updated_by_email: user?.email ?? null,
-        } as any);
-      } else {
-        await updateStatus.mutateAsync({ id, status });
-      }
+      await updateStatus.mutateAsync({ id, status });
       toast.success(`Order updated to ${status}`);
       logActivity({ action: 'order.status_change', entity_type: 'order', entity_id: id, description: `Status → ${status}`, details: { status } });
     } catch { toast.error('Failed to update'); }
@@ -502,6 +498,15 @@ const OrdersManager = () => {
                   <div className="flex items-center gap-3 flex-wrap">
                     <h3 className="font-heading text-lg font-bold uppercase text-foreground">{order.order_number}</h3>
                     <span className={`px-2 py-1 text-xs font-body font-bold rounded-full uppercase ${statusColors[order.status] || ''}`}>{order.status}</span>
+                    {!driverOnly && (
+                      <VerificationControl
+                        orderId={order.id}
+                        status={(order as any).verification_status}
+                        note={(order as any).verification_note}
+                        updatedBy={(order as any).verification_updated_by_email}
+                        updatedAt={(order as any).verification_updated_at}
+                      />
+                    )}
                     {(() => {
                       const src = ((order as any).source || 'Direct') as string;
                       const s = src.toLowerCase();
@@ -585,8 +590,7 @@ const OrdersManager = () => {
                             size="sm"
                             variant="outline"
                             onClick={() => {
-                              if (!window.confirm('Mark this order as undelivered? You will need to return the products to admin.')) return;
-                              handleStatusChange(order.id, 'undelivered');
+                                                            handleStatusChange(order.id, 'undelivered');
                             }}
                             className="gap-1.5 text-rose-700 border-rose-600/40 hover:bg-rose-50"
                           >
@@ -783,6 +787,7 @@ const OrdersManager = () => {
       </div>
       </>
       )}
+      <OutcomeReasonDialog order={outcomeDialog?.order ?? null} action={outcomeDialog?.action ?? null} onClose={() => setOutcomeDialog(null)} />
     </div>
   );
 };

@@ -64,6 +64,13 @@ import WhatsAppMarketingReportPage from "./pages/admin/WhatsAppMarketingReportPa
 import SupplierOrderAIPage from "./pages/admin/SupplierOrderAIPage.tsx";
 import SiteLockPage from "./pages/admin/SiteLockPage.tsx";
 import AdsPage from "./pages/admin/AdsPage.tsx";
+import BIOverviewPage from "./pages/admin/bi/BIOverviewPage.tsx";
+import BIProductsPage from "./pages/admin/bi/BIProductsPage.tsx";
+import BICustomersPage from "./pages/admin/bi/BICustomersPage.tsx";
+import BIReturnsPage from "./pages/admin/bi/BIReturnsPage.tsx";
+import BIRecommendationsPage from "./pages/admin/bi/BIRecommendationsPage.tsx";
+import BIInventoryPage from "./pages/admin/bi/BIInventoryPage.tsx";
+import BISettingsPage from "./pages/admin/bi/BISettingsPage.tsx";
 import PushPrompt from "./components/PushPrompt.tsx";
 
 const queryClient = new QueryClient();
@@ -131,6 +138,13 @@ const App = () => (
                 <Route path="suppliers" element={<ProtectedAdminRoute permission="settings"><SuppliersPage /></ProtectedAdminRoute>} />
                 <Route path="whatsapp-marketing-report" element={<ProtectedAdminRoute permission="bulk_whatsapp"><WhatsAppMarketingReportPage /></ProtectedAdminRoute>} />
                 <Route path="ads" element={<ProtectedAdminRoute permission="ads"><AdsPage /></ProtectedAdminRoute>} />
+                <Route path="bi" element={<ProtectedAdminRoute permission="business_intelligence"><BIOverviewPage /></ProtectedAdminRoute>} />
+                <Route path="bi/products" element={<ProtectedAdminRoute permission="business_intelligence"><BIProductsPage /></ProtectedAdminRoute>} />
+                <Route path="bi/customers" element={<ProtectedAdminRoute permission="business_intelligence"><BICustomersPage /></ProtectedAdminRoute>} />
+                <Route path="bi/returns" element={<ProtectedAdminRoute permission="business_intelligence"><BIReturnsPage /></ProtectedAdminRoute>} />
+                <Route path="bi/recommendations" element={<ProtectedAdminRoute permission="business_intelligence"><BIRecommendationsPage /></ProtectedAdminRoute>} />
+                <Route path="bi/inventory" element={<ProtectedAdminRoute permission="business_intelligence"><BIInventoryPage /></ProtectedAdminRoute>} />
+                <Route path="bi/settings" element={<ProtectedAdminRoute permission="business_intelligence"><BISettingsPage /></ProtectedAdminRoute>} />
                 <Route path="site-lock" element={<ProtectedAdminRoute permission="site_lock"><SiteLockPage /></ProtectedAdminRoute>} />
                 <Route path="supplier-order-ai" element={<ProtectedAdminRoute permission="products"><SupplierOrderAIPage /></ProtectedAdminRoute>} />
               </Route>
