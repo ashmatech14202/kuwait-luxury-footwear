@@ -145,8 +145,8 @@ const Index = () => {
           </div>
           <div className="container mx-auto px-4 lg:px-8 relative z-10">
             <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }} className="max-w-2xl">
-              <h1 className="heading-display text-4xl sm:text-6xl md:text-8xl lg:text-9xl font-bold leading-[0.9] mb-6 text-primary-foreground">
-                {t('hero.fuel')}<br /><span className="text-neon text-glow">{t('hero.game')}</span>
+              <h1 className="heading-display text-3xl sm:text-5xl md:text-7xl lg:text-8xl font-bold leading-[0.95] mb-6 text-primary-foreground">
+                {language === 'ar' ? 'أحذية رياضية وملابس رياضية في الكويت' : 'Sneakers & Sportswear in Kuwait'}
               </h1>
               <p className="text-primary-foreground/70 font-body text-base md:text-xl mb-8 max-w-lg">
                 {t('hero.subtitle')}

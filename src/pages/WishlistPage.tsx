@@ -6,8 +6,14 @@ import { useLanguage } from '@/context/LanguageContext';
 import ProductCard from '@/components/ProductCard';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import { useSeo } from '@/lib/seo';
 
 const WishlistPage = () => {
+  useSeo({
+    title: 'Your Wishlist | SRK Collection Kuwait',
+    description: 'Browse the products you have saved to your SRK Collection wishlist and choose your next pair or sportswear item.',
+    path: '/wishlist',
+  });
   const { wishlist } = useCart();
   const { t } = useLanguage();
   const wishlistProducts = products.filter(p => wishlist.includes(p.id));

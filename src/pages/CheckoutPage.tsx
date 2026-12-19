@@ -21,8 +21,14 @@ import CrossSellSuggestions from '@/components/checkout/CrossSellSuggestions';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import { getAttribution, getSourceLabel } from '@/lib/attribution';
+import { useSeo } from '@/lib/seo';
 
 const CheckoutPage = () => {
+  useSeo({
+    title: 'Checkout & Delivery Details | SRK Collection Kuwait',
+    description: 'Complete your SRK Collection order with contact information, a Kuwait delivery address and your preferred available payment method.',
+    path: '/checkout',
+  });
   const { items, cartTotal, clearCart } = useCart();
   const addOrder = useAddOrder();
   const navigate = useNavigate();

@@ -6,8 +6,14 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { motion } from 'framer-motion';
 import { SneakerMotion } from '@/components/SneakerMotion';
+import { useSeo } from '@/lib/seo';
 
 const CartPage = () => {
+  useSeo({
+    title: 'Your Shopping Cart | SRK Collection Kuwait',
+    description: 'Review your selected products, sizes, quantities and subtotal before placing your SRK Collection order in Kuwait.',
+    path: '/cart',
+  });
   const { items, removeFromCart, updateQuantity, cartTotal } = useCart();
   const { t } = useLanguage();
 
