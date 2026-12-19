@@ -4,7 +4,7 @@
 - [x] Verify ownership of the published shop, add the Google property and submit the existing sitemap; Google reports four submitted URLs and no errors or warnings.
 - [x] Clarify the homepage fallback and all three active banner headlines; add individual cart, checkout and wishlist search and sharing information.
 - [x] Check the updated homepage, cart, wishlist and checkout in Chromium without placing an order; build checks pass.
-- [ ] Publish the approved SEO page changes with publishing approval; record corrections after deployment.
+- [x] Request publishing of the checked SEO changes and record all three corrections for scanner verification; deployment completion is not yet confirmed.
 
 ## Business Intelligence module (requested 2026-12-19)
 - [x] Audit orders, customers, returns, stock and access rules; add non-destructive data for reasons, status history, verification and BI limits.
