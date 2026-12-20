@@ -1,16 +1,12 @@
 // Public Facebook/Google product feed (XML + CSV)
 // Compatible with Facebook Commerce Manager, Instagram Shop, Google Merchant Center.
 import { createClient } from "npm:@supabase/supabase-js@2";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "GET, OPTIONS",
-};
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { z } from "npm:zod@3";
+import { collectFeedPages, feedClassification } from "./category.ts";
 
 const SITE_URL = Deno.env.get("FEED_SITE_URL") || "https://srkcollection.shop";
 const DEFAULT_BRAND = "SRK Collection";
-const DEFAULT_GOOGLE_CATEGORY = "Apparel & Accessories";
 const CURRENCY = "KWD";
 
 function esc(s: unknown): string {
@@ -38,24 +34,24 @@ function absUrl(u: string | null | undefined): string {
   return `${SITE_URL.replace(/\/$/, "")}${u.startsWith("/") ? "" : "/"}${u}`;
 }
 
-async function fetchAllProducts(supabase: any) {
-  const all: any[] = [];
-  const pageSize = 1000;
-  let from = 0;
-  while (true) {
-    const { data, error } = await supabase
-      .from("products")
-      .select("id,name,brand,price,original_price,category,image,images,description,stock,is_active,sku,updated_at")
-      .eq("is_active", true)
-      .order("created_at", { ascending: false })
-      .range(from, from + pageSize - 1);
+async function fetchAllProducts(supabase: any, category?: string) {
+  let categoryId: string | undefined;
+  if (category) {
+    const { data, error } = await supabase.from("categories").select("id").eq("slug", category).single();
     if (error) throw error;
-    const rows = data || [];
-    all.push(...rows);
-    if (rows.length < pageSize) break;
-    from += pageSize;
+    categoryId = data.id;
   }
-  return all;
+  return collectFeedPages<any>(async (from, to) => {
+    let query = supabase
+      .from("products")
+      .select(`id,name,brand,price,original_price,category,image,images,description,stock,is_active,sku,updated_at${categoryId ? ",product_categories!inner(category_id)" : ""}`)
+      .eq("is_active", true)
+      .order("id", { ascending: true });
+    if (categoryId) query = query.eq("product_categories.category_id", categoryId);
+    const { data, error } = await query.range(from, to);
+    if (error) throw error;
+    return data || [];
+  });
 }
 
 function buildItem(p: any) {
@@ -81,8 +77,7 @@ function buildItem(p: any) {
     image_link: image,
     additional_image_links: additionalImages,
     brand: p.brand || DEFAULT_BRAND,
-    google_product_category: DEFAULT_GOOGLE_CATEGORY,
-    product_type: p.category || "",
+    ...feedClassification(p.category),
   };
 }
 
@@ -102,6 +97,7 @@ function buildXml(items: ReturnType<typeof buildItem>[]) {
     <g:brand>${esc(it.brand)}</g:brand>
     <g:google_product_category>${esc(it.google_product_category)}</g:google_product_category>
     ${it.product_type ? `<g:product_type>${esc(it.product_type)}</g:product_type>` : ""}
+    ${it.custom_label_0 ? `<g:custom_label_0>${esc(it.custom_label_0)}</g:custom_label_0>` : ""}
     <g:identifier_exists>false</g:identifier_exists>
   </item>`).join("\n");
 
@@ -120,14 +116,14 @@ ${entries}
 function buildCsv(items: ReturnType<typeof buildItem>[]) {
   const headers = [
     "id","title","description","availability","condition","price","sale_price",
-    "link","image_link","additional_image_link","brand","google_product_category","product_type",
+    "link","image_link","additional_image_link","brand","google_product_category","product_type","custom_label_0",
   ];
   const lines = [headers.join(",")];
   for (const it of items) {
     lines.push([
       it.id, it.title, it.description, it.availability, it.condition,
       it.price, it.sale_price, it.link, it.image_link,
-      it.additional_image_links.join(","), it.brand, it.google_product_category, it.product_type,
+      it.additional_image_links.join(","), it.brand, it.google_product_category, it.product_type, it.custom_label_0,
     ].map(csvEsc).join(","));
   }
   return lines.join("\n");
@@ -135,11 +131,19 @@ function buildCsv(items: ReturnType<typeof buildItem>[]) {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "GET") return new Response("Method not allowed", { status: 405, headers: { ...corsHeaders, Allow: "GET, OPTIONS" } });
 
   try {
     const url = new URL(req.url);
+    const parsed = z.object({
+      category: z.literal("smart-watches").optional(),
+      format: z.enum(["xml", "csv", "json"]).optional(),
+    }).strict().safeParse(Object.fromEntries(url.searchParams));
+    if (!parsed.success) return new Response(JSON.stringify({ error: parsed.error.flatten() }), {
+      status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
     const path = url.pathname.toLowerCase();
-    const fmtParam = (url.searchParams.get("format") || "").toLowerCase();
+    const fmtParam = parsed.data.format || "";
     const format = path.endsWith(".csv") || fmtParam === "csv" ? "csv"
       : path.endsWith(".json") || fmtParam === "json" ? "json"
       : "xml";
@@ -149,8 +153,8 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
-    const products = await fetchAllProducts(supabase);
-    const items = products.map(buildItem);
+    const products = await fetchAllProducts(supabase, parsed.data.category);
+    const items = products.map((product) => buildItem(parsed.data.category ? { ...product, category: parsed.data.category } : product));
 
     if (format === "json") {
       return new Response(JSON.stringify({ count: items.length, items, generated_at: new Date().toISOString() }), {
@@ -162,7 +166,7 @@ Deno.serve(async (req) => {
         headers: {
           ...corsHeaders,
           "Content-Type": "text/csv; charset=utf-8",
-          "Content-Disposition": 'inline; filename="facebook-feed.csv"',
+          "Content-Disposition": `inline; filename="${parsed.data.category || "facebook-feed"}.csv"`,
           "Cache-Control": "public, max-age=300",
         },
       });

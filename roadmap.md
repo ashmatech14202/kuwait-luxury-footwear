@@ -1,5 +1,10 @@
 # Requested storefront updates
 
+## Smart Watches Meta feed
+- [x] Add a live Smart Watches-only XML/CSV feed with Product type and Custom label 0 set to Smart Watches; retain the all-products feed.
+- [x] Deploy and verify all 131 current watches, prices, stock and unique IDs in XML/CSV/JSON; provide a CSV copy and check the admin export in Chromium. Three feed-rule tests pass; all-products feed retains 541 active products.
+- [ ] Add the feed in Meta Commerce Manager and create the Smart Watches set (requires the owner's Meta access).
+
 ## LuLu smart-watch dropshipping import
 - [x] Read all seven LuKuwait smart-watch result pages and retain only products marked in stock with positive stock (all 131 qualified).
 - [x] Set each selling price to LuLu's current cost plus 6.25 KWD, targeting 5 KWD after the 1.25 KWD advertising allowance.
