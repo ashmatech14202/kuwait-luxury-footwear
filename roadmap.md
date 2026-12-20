@@ -1,5 +1,12 @@
 # Requested storefront updates
 
+## LuLu smart-watch dropshipping import
+- [x] Read all seven LuKuwait smart-watch result pages and retain only products marked in stock with positive stock (all 131 qualified).
+- [x] Set each selling price to LuLu's current cost plus 6.25 KWD, targeting 5 KWD after the 1.25 KWD advertising allowance.
+- [x] Save all 131 primary product pictures to the shop's own image storage.
+- [x] Created Smart Watches with 131 active products and all 131 category links; verified markup is exactly 6.25 KWD, minimum stock is one, and 615 total units were imported.
+- [x] Verified 131 products in Chromium after raising the existing 100 KWD maximum-price filter, including loaded imagery, product details and purchase actions; the published category and first product also render.
+
 ## SEO fixes and Google Search Console (2026-12-19)
 - [x] Verify ownership of the published shop, add the Google property and submit the existing sitemap; Google reports four submitted URLs and no errors or warnings.
 - [x] Clarify the homepage fallback and all three active banner headlines; add individual cart, checkout and wishlist search and sharing information.
