@@ -1,5 +1,10 @@
 # Requested storefront updates
 
+## LuLu Hard Trolleys
+- [x] Read all four LuLu listing pages and prepare current in-stock products with cost plus 6.25 KWD.
+- [ ] Save product photos, create Hard Trolleys and import products with category links.
+- [ ] Verify prices, stock, pictures and category browsing in the shop.
+
 ## Smart Watches Meta feed
 - [x] Add a live Smart Watches-only XML/CSV feed with Product type and Custom label 0 set to Smart Watches; retain the all-products feed.
 - [x] Deploy and verify all 131 current watches, prices, stock and unique IDs in XML/CSV/JSON; provide a CSV copy and check the admin export in Chromium. Three feed-rule tests pass; all-products feed retains 541 active products.
